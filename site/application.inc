@@ -397,6 +397,9 @@ int open(std::string_view route)
         if (result == UI_OK) {
             if (app) { ui_app_destroy(app); }
             app = next;
+#ifdef SUNFLECK_WEB_DEBUG
+            sunfleck_web_debug_bind(app);
+#endif
             api_models = std::move(next_models);
         } else if (next) {
             ui_app_destroy(next);

@@ -15,10 +15,11 @@
       "environment": {
         "EM_CONFIG": "${sourceDir}/../../sdk/local/emsdk/.emscripten",
         "EM_CACHE": "${sourceDir}/../../sdk/local/emscripten-cache",
-        "PATH": "${sourceDir}/../../sdk/local/bin;${sourceDir}/../../sdk/local/emsdk/python/3.9.2-nuget_64bit;$penv{PATH}"
+        "EMSDK_PYTHON": "${sourceDir}/../../sdk/local/emsdk/python/3.9.2-nuget_64bit/python.exe"
       },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_MAKE_PROGRAM": { "type": "FILEPATH", "value": "${sourceDir}/../../sdk/local/bin/ninja.exe" },
         "Sunfleck_DIR": "${sourceDir}/../../sdk/local/web-wasm32/lib/cmake/Sunfleck",
         "SUNFLECK_FLECKC": "${sourceDir}/../../sdk/local/windows-x64/bin/fleckc.exe",
         "Python3_EXECUTABLE": "${sourceDir}/../../sdk/local/emsdk/python/3.9.2-nuget_64bit/python.exe"

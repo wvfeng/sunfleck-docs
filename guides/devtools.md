@@ -8,7 +8,7 @@
 
 VS Code 扩展 0.2.5 的对象树支持鼠标悬停，在应用中显示对应实例的蓝色边框及半透明填充。高亮使用布局 bounds 并按 visible 裁剪，不改变布局、焦点或输入命中。C/C++ 和 C# 调试 Pipe 的快照能力增加 `highlight`；请求为 `{ "method": "request", "request": "highlight", "object": "对象ID" }`，ID 为字符串，`"0"` 清除。语言服务的 `sunfleck/debugRequest` 通过 `method: "highlight"` 和 `object` 转发。
 
-原生接口 `ui_app_set_debug_highlight(app, id, lease_ms)` 接受 1–5000 毫秒租约，C++/C# 对应 setDebugHighlight/SetDebugHighlight。编辑器每 250 毫秒续期，Pipe 服务固定 1000 毫秒租约；离开树行、视图隐藏或关闭时清除。异常退出或断连依靠租约清理，删除的对象在下一次 Poll 清理。调试器暂停期间应用无法重绘，恢复后再处理清除。新视图使用 Webview 提供鼠标事件，保留键盘导航、源码定位及拾取；Visual Studio 尚无对应的悬停 UI。
+原生接口 `ui_app_set_debug_highlight(app, id, lease_ms)` 接受 1–5000 毫秒租约，C++/C# 对应 setDebugHighlight/SetDebugHighlight。编辑器每 250 毫秒续期，Pipe 服务固定 1000 毫秒租约；离开树行、视图隐藏或关闭时清除。异常退出或断连依靠租约清理，删除的对象在下一次 Poll 清理。调试器暂停期间应用无法重绘，恢复后再处理清除。新视图使用 Webview 提供鼠标事件，保留键盘导航、源码定位及拾取。Visual Studio 的 Web 检查面板也支持树节点悬停高亮。
 
 先按 [开发工具构建](../../core/docs/building.md#开发工具构建) 配置并构建 `out/devtools`。依赖与通用测试由构建文档维护，IDE 专项与诊断入口见 [测试说明](../../devtools/tests/development/README.md)；这里说明生成工具的用法及应用接入。
 
@@ -123,6 +123,8 @@ VS Code 0.2.2 起，打开 `.code-workspace` 时自动连接同样读取文件�
 在 Visual Studio 启动前设置 `SUNFLECK_DEBUG_PIPE` 为 App 的 Pipe 名称。打开 Fleck 文档后，编辑器右侧显示窗口、对象树、绑定诊断和选中对象的只读属性。点击「Go to source」可定位选中对象的本地源码，跨文件时会打开目标文件。将光标放在 Fleck 元素内，点「Find objects at caret」可从当前快照选择对应的对象。
 
 在 VS Code 受信任工作区执行「Sunfleck: 运行开发任务」，可选择名称以 `Sunfleck: ` 开头的工作区任务。任务定义使用 VS Code 的工作区任务配置，可分别指向原生监听脚本或 C# `dotnet watch`。
+
+调试 Web 页面时，文档站的 Fleck 文件会显示「打开 Web 调试页面」。其他 Wasm 项目可在 Visual Studio 启动前设置 `SUNFLECK_DEBUG_WEB_URL` 为本机预览地址（例如 `http://127.0.0.1:8790/`），按需设置 `SUNFLECK_DEBUG_WEB_ROOT` 为源码目录绝对路径。预览服务需提供 Sunfleck 快照与拾取接口。
 
 Visual Studio 也可在启动前通过 `SUNFLECK_DEVELOPMENT_LAUNCHER` 指定绝对路径的开发启动器 EXE。快照面板显示「Run configured development launcher」，以 EXE 所在目录为工作目录启动它。启动器自身负责构建参数、状态文件和热加载配置。
 

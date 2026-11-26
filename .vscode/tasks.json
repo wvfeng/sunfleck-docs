@@ -17,11 +17,7 @@
       "command": "${workspaceFolder}/../sdk/local/emsdk/python/3.9.2-nuget_64bit/python.exe",
       "args": [
         "-u",
-        "-m",
-        "http.server",
-        "8790",
-        "--bind",
-        "127.0.0.1",
+        "${workspaceFolder}/../sdk/local/web-wasm32/share/sunfleck/web/preview.py",
         "--directory",
         "${workspaceFolder}/site/out/vs2026-debug/web"
       ],

@@ -1,4 +1,7 @@
 #include <sunfleck/ui.h>
+#ifdef SUNFLECK_WEB_DEBUG
+#include <sunfleck/web_inspector.h>
+#endif
 #include <emscripten.h>
 #include <array>
 #include <deque>
@@ -104,6 +107,9 @@ EMSCRIPTEN_KEEPALIVE const char* sf_text_read()
 EMSCRIPTEN_KEEPALIVE void sf_stop()
 {
     if (app) {
+#ifdef SUNFLECK_WEB_DEBUG
+        sunfleck_web_debug_bind(nullptr);
+#endif
         ui_app_destroy(app);
         app = nullptr;
         docs::current = nullptr;
