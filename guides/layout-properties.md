@@ -7,7 +7,7 @@
 | Width、Height | 0..10000000 的有限浮点逻辑像素，或 Auto | Auto |
 | MinWidth、MinHeight | 0..10000000 的有限浮点逻辑像素 | 0 |
 | MaxWidth、MaxHeight | 0..10000000 的有限浮点逻辑像素，或 Infinity | Infinity |
-| Margin | 1、2 或 4 个逗号分隔有限浮点数，每项 -4096..4096 | 0 |
+| Margin | 1、2 或 4 个逗号分隔有限浮点数，每项 -10000000..10000000 | 0 |
 | HorizontalAlignment | Stretch、Left、Center、Right | Stretch |
 | VerticalAlignment | Stretch、Top、Center、Bottom | Stretch |
 
@@ -41,7 +41,7 @@ Border 的厚度和 Padding 共同形成子内容区域，参见 [Border 容器]
 
 ## 间距与内边距
 
-容器的 Spacing/Padding 使用 0..64 的有限浮点逻辑像素。Padding 为四边相同的单值，默认 0；Spacing 默认使用主题间距，Fleck 可显式写 `Spacing="Theme"`，代码值为 -1。其他负数、NaN 和 Infinity 均被拒绝。两者与 Margin 一样按 DPI 缩放并保留小数，Weight 仍是整数。
+容器的 Spacing/Padding 使用 0..10000000 的有限浮点逻辑像素。Padding 为四边相同的单值，默认 0；Spacing 默认使用主题间距，Fleck 可显式写 `Spacing="Theme"`，代码值为 -1。其他负数、NaN 和 Infinity 均被拒绝。两者与 Margin 一样按 DPI 缩放并保留小数，Weight 仍是整数。
 
 C 的 `ui_node_set_layout(node, 1.25, 2.75)`、C++ `node.setLayout(1.25, 2.75)` 和 C# `node.SetLayout(1.25, 2.75)` 原子更新两个局部基础值：任一值非法时保留两个旧值及绑定；动画覆盖期间只更新基础值。单独设置一个属性不会改写另一个属性。C# 生成的 `SpacingProperty`/`PaddingProperty` 及读写属性使用 double，整数或 double 模型均可绑定。主题模板自身的 Padding 保留独立整数契约。
 
@@ -59,7 +59,7 @@ C 的 `ui_node_set_layout(node, 1.25, 2.75)`、C++ `node.setLayout(1.25, 2.75)` 
 <Slider Width="{TemplateBinding Extent}" Margin="{TemplateBinding Inset}"/>
 ```
 
-C 使用 ui_node_set_layout_value / ui_node_get_layout_value，属性标识为 UI_PROPERTY_WIDTH、UI_PROPERTY_MIN_WIDTH、UI_PROPERTY_MAX_WIDTH、UI_PROPERTY_MIN_HEIGHT、UI_PROPERTY_MAX_HEIGHT、UI_PROPERTY_MARGIN、UI_PROPERTY_HORIZONTAL_ALIGNMENT、UI_PROPERTY_VERTICAL_ALIGNMENT。尺寸使用 UI_VALUE_LENGTH，外边距使用 UI_VALUE_THICKNESS（geometry 指向左、上、右、下四个 double），对齐使用 UI_VALUE_STRING；返回几何与字符串借用至节点下一次布局属性修改。Height 也使用通用属性入口。旧 ui_node_set_height / ui_node_get_height 是整数便利接口（-1 或 0..4096）；读取小数 Height 返回 InvalidState 且不修改输出，避免静默截断。
+C 使用 ui_node_set_layout_value / ui_node_get_layout_value，属性标识为 UI_PROPERTY_WIDTH、UI_PROPERTY_MIN_WIDTH、UI_PROPERTY_MAX_WIDTH、UI_PROPERTY_MIN_HEIGHT、UI_PROPERTY_MAX_HEIGHT、UI_PROPERTY_MARGIN、UI_PROPERTY_HORIZONTAL_ALIGNMENT、UI_PROPERTY_VERTICAL_ALIGNMENT。尺寸使用 UI_VALUE_LENGTH，外边距使用 UI_VALUE_THICKNESS（geometry 指向左、上、右、下四个 double），对齐使用 UI_VALUE_STRING；返回几何与字符串借用至节点下一次布局属性修改。Height 也使用通用属性入口。旧 ui_node_set_height / ui_node_get_height 是整数便利接口（-1 或 0..10000000）；读取小数 Height 返回 InvalidState 且不修改输出，避免静默截断。
 
 C++ 的 Node 提供 setWidth/width、setMinWidth/minWidth 等尺寸方法、setMargin/margin 和 setHorizontalAlignment/horizontalAlignment、setVerticalAlignment/verticalAlignment。类型描述仍可用于 PropertyModel 绑定。C# 的 Node 和 FrameworkElement（包含自定义 UserControl/Control）提供同名属性，内置类型的 WidthProperty 等描述支持类型化 Bind。
 
@@ -126,7 +126,7 @@ API v3 删除 PreferredWidth，尺寸只有一条属性通路。它曾同时充�
 </Grid>
 ```
 
-固定轨道使用逻辑像素，Auto 轨道按内容测量，星号轨道按权重分配剩余空间。文本使用跨度内的实际宽度测量换行高度。每轴支持 1 到 256 个显式轨道，超出已声明范围的位置落在最后一个轨道，跨度截断到边界。
+固定轨道使用逻辑像素，Auto 轨道按内容测量，星号轨道按权重分配剩余空间。文本使用跨度内的实际宽度测量换行高度。每轴显式轨道按需增长，数量与索引用 uint32 表示，跨度至少为 1，超出已声明范围的位置落在最后一个轨道，跨度截断到边界。
 
 C 使用 `ui_grid_set_tracks` 和 `ui_node_set_grid_cell`，C++ 使用 `setGridTracks` 和 `setGridCell`，C# 使用 `SetGridTracks` 和 `SetGridCell`。两个轴的定义一起生效，参数非法时保留原来的行与列。
 

@@ -42,6 +42,8 @@ Base 支持 Fluent2、Material3、Radix、LiquidGlass、SunfleckLite，缺省 Su
 | `background/panel/card/text/primary/on_primary/selected/control/focus/divider/scrim` | 现有全局颜色，Dock 自动继承 |
 | `gap/control_height/window_padding/gallery_gap` | 现有逻辑尺寸 |
 | `button_radius/input_radius/card_radius/popup_radius` | 显式覆盖基础主题圆角 |
+| `corner_mode` | 所有支持圆角的控件的默认策略 |
+| `card.child_corner_mode`、`popup.child_corner_mode` | 卡片和弹层直接子项的策略，包含 ComboBox 下拉选项 |
 | `dock.<part>.background/foreground/border/active/hover/disabled` | Dock 部件颜色覆盖 |
 | `dock.title_height/tab_height/splitter_width/rail_width` | 组标题、标签、分隔条和自动隐藏栏逻辑尺寸 |
 | `dock.window_title_height` | 自绘窗口标题栏逻辑高度，绘制时至少为 28，缺省为 32 与 control_height 中较大值 |
@@ -66,6 +68,57 @@ Base 支持 Fluent2、Material3、Radix、LiquidGlass、SunfleckLite，缺省 Su
 | 窗口外框、关闭按钮 | 活动框 primary、非活动框 divider；关闭悬停为红色 |
 
 标签文字预留关闭按钮空间。边界裁剪、自动隐藏文字方向及窗口行为由框架管理，见 [Dock](docking.md#窗口与交互)。
+
+### 嵌套圆角
+
+五套内置主题默认保留固定圆角。可以只为一张卡片启用自适应，其他区域仍使用原有样式。
+
+```xml
+<Window xmlns="urn:sunfleck:v1" CornerMode="Fixed">
+  <StackPanel>
+    <Card CornerRadius="16" Spacing="4" ChildCornerMode="Adaptive">
+      <TextBox Text="名称"/>
+      <TextBox CornerMode="Fixed" Text="使用主题半径"/>
+      <Button CornerRadius="0" Content="直角按钮"/>
+    </Card>
+  </StackPanel>
+</Window>
+```
+
+在 96 DPI 下，第一行左右及顶部距外框均为 4，两个上角半径为 12。下角远离外框，保留主题半径。显式 `CornerRadius` 接受单值或按左上、右上、右下、左下排列的四个值，每项为 0 到 4096 的逻辑像素。清除属性会恢复较低优先级的设置。计算结果只用于绘制，不写回属性，不改变测量、布局和命中测试。
+
+解析顺序从高到低为有效的 `CornerRadius` 属性值（包括样式、绑定和动画）、控件 `CornerMode`、直接父容器 `ChildCornerMode`、`Window.CornerMode`、应用设置、主题的卡片或弹层子项策略、主题 `corner_mode`，最后回退到 `Fixed`。在任一策略层使用 `Inherit` 可继续查找下一层。切换主题不会重置应用设置。
+
+| 策略 | 行为 |
+|---|---|
+| `Inherit` | 继续查找策略，默认值 |
+| `Fixed` | 使用组件独立半径 B |
+| `Concentric` | 使用 max(0, R − d) |
+| `Adaptive` | d ≤ 0.5R 时取 R − d，至 1.25R 保持 0.5R，之后线性过渡，d ≥ 2R 时恢复 B |
+
+R 为父级该角的有效半径，d 为父子外缘沿直边的距离，已包含内描边。四角分别计算。两侧距离相差至多一个设备像素时取平均值，负距离、差异更大、父角为直角或子项带变换时保留独立半径。常规组件半径限制为短边的一半，显式 Border 四角延续按边长等比缩放的规则。胶囊按钮保留造型，仍可显式指定半径。
+
+`Card`、`Border`、有内容的 `Button`、弹层和 ComboBox 的下拉外框可提供父级几何。布局容器可以指定直接子项策略，但不会透传更远祖先的外框。弹层按实际留白匹配各角，末项下方留白较大时下角保持原值。ComboBox 的 `CornerRadius` 仅控制输入区域，下拉外框使用主题 `popup_radius`。独立弹层用自身的 `CornerRadius`。输入框等控件启用 `Concentric` 或 `Adaptive` 时，键盘焦点内框会扣除焦点环宽度。
+
+`CornerRadius` 和 `CornerMode` 支持 Border、Card、Button、IconButton、ToggleButton、TextBox、PasswordBox、TextArea、SearchBox、ComboBox、ListItem、TabItem、TreeItem、Popup、Dialog、ContextMenu、Tooltip。Dock 装饰继续由 `dock.radius` 控制。
+
+要在主题中只对卡片和弹层启用策略，可使用下列资源。
+
+```xml
+<Theme Version="1" Base="SunfleckLite">
+  <Resource Key="corner_mode" Value="Fixed"/>
+  <Resource Key="card.child_corner_mode" Value="Adaptive"/>
+  <Resource Key="popup.child_corner_mode" Value="Adaptive"/>
+</Theme>
+```
+
+| 接口 | 应用设置 | 单角纯计算函数 |
+|---|---|---|
+| C | `ui_app_set_corner_mode(app, UI_CORNER_FIXED)`、`ui_app_get_corner_mode(app, &mode)` | `ui_resolve_corner_radius(R, B, d, mode)` |
+| C++ | `app.setCornerMode(UI_CORNER_FIXED)`、`app.cornerMode()` | `sunfleck::resolve_corner_radius(R, B, d, mode)` |
+| C# | `app.CornerMode = CornerMode.Fixed` | `App.ResolveCornerRadius(R, B, d, mode)` |
+
+纯函数只计算一个角，调用方自行限制组件尺寸。调试时可在 VS Code 或 Visual Studio 属性检查器中查看 `CornerRadius` 的 `effectiveValue`、`themeRadius`、`cornerMode`、`policySource`，以及适用时的 `parentRadius` 和 `edgeDistances`。半径值从左上角起顺时针排列，边距按左、上、右、下排列。未设置时原始属性为四个 0，可用 `valueSource` 区分未设置和显式直角。
 
 ### 2. Fleck 部件模板
 
