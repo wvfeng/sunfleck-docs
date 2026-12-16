@@ -4,7 +4,7 @@ project(SunfleckDocumentation LANGUAGES C CXX)
 if(NOT EMSCRIPTEN)
   message(FATAL_ERROR "Configure with the Emscripten toolchain.")
 endif()
-find_package(Sunfleck 1.0.0 CONFIG REQUIRED)
+find_package(Sunfleck 1.0.1 CONFIG REQUIRED)
 find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 if(NOT Sunfleck_WEB_ASSETS)
   message(FATAL_ERROR "Set Sunfleck_DIR to the installed Wasm SDK CMake package.")
@@ -41,15 +41,19 @@ endforeach()
 
 file(GLOB_RECURSE pages CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/content/*.fleck"
   "${CMAKE_CURRENT_SOURCE_DIR}/components/*.fleck")
+file(GLOB_RECURSE model_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/content/components/*.cpp")
+set(site_inputs "${CMAKE_CURRENT_BINARY_DIR}/site-inputs.txt")
+file(GENERATE OUTPUT "${site_inputs}" CONTENT "${pages}\n${model_sources}\n")
 set(generated_pages "${CMAKE_CURRENT_BINARY_DIR}/pages.inc")
-add_custom_command(OUTPUT "${generated_pages}"
+set(generated_models "${CMAKE_CURRENT_BINARY_DIR}/example-models.inc")
+add_custom_command(OUTPUT "${generated_pages}" "${generated_models}"
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pages.py" "${fleckc}" "${generated_pages}" ${fleckc_runner}
-  DEPENDS ${pages} shell.fleck sdk-links.json tools/pages.py tools/api_zh.py ${fleckc_dependencies} VERBATIM)
-add_custom_target(check_pages DEPENDS "${generated_pages}")
+  DEPENDS "${site_inputs}" ${pages} ${model_sources} shell.fleck sdk-links.json tools/pages.py tools/api_zh.py ${fleckc_dependencies} VERBATIM)
+add_custom_target(check_pages DEPENDS "${generated_pages}" "${generated_models}")
 
-add_executable(documentation main.cpp "${generated_pages}")
+add_executable(documentation main.cpp "${generated_pages}" "${generated_models}")
 target_link_libraries(documentation PRIVATE Sunfleck::sunfleck)
-target_include_directories(documentation PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_include_directories(documentation PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
 set(web "${CMAKE_CURRENT_BINARY_DIR}/web")
 set_target_properties(documentation PROPERTIES OUTPUT_NAME sunfleck SUFFIX .js
   RUNTIME_OUTPUT_DIRECTORY "${web}")

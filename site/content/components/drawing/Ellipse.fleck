@@ -1,9 +1,13 @@
-<Window xmlns="urn:sunfleck:v1" Title="椭圆">
+<Window xmlns="urn:sunfleck:v1" Model="EllipseModel" Title="椭圆">
   <StackPanel>
     <TextBlock Id="summary" Text="在指定布局范围中绘制椭圆或圆形。"/>
-    <StackPanel Id="demo">
-      <Ellipse Width="120" Height="72" Fill="#ADE0EA" Stroke="#16768D" StrokeThickness="2"/>
-    </StackPanel>
+    <DockPanel Id="demo">
+      <Ellipse Id="ellipse" Dock="Left" Width="120" Height="72" Fill="#ADE0EA" Stroke="#16768D" StrokeThickness="2"/>
+      <Grid RowDefinitions="Auto, *" ColumnDefinitions="Auto, *">
+        <TextBlock Text="StrokeThickness"/>
+        <Slider Grid.Column="1" Command="{Binding followSlider}" CommandMode="Sync" Value="35"/>
+      </Grid>
+    </DockPanel>
     <StackPanel Id="guide" Spacing="10">
       <TextBlock Text="宽高相等时形成圆形，宽高不同时按布局尺寸拉伸。" TextWrapping="Wrap"/>
     </StackPanel>

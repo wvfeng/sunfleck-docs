@@ -124,6 +124,8 @@ def component_page(name, source, schema, category, base_attributes, parent):
     example = component("ExampleCard", {}, Demo=live_demo,
                         Source=code_block("demo", "Fleck 示例", markup(snippet)))
     example.set("Id", "panel-example")
+    if "Model" in source.attrib:
+        example.find(".//Border[@Id='example-preview']").set("DataContext", "{Binding ExampleModel}")
     body.append(example)
 
     props = {row.attrib["Id"]: row.attrib["Text"] for row in descriptions}
@@ -198,8 +200,8 @@ def catalog(schema):
     slot = overview.find("Slot")
     overview.remove(slot)
     quick, links = tutorials()
-    pages = [("overview", "组件总览", "开始", overview, [], ""),
-             ("quick", "快速开始", "开始", quick, [], "")]
+    pages = [("overview", "组件总览", "开始", overview, [], "", None),
+             ("quick", "快速开始", "开始", quick, [], "", None)]
     covered = set()
     for directory, category in CATEGORIES.items():
         box = element("StackPanel", Spacing=8)
@@ -215,14 +217,15 @@ def catalog(schema):
             base = layout if has_layout else visual
             parent = "LayoutElement" if has_layout else "VisualElement"
             pages.append((name, f"{name} {page.attrib['Title']}", category,
-                          *component_page(name, page, builtins[name], category, base, parent)))
+                          *component_page(name, page, builtins[name], category, base, parent),
+                          source if "Model" in page.attrib else None))
             entries.append(element("Button", Id=f"catalog-{name}", Text=f"{name} {page.attrib['Title']}", Width=174, Height=36))
         box.append(entries)
         overview.append(box)
     if builtins.keys() - covered:
         raise ValueError(f"Missing component pages: {sorted(builtins.keys() - covered)}")
     missing = read(ROOT / "content/not-found.fleck").find("StackPanel")
-    pages.append(("not-found", "页面不存在", "", missing, [], ""))
+    pages.append(("not-found", "页面不存在", "", missing, [], "", None))
     return pages, links, [api_row(value, "VisualElement") for value in visual.values()], [
         api_row(layout[key], "LayoutElement") for key in ("Spacing", "Padding")]
 
@@ -236,6 +239,25 @@ def cpp_text(text):
 def cpp_rows(name, rows):
     return [f"constexpr ApiProperty {name}[] = {{",
             *("    {{" + ", ".join(map(cpp_text, row)) + "}}," for row in rows), "};"]
+
+
+def compile_model(command, folder, route, source):
+    name = read(source).get("Model", "")
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name):
+        raise ValueError(f"{source}: Model must name a C++ class")
+    implementation = source.with_name(f"{name}.cpp")
+    if not implementation.is_file():
+        raise ValueError(f"{source}: expected model implementation {implementation.name}")
+    symbol = f"docs_model_{route}"
+    local_source = folder / source.name
+    local_source.write_bytes(source.read_bytes())
+    header = folder / f"{symbol}.hpp"
+    subprocess.run([*command, "--format", "cpp", "--symbol", symbol,
+                    "--source-uri", source.relative_to(ROOT).as_posix(),
+                    local_source.name, header.name], cwd=folder, check=True)
+    include = f'#include "{implementation.relative_to(ROOT).as_posix()}"'
+    factory = f"docs::make_example<{name}, sunfleck::generated::{symbol}::bind<{name}>>"
+    return include, header.read_text(encoding="utf-8"), factory
 
 
 def build(fleckc, output, node=None):
@@ -257,11 +279,18 @@ def build(fleckc, output, node=None):
         generated = [f"constexpr auto shell = {cpp_text(shell)};",
                      f"constexpr std::string_view navigation_button = {cpp_text(button_template.read_text(encoding='utf-8'))};",
                      *cpp_rows("visual_properties", visual), *cpp_rows("layout_properties", layout)]
-        for route, _, _, _, rows, _ in pages:
+        model_headers = []
+        model_includes = set()
+        for route, _, _, _, rows, _parent, _source in pages:
             if rows:
                 generated.extend(cpp_rows(f"properties_{route}", rows))
         generated.append("constexpr Page pages[] = {")
-        for route, title, group, body, rows, parent in pages:
+        for route, title, group, body, rows, parent, model_source in pages:
+            factory = "nullptr"
+            if model_source is not None:
+                include, header, factory = compile_model(command, folder, route, model_source)
+                model_includes.add(include)
+                model_headers.append(header)
             selectable_text(body, count())
             source = markup(body)
             page_file = folder / f"{route}.fleck"
@@ -274,12 +303,14 @@ def build(fleckc, output, node=None):
                 raise ValueError(f"{route}: invalid or duplicate Id")
             components = (route, title, group, source, " ".join(ids))
             row_data = f"properties_{route}" if rows else "{}"
-            generated.append("    {" + ", ".join(map(cpp_text, components)) + f", {row_data}, {cpp_text(parent)}" + "},")
+            generated.append("    {" + ", ".join(map(cpp_text, components)) + f", {row_data}, {cpp_text(parent)}, {factory}" + "},")
         generated.append("};")
         for language, link in links.items():
             if link and not link.startswith("https://"):
                 raise ValueError(f"{language}: SDK download must use HTTPS")
             generated.append(f"constexpr auto sdk_{language} = {cpp_text(link)};")
+        models = ["#pragma once", *sorted(model_includes), *model_headers]
+        output.with_name("example-models.inc").write_text("\n".join(models) + "\n", encoding="utf-8")
         output.write_text("\n".join(generated) + "\n", encoding="utf-8")
 
 

@@ -1,9 +1,34 @@
 namespace docs {
+struct ExampleModel {
+    virtual ~ExampleModel() = default;
+    ui_model* data = nullptr;
+};
+
+template<class Model, auto Bind>
+std::unique_ptr<ExampleModel> make_example(sunfleck::App& app)
+{
+    struct BoundModel final : ExampleModel {
+        Model model;
+        std::unique_ptr<sunfleck::FleckPage<Model>> bindings;
+
+        explicit BoundModel(sunfleck::App& app) : model(app), bindings(Bind(app, model))
+        {
+            data = bindings->properties().nativeHandle();
+        }
+    };
+    return std::make_unique<BoundModel>(app);
+}
+}
+
+#include "example-models.inc"
+
+namespace docs {
 struct ApiProperty { std::array<const char*, 5> fields; };
 struct Page {
     std::string_view id, title, group, content, ids;
     std::span<const ApiProperty> properties;
     std::string_view parent_type;
+    std::unique_ptr<ExampleModel> (*make_example)(sunfleck::App&);
 };
 #include "pages.inc"
 
@@ -18,9 +43,15 @@ struct PageModel {
 };
 
 struct ApiModels {
-    ui_app* owner;
+    struct CachedPage {
+        PageModel model;
+        std::unique_ptr<ExampleModel> example;
+    };
+
+    sunfleck::App application{UI_SOFTWARE, true};
+    ui_app* owner = application.nativeHandle();
     std::map<const ApiProperty*, ui_model*> rows;
-    std::map<const Page*, PageModel> pages;
+    std::map<const Page*, CachedPage> pages;
     ui_model* visual = nullptr;
     ui_model* layout = nullptr;
 
@@ -64,7 +95,7 @@ struct ApiModels {
     ui_result for_page(const Page& page, PageModel& model)
     {
         if (page.parent_type.empty()) { return UI_OK; }
-        if (const auto found = pages.find(&page); found != pages.end()) { model = found->second; return UI_OK; }
+        if (const auto found = pages.find(&page); found != pages.end()) { model = found->second.model; return UI_OK; }
         if (!visual) {
             if (const auto status = collection(visual, visual_properties); status != UI_OK) { return status; }
         }
@@ -74,17 +105,17 @@ struct ApiModels {
         ui_model* own = nullptr;
         if (const auto status = collection(own, page.properties); status != UI_OK) { return status; }
         if (const auto status = ui_model_create(owner, &model.data); status != UI_OK) { return status; }
-        const auto add_collection = [&](const char* path, ui_model* list) {
+        const auto add_context = [&](const char* path, ui_model* context) {
             const ui_model_property property{sizeof(property), 1, path, UI_VALUE_MODEL,
                 [](void* context, ui_binding_value* value) {
                     value->kind = UI_VALUE_MODEL;
                     value->model = static_cast<ui_model*>(context);
                     return UI_OK;
-                }, nullptr, list};
+                }, nullptr, context};
             return ui_model_add_property(model.data, &property);
         };
-        if (const auto status = add_collection("ComponentRows", own); status != UI_OK) { return status; }
-        if (const auto status = add_collection("InheritedRows", page.parent_type == "LayoutElement" ? layout : visual);
+        if (const auto status = add_context("ComponentRows", own); status != UI_OK) { return status; }
+        if (const auto status = add_context("InheritedRows", page.parent_type == "LayoutElement" ? layout : visual);
             status != UI_OK) { return status; }
         if (const auto status = ui_text_source_create(owner, "", &model.detail); status != UI_OK) { return status; }
         if (const auto status = ui_model_add_text_source(model.data, "PropertyDetail", model.detail); status != UI_OK) { return status; }
@@ -92,7 +123,12 @@ struct ApiModels {
             if (const auto status = ui_text_source_create(owner, sample_key, &model.image); status != UI_OK) { return status; }
             if (const auto status = ui_model_add_text_source(model.data, "SampleImage", model.image); status != UI_OK) { return status; }
         }
-        pages.emplace(&page, model);
+        std::unique_ptr<ExampleModel> example;
+        if (page.make_example) {
+            example = page.make_example(application);
+            if (const auto status = add_context("ExampleModel", example->data); status != UI_OK) { return status; }
+        }
+        pages.emplace(&page, CachedPage{model, std::move(example)});
         return UI_OK;
     }
 };
@@ -361,7 +397,7 @@ void initialize_demo()
     }
 }
 
-int open(std::string_view route)
+int open(std::string_view route) try
 {
     double left = 0, top = 0;
     const bool restore_navigation = app &&
@@ -377,11 +413,10 @@ int open(std::string_view route)
     // Each Dock example owns its workspace. A new app gives it a fresh host and
     // retires any floating views from the previous example.
     if (!current || current->group == "停靠工作区" || selected->group == "停靠工作区") {
-        const ui_app_options options{sizeof(options), UI_API_VERSION, UI_SOFTWARE, UI_HEADLESS};
-        ui_app* next = nullptr;
-        result = ui_app_create(&options, &next);
-        auto next_models = std::make_unique<ApiModels>(ApiModels{next});
-        if (result == UI_OK && !sample_pixels.empty()) {
+        auto next_models = std::make_unique<ApiModels>();
+        auto* next = next_models->owner;
+        result = UI_OK;
+        if (!sample_pixels.empty()) {
             result = ui_app_register_image_rgba(next, sample_key, sample_pixels.data(), sample_width, sample_height);
         }
         if (result == UI_OK) { result = next_models->for_page(*selected, model); }
@@ -395,14 +430,11 @@ int open(std::string_view route)
         if (result == UI_OK) { result = ui_app_open_window(next); }
         if (result == UI_OK) { result = ui_host_set_render_mode(next, render_mode); }
         if (result == UI_OK) {
-            if (app) { ui_app_destroy(app); }
             app = next;
 #ifdef SUNFLECK_WEB_DEBUG
             sunfleck_web_debug_bind(app);
 #endif
             api_models = std::move(next_models);
-        } else if (next) {
-            ui_app_destroy(next);
         }
     } else {
         ui_host_select_view(app, 0);
@@ -462,6 +494,10 @@ int open(std::string_view route)
     if (restore_navigation) { navigation_offset = top; }
     ui_scroll_to(find("site-main"), 0, 0);
     return UI_OK;
+} catch (const sunfleck::Error& error) {
+    return error.result();
+} catch (const std::bad_alloc&) {
+    return UI_ERROR_OUT_OF_MEMORY;
 }
 }
 

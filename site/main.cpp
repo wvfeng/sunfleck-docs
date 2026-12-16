@@ -1,4 +1,4 @@
-#include <sunfleck/ui.h>
+#include <sunfleck/fleck_page.hpp>
 #ifdef SUNFLECK_WEB_DEBUG
 #include <sunfleck/web_inspector.h>
 #endif
@@ -110,8 +110,9 @@ EMSCRIPTEN_KEEPALIVE void sf_stop()
 #ifdef SUNFLECK_WEB_DEBUG
         sunfleck_web_debug_bind(nullptr);
 #endif
-        ui_app_destroy(app);
+        docs::api_models.reset();
         app = nullptr;
+        docs::current_model = {};
         docs::current = nullptr;
     }
 }
