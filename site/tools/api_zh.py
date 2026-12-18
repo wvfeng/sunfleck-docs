@@ -1,6 +1,7 @@
 """Chinese labels for the built-in Fleck schema used by the documentation."""
 
 TYPES = {
+    "cornerMode": "圆角模式",
     "string": "字符串", "bool": "布尔值", "model": "数据模型",
     "number": "数值", "length": "长度", "thickness": "四边厚度",
     "integer": "整数", "visibility": "可见性", "matrix": "变换矩阵",
@@ -84,6 +85,8 @@ DESCRIPTIONS = {
     "BorderBrush": "边框颜色。",
     "BorderThickness": "边框四边的厚度，按左、上、右、下排列。",
     "CornerRadius": "四个角的半径，按左上、右上、右下、左下排列。",
+    "CornerMode": "控件的圆角计算方式，可选择继承、固定、同心或自适应。",
+    "ChildCornerMode": "子控件继承的圆角计算方式。",
     "Fill": "图形内部的填充色或画刷。",
     "Stroke": "图形轮廓的颜色或画刷。",
     "StrokeThickness": "轮廓线的逻辑宽度。",

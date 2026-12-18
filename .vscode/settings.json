@@ -5,8 +5,7 @@
     "name": "Sunfleck Docs: 在 Edge 调试",
     "type": "msedge",
     "request": "launch",
-    "url": "http://127.0.0.1:8790/?sunfleckInspector=1",
-    "webRoot": "${workspaceFolder}/site",
-    "preLaunchTask": "Sunfleck Docs: 启动预览服务器"
+    "sunfleckWeb": true,
+    "sunfleckWebBuildTask": "Sunfleck Docs: 构建 Wasm"
   }
 }

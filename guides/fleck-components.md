@@ -97,6 +97,7 @@ cmake --build --preset debug --target fleck_preview fleckc
 | `Button` | 执行命令或普通点击操作 | `Content`、`Command`、`CommandMode` |
 | `Button` | 以图标表达的按钮 | `Command`、`Value` |
 | `ToggleButton` | 可切换的按钮 | `Text`、`Value` |
+| `Expander` | 标题可操作、正文可折叠的容器 | `Header`、`Content`、`IsExpanded`、`ExpandDirection` |
 | `Hyperlink` | 激活链接或导航 | `Text`、`Command` |
 | `CheckBox` | 多选开关 | `Text`、`Value` |
 | `RadioButton` | 同一父容器中的单选项 | `Text`、`Value` |
@@ -125,6 +126,21 @@ cmake --build --preset debug --target fleck_preview fleckc
 以下页面无需绑定即可运行。Image 预留了区域，尚未设置图片；Slider 与 ProgressBar 未联动，按钮没有保存等业务效果。
 
 <!-- source: docs/snippets/fleck/inputs.fleck -->
+
+### 展开和收起内容
+
+`Expander` 默认收起，正文沿 `Down` 方向展开。可将 `ExpandDirection` 设置为 `Up`、`Left` 或 `Right`。点击标题或在标题获得焦点后按空格键切换状态。正文在收起时不占布局空间，也不能接收输入。
+
+```xml
+<Expander Header="高级选项" ExpandDirection="Down" IsExpanded="false">
+  <StackPanel Spacing="8">
+    <CheckBox Text="显示详细信息"/>
+    <CheckBox Text="启用通知"/>
+  </StackPanel>
+</Expander>
+```
+
+标题使用 `Header` 文本。正文可使用 `Content` 文本、一个直接子节点或一个 `Expander.Content` 属性元素。使用 `IsExpanded="{Binding ShowDetails}"` 时默认双向绑定。
 
 ## 列表、树和选项页
 

@@ -4,13 +4,7 @@
 
 ## 构建
 
-### 对象树悬停高亮
-
-VS Code 扩展 0.2.5 的对象树支持鼠标悬停，在应用中显示对应实例的蓝色边框及半透明填充。高亮使用布局 bounds 并按 visible 裁剪，不改变布局、焦点或输入命中。C/C++ 和 C# 调试 Pipe 的快照能力增加 `highlight`；请求为 `{ "method": "request", "request": "highlight", "object": "对象ID" }`，ID 为字符串，`"0"` 清除。语言服务的 `sunfleck/debugRequest` 通过 `method: "highlight"` 和 `object` 转发。
-
-原生接口 `ui_app_set_debug_highlight(app, id, lease_ms)` 接受 1–5000 毫秒租约，C++/C# 对应 setDebugHighlight/SetDebugHighlight。编辑器每 250 毫秒续期，Pipe 服务固定 1000 毫秒租约；离开树行、视图隐藏或关闭时清除。异常退出或断连依靠租约清理，删除的对象在下一次 Poll 清理。调试器暂停期间应用无法重绘，恢复后再处理清除。新视图使用 Webview 提供鼠标事件，保留键盘导航、源码定位及拾取。Visual Studio 的 Web 检查面板也支持树节点悬停高亮。
-
-先按 [开发工具构建](../../core/docs/building.md#开发工具构建) 配置并构建 `out/devtools`。依赖与通用测试由构建文档维护，IDE 专项与诊断入口见 [测试说明](../../devtools/tests/development/README.md)；这里说明生成工具的用法及应用接入。
+在 DevTools 仓库根目录按 [构建说明](../../devtools/README.md) 编译语言服务。使用预装扩展时可以直接跳到 [绑定诊断与快照](#绑定诊断与快照)。
 
 共享工具位于 `out/devtools/tools/development/Sunfleck.Development.dll`：
 
@@ -47,7 +41,7 @@ dotnet out/devtools/tools/development/Sunfleck.Development.dll model application
 
 `fleckc --schema` 的 Theme/模板规则与解析器共用 `src/fleck_schema.h`。`templateElements.elements` 提供每类元素的角色约束，`themeResources` 提供颜色、度量资源键及数值范围。语言服务据此补全 Resource.Key、组合 State 和模板按钮角色，并在悬停中显示范围。
 
-C 使用 `ui_model_add_properties` 原子注册属性表，使用 `ui_model_set_property_source` 提供声明位置，`ui_model_describe` 导出完整注册表。C++ `PropertyModel::property` 自动记录调用位置，`describe` 导出元数据。参考 `tests/development/fixtures/model-metadata/c`、`tests/development/fixtures/model-metadata/cpp`；应用和独立元数据导出器应调用同一注册声明。
+C 使用 `ui_model_add_properties` 原子注册属性表，使用 `ui_model_set_property_source` 提供声明位置，`ui_model_describe` 导出完整注册表。C++ `PropertyModel::property` 自动记录调用位置，`describe` 导出元数据。参考 `core/tests/development/fixtures/model-metadata/c`、`core/tests/development/fixtures/model-metadata/cpp`；应用和独立元数据导出器应调用同一注册声明。
 
 ```cmake
 include(path/to/Sunfleck/build/Sunfleck.Development.cmake)
@@ -70,7 +64,7 @@ C# 项目导入 `build/Sunfleck.Development.targets`，设置 `SunfleckDevelopme
 <Import Project="path/to/Sunfleck/build/Sunfleck.Development.targets" />
 ```
 
-构建结束后输出程序集同目录的 `.fleckmodel.json`。`examples/simple/csharp/fleck` 已接入，CMake 为该示例设置工具路径与构建依赖。
+构建后可在程序集所在目录找到 `.fleckmodel.json`。接入示例见 [C# 计数器](../../samples/counter/csharp/fleck/CounterFleck.csproj)。
 
 ## 页面源码映射
 
@@ -94,37 +88,37 @@ Sidecar 校验版本、内容 fingerprint、节点类型/Id 和范围后整体�
 
 JSON 接口先传 NULL 查询包含结尾 NUL 的所需字节数，再分配缓冲区读取；缓冲区不足返回错误并更新所需大小。除明确支持的后台通知/投递外，遵守现有 UI 线程规则。
 
-同一 Pipe 名称由一个应用持有。名称占用或访问失败时启动同步报错并包含名称；为多个应用配置不同名称，再在检查器中选择目标 Pipe。重复启用当前名称保持原会话；切换失败保留原连接。应用暂停或断开时，对象树保留最近快照、详情及采集时间，恢复连接后更新。
+在 Windows 上，通过 VS Code 或 Visual Studio 调试 C、C++ 和 C# 应用，或者使用 SDK 的 Run／Watch，SDK 会为每个 App 分配本机 Named Pipe 并发布调试目标。普通启动时检查器保持关闭。仅在兼容旧应用或手动调试时需要配置固定管道，每个运行中的应用应使用不同名称。可使用 `SUNFLECK_DEBUG_PIPE`、`sunfleck.debugPipe` 或 SDK 的 `EnableDebugServer` API。C/C++ 的 `UI_DEBUG_PIPE` 用于读取手动指定的 Pipe 环境变量。应用在 UI 线程采集内存状态，附带进程 ID、`debugSession` 和 `debugProtocol`。
 
-C# 框架在创建 `App` 时读取启动环境中的 `SUNFLECK_DEBUG_PIPE`，配置非空名称后自动开启本机 Named Pipe 调试服务，释放 App 时关闭。VS Code 设置 `sunfleck.debugPipe` 为相同名称；`tests/development/fixtures/legacy-demos/counter` 的 F5 和 Run／Watch 入口已配置，业务代码无需读取环境变量或调用调试 API。未配置该变量时不启动服务，也不依赖托管库的 Debug／Release 编译模式。需要手动控制时仍可调用 `App.EnableDebugServer("app-name")` 覆盖连接，传入 null 关闭。应用在 UI 线程采集内存状态，附带进程 ID、`debugSession` 和 `debugProtocol`。C/C++ 可用 `ui_app_enable_debug_server(app, "app-name")`／`App.enableDebugServer("app-name")` 手动启用，传 null 关闭；创建参数加入 `UI_DEBUG_PIPE` 后从 `SUNFLECK_DEBUG_PIPE` 自动接入。原生监听由 App 持有并在 UI Poll 线程推进，使用当前用户 ACL、拒绝远程连接、同名独占及有界输入。
+共享开发服务用 `sunfleck/debugTargets` 查找目标。`sunfleck/debugSnapshot`、`sunfleck/debugRequest` 和 `sunfleck/debugLocate` 接受自动发现的 `target` 或手动指定的 `pipe`。遇到断点暂停，检查器保留最近的快照并重试。Watch 重启后，检查器跟随新进程。
 
-共享语言服务的 `sunfleck/debugSnapshot`、`sunfleck/debugRequest`、`sunfleck/debugLocate` 均要求 `pipe`。每次请求建立连接，连接及响应共用 750 毫秒期限；App 端单次读取／执行／写入最多等待两秒。App 未启动、暂停或退出时返回请求错误，语言服务继续运行，检查器下次轮询自动重试。
+App Pipe 协议采用 UTF-8 单行 JSON，请求为 `{"method":"snapshot"}` 或 `{"method":"request","request":"pick"}`；结果包装在 `result`，错误包装在 `error`。状态查询使用 `snapshot` 方法，控制命令包括 `pick`、`cancelPick`、`highlight`，直接返回执行结果；不支持任意业务求值、模型属性修改或远程执行。客户端断开不会终止 App 监听。
 
-App Pipe 协议采用 UTF-8 单行 JSON，请求为 `{"method":"snapshot"}` 或 `{"method":"request","request":"pick"}`；结果包装在 `result`，错误包装在 `error`。状态查询使用 `snapshot` 方法，控制命令为 `pick`、`cancelPick`，直接返回执行结果；不支持任意业务求值、模型属性修改或远程执行。客户端断开不会终止 App 监听。
-
-共享服务的 `sunfleck/debugLocate` 接受 `pipe`、本地源码 `uri` 和从 1 开始的 UTF-16 `line`/`column`，返回匹配的 `nodes`，按最小源码范围优先排序。范围末端不包含在内；两个 IDE 使用同一规则，多个窗口的同一源码对象仍保留各自的字符串 ID。服务拒绝远程源码 URI，不执行源码或业务 getter。
+共享服务的 `sunfleck/debugLocate` 接受 `target` 或 `pipe`、本地源码 `uri` 和从 1 开始的 UTF-16 `line`/`column`，返回匹配的 `nodes`，按最小源码范围优先排序。范围末端不包含在内；两个 IDE 使用同一规则，多个窗口的同一源码对象仍保留各自的字符串 ID。服务拒绝远程源码 URI，不执行源码或业务 getter。
 
 Windows 源码路径同时接受 `file:///C:/…` 和 VS Code 生成的 `file:///c%3A/…`。源码反查、工作区模型范围及运行时模型关联共用本地路径归一化；URI 仅解码一次，中文、空格及文件名中的字面 `%20` 保留正确含义，原生绝对路径不做 URI 解码。远程 URI 和 UNC 路径仍被拒绝。
 
-在 VS Code 中配置 `sunfleck.debugPipe` 后自动连接，也可执行「Sunfleck: 连接调试应用」使用配置的名称或输入 Pipe 名称。在资源管理器的「Sunfleck 对象树」查看窗口、节点和绑定诊断，点击节点查看属性和定位源码。App 暂停或退出时显示等待／连接中断并自动重试，最近的内存快照保留供查看。
+在 VS Code 的资源管理器中打开「Sunfleck 对象树」。当前调试会话或工作区内只有一个目标时，检查器会自动连接。有多个候选目标时，执行「Sunfleck: 连接调试应用」选择所需应用。点击节点可查看属性和定位源码。
 
-VS Code 0.2.2 起，打开 `.code-workspace` 时自动连接同样读取文件夹 `.vscode/settings.json`：优先当前编辑文件所在文件夹，否则选择首个配置了 Pipe 的文件夹，再回退到工作区设置；不要求先打开 Fleck。`serverPath`／`dotnetPath` 支持文件夹设置，共享语言服务的启动配置从首个工作区文件夹解析。
+### 对象树悬停高亮
+
+悬停树节点时，检查器将运行时对象 ID 传给应用。应用根据布局和裁剪范围绘制高亮，不改变焦点或输入命中。离开节点、隐藏视图或断开连接时清除高亮。应用在断点暂停时，需要继续运行才能重绘。
+
+原生接口 `ui_app_set_debug_highlight(app, id, lease_ms)` 接受 1–5000 毫秒租约，C++ 和 C# 分别使用 `setDebugHighlight` 和 `SetDebugHighlight`。共享服务通过 `sunfleck/debugRequest` 转发 `highlight`，对象 ID 为字符串，`"0"` 表示清除。
+
+### 连接与恢复
 
 执行「Sunfleck: 断开调试应用」（Disconnect Debug Application），或使用树标题栏的关闭按钮，释放检查器、停止轮询并撤下该视图的运行时模型覆盖。关闭不结束业务应用。命令等待在途读取结束后释放订阅，避免迟到响应重新注册视图；扩展正常退出时先释放检查器，再停止语言服务。
 
-「Sunfleck: 重启语言服务」保留当前 Pipe 名称和视图，恢复后重新同步模型。连续崩溃遵循客户端恢复预算：三分钟内前四次自动恢复，第五次停止，需手动重启；轮询不会绕过停止决定。App 进程替换后，检查器连接同名 Pipe 的新会话。
-
-检查器会按需启动随包共享服务，无需先打开 Fleck 文档；随后首次打开 Fleck 文档会复用已启动的服务。仅释放检查订阅时，若服务尚未运行则不为断开操作启动它。
-
-连接解析错误要求停止时，输出保留错误详情，并提示执行「Sunfleck: 重启语言服务」（Restart Language Server）；检查器轮询不会绕过停止决定。显式重启后，仍打开的检查器可重新同步活模型。
+调试进程重启后，检查器会重新查找目标。语言服务连续崩溃或解析连接失败时，请查看“输出”中的错误详情，修正后执行「Sunfleck: 重启语言服务」。
 
 将光标放在 Fleck 元素内，执行「Sunfleck: 从源码定位运行时对象」可反查当前快照中的节点。命中多个对象时，按窗口与对象 ID 选择目标。可用方向键移动，按 Enter 确认。
 
-在 Visual Studio 启动前设置 `SUNFLECK_DEBUG_PIPE` 为 App 的 Pipe 名称。打开 Fleck 文档后，编辑器右侧显示窗口、对象树、绑定诊断和选中对象的只读属性。点击「Go to source」可定位选中对象的本地源码，跨文件时会打开目标文件。将光标放在 Fleck 元素内，点「Find objects at caret」可从当前快照选择对应的对象。
+在 Visual Studio 中启动或附加调试，然后打开 Fleck 文档。编辑器右侧显示窗口、对象树、绑定诊断和选中对象的只读属性。点击「Go to source」可定位选中对象的本地源码。将光标放在 Fleck 元素内，点「Find objects at caret」可从当前快照选择对应的对象。
 
 在 VS Code 受信任工作区执行「Sunfleck: 运行开发任务」，可选择名称以 `Sunfleck: ` 开头的工作区任务。任务定义使用 VS Code 的工作区任务配置，可分别指向原生监听脚本或 C# `dotnet watch`。
 
-调试 Web 页面时，文档站的 Fleck 文件会显示「打开 Web 调试页面」。其他 Wasm 项目可在 Visual Studio 启动前设置 `SUNFLECK_DEBUG_WEB_URL` 为本机预览地址（例如 `http://127.0.0.1:8790/`），按需设置 `SUNFLECK_DEBUG_WEB_ROOT` 为源码目录绝对路径。预览服务需提供 Sunfleck 快照与拾取接口。
+使用 SDK 构建 Web/Wasm Debug 产物后，在 VS Code 中执行「Sunfleck: 启动 Web 调试」，或在 Visual Studio 的 Fleck 检查器中选择「启动 Sunfleck Web 调试」。IDE 会启动本机 SDK 预览，按系统分配的端口打开调试页面。文档站的 VS Code F5 入口也使用这套流程。旧版预览仍可使用 `SUNFLECK_DEBUG_WEB_URL` 和 `SUNFLECK_DEBUG_WEB_ROOT` 接入。
 
 Visual Studio 也可在启动前通过 `SUNFLECK_DEVELOPMENT_LAUNCHER` 指定绝对路径的开发启动器 EXE。快照面板显示「Run configured development launcher」，以 EXE 所在目录为工作目录启动它。启动器自身负责构建参数、状态文件和热加载配置。
 
@@ -181,85 +175,30 @@ app.run();
 
 应用自有状态通过 `ui_app_set_fleck_refresh_state_callback`、C++ `setFleckRefreshStateCallback` 或 C# `SetFleckRefreshStateCallback` 接入。Capture 在解析成功、开始暂存前执行，可把业务选择、筛选条件或额外草稿保存在应用自己的上下文中；返回非成功值拒绝本次刷新，旧页保留。Capture 成功后，Complete 对本次暂存尝试执行一次，参数带实际结果。只有结果成功时才按 Fleck ID 或对象 ID 重新解析新控件并恢复；失败或忙碌时释放暂存状态。公共等待队列的重试可能多次执行这对回调。解析失败或进入 Capture 前已经忙碌时不调用。
 
-回调在 UI 线程执行，可以查询节点和设置内容，不能重入 Poll/刷新、切换/销毁页面或替换钩子。Complete 失败不撤销已提交页面，通过现有回调错误通道报告。状态内存和持久化由应用管理，库不遍历或序列化任意业务对象。C# 在成功的 Complete 回调前使退役包装失效；应重新调用 `FindFleckNode`，不能继续使用被替换的旧包装。传空回调取消注册。可运行的三语言示例位于 `tests/development/fixtures/refresh-state`，构建目标为 `refresh_state_c`、`refresh_state_cpp`、`refresh_state_csharp`。
+回调在 UI 线程执行，可以查询节点和设置内容，不能重入 Poll/刷新、切换/销毁页面或替换钩子。Complete 失败不撤销已提交页面，通过现有回调错误通道报告。状态内存和持久化由应用管理，库不遍历或序列化任意业务对象。C# 在成功的 Complete 回调前使退役包装失效；应重新调用 `FindFleckNode`，不能继续使用被替换的旧包装。传空回调取消注册。可运行的三语言示例位于 `core/tests/development/fixtures/refresh-state`，构建目标为 `refresh_state_c`、`refresh_state_cpp`、`refresh_state_csharp`。
 
 ### 监听构建与重启
 
-Windows 应用可从 VS x64 开发者 PowerShell 运行 `tools/development/watch-native.ps1`，传入 CMake 构建目录、目标、可执行文件和要监听的源码目录。脚本合并短时间内的连续修改，构建成功后启动暂存副本，避免运行中的 EXE 锁定 CMake 输出。构建失败时保留旧进程。`-Once` 只验证构建产物。可传入 `-StateFile`，脚本通过 `SUNFLECK_RESTART_STATE_FILE` 将路径传给应用，并等待旧窗口正常退出后启动新进程。三语言代码计数器使用此路径保存和恢复十进制计数；状态文件由应用读写。
+在工作区根目录用 PowerShell 7 执行以下命令。示例使用已配置的 Windows Debug 预设，要求本机已安装配套 SDK、CMake 和 Visual Studio C++ 工具。
 
-VS Code 可以用「Sunfleck: 运行开发任务」启动监听器。在受信任工作区的 `.vscode/tasks.json` 中添加以下任务。使用现有 `out/devtools` 构建目录，并从 VS x64 开发者 PowerShell 启动 VS Code，使任务继承原生构建环境。
-
-```json
-{
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "Sunfleck: Restart C# counter on change",
-      "type": "process",
-      "command": "powershell.exe",
-      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "tools/development/watch-native.ps1",
-        "-BuildDirectory", "out/devtools", "-Target", "counter_csharp_code",
-        "-Executable", "out/devtools/examples/simple/csharp/code/CounterCode.exe",
-        "-SourceDirectory", "examples/simple/csharp/code", "-StateFile", "out/devtools/csharp-counter-state.txt"],
-      "options": { "cwd": "${workspaceFolder}" },
-      "problemMatcher": []
-    }
-  ]
-}
+```powershell
+Push-Location samples
+cmake --preset vs2026-debug
+Pop-Location
+./devtools/tools/development/watch-native.ps1 `
+    -BuildDirectory samples/out/vs2026-debug `
+    -Target counter_cpp_fleck `
+    -Executable samples/out/vs2026-debug/counter/cpp/fleck/Debug/counter_cpp_fleck.exe `
+    -SourceDirectory samples/counter/cpp/fleck
 ```
 
-三语言任务共用监听器参数。复制任务时按下表替换，并为每种语言使用独立状态文件。C/C++ 先执行 `cmake -S <源码目录> -B <构建目录> -G Ninja -DUI_BUILD_CSHARP=OFF -DUI_BUILD_DEMOS=OFF` 配置独立工程；C# 使用上文整仓构建。三语言示例均可通过 `SUNFLECK_DEBUG_PIPE` 配置调试连接。原生示例启用 `UI_DEBUG_PIPE`；监听器在构建成功后先释放旧进程的独占 Pipe，再启动新会话。
-
-| 参数 | C | C++ | C# |
-| --- | --- | --- | --- |
-| `-BuildDirectory` | `out/devtools/c-state` | `out/devtools/cpp-restart` | `out/devtools` |
-| `-Target` | `counter_c_code` | `counter_cpp_code` | `counter_csharp_code` |
-| `-Executable` | `out/devtools/c-state/counter_c_code.exe` | `out/devtools/cpp-restart/counter_cpp_code.exe` | `out/devtools/examples/simple/csharp/code/CounterCode.exe` |
-| `-SourceDirectory` | `examples/simple/c/code` | `examples/simple/cpp/code` | `examples/simple/csharp/code` |
-
-
-在任一任务的参数末尾添加 `-NoHotReload` 可关闭保存触发重建。监听器仍完成初次构建和启动，保留状态文件交接；C# 应用继续使用已配置的 Pipe 接受调试连接。应用正常关闭后任务返回应用退出码。
+脚本合并连续修改，构建成功后从暂存副本启动应用，失败时保留原进程。`-Once` 只验证构建产物，`-NoHotReload` 关闭保存触发的重建。使用 `-StateFile` 时，脚本通过 `SUNFLECK_RESTART_STATE_FILE` 传递文件路径，由应用保存和恢复业务状态。
 
 Dock 界面状态可通过 `ui_dock_save` / `ui_dock_restore`（C++ `Dock::save` / `Dock::restore`）跨 App 实例保存和恢复。应用将返回的布局 JSON 写入自己的状态文件，重新创建同一工作区及其稳定项目 ID 后调用恢复。布局和业务计数可以分别保存。
 
 ### C# Hot Reload
 
-C# 的上述监听任务使用重建重启；进程内方法体更新使用 `dotnet watch`。
-
-C# Fleck 计数器可用 XML 启动并观察兼容的页面变更。应用通过已配置的 Pipe 接受调试连接：
-
-```powershell
-$env:SUNFLECK_DEBUG_PIPE = 'sunfleck-example'
-dotnet out/devtools/examples/simple/csharp/fleck/CounterFleck.dll --watch-fleck examples/simple/csharp/fleck/counter.fleck
-```
-
-传入 `--live-model-file` 和目标 `.fleckmodel.json` 路径可发布运行时类型元数据。示例在启动和收到 .NET 元数据更新通知后更新该文件。将路径加入 VS Code 的 `sunfleck.modelFiles` 即可使用已有的元数据刷新机制。Fleck 计数器设置 `SUNFLECK_RESTART_STATE_FILE` 后，每次异步增量提交时会先写回计数，重新启动时读取。属性改名时应同步更新 Fleck 的绑定路径。对无法应用的 C# 编辑，可用 `dotnet watch --non-interactive` 让监听器自动重启。参见 [.NET CLI 文档](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-watch)。
-
-同一示例也可通过 `dotnet watch` 接收 C# 方法体更新。先用 CMake 构建原生库，再从仓库根目录运行以下命令。修改 `CounterModel.Caption` 的返回值后，代码更新会在应用的 UI 循环中刷新现有绑定。
-
-```powershell
-$env:SunfleckNativePath = (Resolve-Path out/devtools/sunfleck_native.dll).Path
-dotnet watch --project examples/simple/csharp/fleck/CounterFleck.csproj run -- --watch-fleck examples/simple/csharp/fleck/counter.fleck
-```
-
-兼容方法体／Getter 更新通过元数据更新通知刷新现有绑定，同进程更新保留已有快照连接。不兼容编辑由 `dotnet watch` 重建重启，状态恢复依赖应用持久化最后已提交数据。
-
-#### portable PDB 回退
-
-使用 .NET SDK 11.0.100 构建 `net10.0` 时，`dotnet watch` 的不兼容编辑重启曾因 portable PDB 被占用而报 CS2012。诊断发现 watcher 会话持有较大的 PDB 映射，对照实验中提前结束会话后重建成功。工作区 watcher 副本仅用于复现。Watch 示例使用 embedded PDB，F5 使用 portable PDB，各自按对应配置复验。C# 热重载和重启回退的后续开发与验收暂缓。[PDB 诊断工具](../../devtools/tests/development/README.md#pdb-诊断工具)
-
-
-### MSVC Edit and Continue
-
-在 VS x64 开发者 PowerShell 中为 C++ 计数器建立独立 Debug 构建目录：
-
-```powershell
-cmake -S examples/simple/cpp/code -B out/devtools/msvc-enc -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=EditAndContinue -DCMAKE_EXE_LINKER_FLAGS_DEBUG="/DEBUG /INCREMENTAL" -DUI_ENABLE_D3D11=OFF
-cmake --build out/devtools/msvc-enc
-ctest --test-dir out/devtools/msvc-enc --output-on-failure
-```
-
-用 Visual Studio 调试该 Debug EXE，在 `increment` 中修改方法体，再点击按钮并确认原进程执行了新逻辑。本机 VS 2026 已在 /ZI、v145、增量链接的独立工程中通过。支持的改动及链接选项见 [Microsoft 的 C++ 热重载说明](https://learn.microsoft.com/en-us/visualstudio/debugger/supported-code-changes-cpp)，复验入口见 [实际宿主测试](../../devtools/tests/development/README.md#visual-studio-实际宿主与-enc)。
+在工作区根目录使用 `pwsh -File ./devtools/tools/development/windows-dev.ps1 -Action Watch` 启动 C# 计数器。脚本同时监听 Fleck 和 C#，并自动注册调试目标。兼容的方法体改动可在原进程生效，无法应用的改动需重启。详见 [Windows 快速开始](windows-quickstart.md)。
 
 ## VS Code
 
@@ -278,7 +217,7 @@ ctest --test-dir out/devtools/msvc-enc --output-on-failure
 
 将 `editor.formatOnSave` 设为 `false` 可关闭 Fleck 保存时格式化。
 
-先构建共享工具，再在 `editors/vscode` 执行 `npm ci --ignore-scripts`、`npm run check`、`npm run package`；打包工具需要 Node 20.18 或更新版本。打包会复制当前构建平台的共享服务和原生库；Windows x64 可附加 `--target win32-x64` 参数。安装生成的 VSIX，打开 Fleck 文件。
+从源码打包请参阅 [VS Code 扩展说明](../../devtools/editors/vscode/README.md#从源码打包)。
 
 - `sunfleck.serverPath`：共享工具 DLL 路径。留空查找扩展附带的 `server` 或工作区 `out/devtools/tools/development`。
 - `sunfleck.dotnetPath`：默认 `dotnet`。
@@ -296,14 +235,14 @@ ctest --test-dir out/devtools/msvc-enc --output-on-failure
 需要 Visual Studio 17.14 或更新的 x64 编辑器及 .NET 10：
 
 ```sh
-dotnet build editors/visualstudio/Sunfleck.VisualStudio.csproj
+MSBuild.exe editors/visualstudio/Sunfleck.VisualStudio.csproj /restore
 ```
 
 生成 `editors/visualstudio/bin/Debug/net472/Sunfleck.VisualStudio.vsix`；包中包含共享服务与原生库，不自动安装或部署到用户 IDE。可设置 MSBuild `SunfleckServerDirectory` 指向其他服务输出目录。
 
 构建会执行 `tests/development/check-vsix.ps1`，校验清单中的每个资产路径及随包服务文件。MEF 清单使用实际程序集名 `Sunfleck.VisualStudio.dll`，`Fleck.pkgdef` 将 `.fleck` 注册到通用代码编辑器，避免由 XML 编辑器接管。
 
-启动 VS 前通过环境变量配置当前模型：
+需要覆盖默认值时，可在启动 Visual Studio 前设置以下环境变量。
 
 - `SUNFLECK_MODEL_FILES`：用平台路径分隔符（Windows 为分号）分隔的元数据绝对路径。
 - `SUNFLECK_DEVELOPMENT_TOOL`：可选，共享服务 DLL 的覆盖路径。

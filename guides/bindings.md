@@ -42,6 +42,17 @@ TextArea 与单行编辑器绑定同一模型的同一路径时，TextArea 也�
 
 相同源可使用不同 StringFormat；同一目标属性不能重复声明。Button.Text 与 Button.Content 指向同一内部属性。对节点调用普通 setter 会解除该属性的绑定，其他属性绑定保留；修改源属性才能持续驱动 UI。ClearBinding 解除绑定并保留当前值，UpdateSource 可立即提交等待 LostFocus 的输入。
 
+## Model 的命名空间
+
+在 Window 根节点上，用 XML 前缀声明带命名空间的模型类型。下面两个根节点分别对应 C++ 的 `Example::ViewModels::Desktop` 和 C# 的 `Example.ViewModels.Desktop`。
+
+```xml
+<Window xmlns="urn:sunfleck:v1" xmlns:vm="cpp-namespace:Example::ViewModels" Model="vm:Desktop"/>
+<Window xmlns="urn:sunfleck:v1" xmlns:vm="clr-namespace:Example.ViewModels" Model="vm:Desktop"/>
+```
+
+前缀只在当前文档中生效。改用另一个指向同一命名空间的前缀，模型的规范名保持相同。根属性的顺序可以互换。C++ 的 `Model="Desktop"` 继续对应全局类型，C# 也可以直接填写完整类型名。C 通过宿主注册的模型进行绑定。
+
 ## C：函数式属性与通知
 
 ```c
