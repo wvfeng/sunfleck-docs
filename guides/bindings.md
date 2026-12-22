@@ -286,6 +286,8 @@ C 接口 `ui_node_set_item_template_selector` 和 C++ 方法 `setItemTemplateSel
 
 C# 使用 `PropertyModel.SetDataType("Entry")` 注册类型。调用 `Node.SetItemTemplateSelector(context => context.Model == folder ? "Folder" : null)` 可以按模型选择模板。回调可读取 Identity、Label、Model。传入 null 注销选择器。C++ 使用 `PropertyModel::setDataType` 和 `Node::setItemTemplateSelector`。
 
+默认情况下，模型任一字段变化都可能重新调用 SDK 选择器。若选择只依赖 Kind 和 Status，可在宿主上调用 C# `node.SetSelectorDependencies("Kind", "Status")`、C++ `node.setSelectorDependencies({"Kind", "Status"})` 或 C 的 `ui_node_set_selector_dependencies(node, paths, 2)`。同一宿主请列出所有相关回调依赖的字段，传空列表恢复默认。普通绑定仍按自己的路径更新。声明式选择器直接使用 Path，无需重复登记。
+
 ### ItemsControl 的外观与项目位置
 
 在目标为 ItemsControl 的 ControlTemplate 里放置一个空的 `<ItemsPresenter/>`。框架把生成的容器或手写子项放在此处。标题和外框只出现在视觉树中，逻辑树仍从 ItemsControl 直接访问各项。呈现器不能带属性或内容，需要设置边距或行列时，用 Border 或其他布局容器包裹它。
@@ -325,11 +327,12 @@ C# 使用 `PropertyModel.SetDataType("Entry")` 注册类型。调用 `Node.SetIt
   <ListView ItemsSource="{Binding Files}" ItemContainerStyle="{StaticResource FileRow}">
     <ListView.Resources>
       <Resource Key="RowOpacity" Value="1"/>
+      <Resource Key="BusyOpacity" Value="0.6"/>
       <Style Key="FileRow" TargetType="ListItem">
         <Setter Property="Opacity" Value="{DynamicResource RowOpacity}"/>
         <Style.Triggers>
           <DataTrigger Binding="{Binding Busy}" Value="true">
-            <Setter Property="Opacity" Value="0.6"/>
+            <Setter Property="Opacity" Value="{DynamicResource BusyOpacity}"/>
           </DataTrigger>
           <Trigger Property="IsEnabled" Value="false">
             <Setter Property="Opacity" Value="0.3"/>
@@ -341,7 +344,7 @@ C# 使用 `PropertyModel.SetDataType("Entry")` 注册类型。调用 `Node.SetIt
 </Window>
 ```
 
-DataTrigger 从每个项目的模型读取属性。修改 Busy 后要发送属性通知。Trigger 检查容器属性，MultiTrigger 要求所有 Condition 同时成立。多个触发器同时设置同一属性时，后声明的规则优先。触发器中的 Setter 使用固定外观值，DynamicResource 可用于样式的基础 Setter。切换样式时会移除旧规则和资源引用，滚动回来的项目会读取当前值。
+DataTrigger 从每个项目的模型读取属性。修改 Busy 后要发送属性通知。Trigger 检查容器属性，MultiTrigger 要求所有 Condition 同时成立。多个触发器同时设置同一属性时，后声明的规则优先。基础 Setter 和触发器中的 Setter 都可以使用固定外观值或 `{DynamicResource 键名}`。例如更新 BusyOpacity 会立即影响忙碌的行。资源不存在时跳过这一项，继续采用其他生效的规则或基础值。切换样式时会移除旧规则和资源引用，滚动回来的项目会读取当前值。
 
 ### SDK 容器样式选择器
 

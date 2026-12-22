@@ -12,6 +12,12 @@ Fleck 是 Sunfleck 的 XML 页面格式。它描述一棵由框架保留和绘�
 | `Overlay` | 不设行列的 `Grid` | 后声明的子项在上层。纯装饰层可设置 `IsHitTestVisible="false"` 让指针事件落到下层。 |
 | `Badge` | `Border` 内放 `TextBlock` | 将文本绑定移到文字节点，宽度和停靠属性留在外框。 |
 | `IconButton` | `Button` 内放 `Image` | 命令保留在按钮上。需要图文并排时，用横向 `StackPanel` 包裹图像和文字。 |
+| `TextArea` | `<TextBox AcceptsReturn="true" TextWrapping="Wrap"/>` | 先开启多行再写入含换行的文本。验证 Enter 换行和双向回写。 |
+| `SearchBox` | `<TextBox PlaceholderText="搜索" IsClearButtonEnabled="true"/>` | 沿用原有 Text 绑定和 Command。验证 Enter 提交，清除按钮保持焦点且不提交。 |
+
+表格的行容器已改为 `DataGridRow`。把行样式的 TargetType 和检查器中对表格行类型的判断一并更新。列表仍使用 `ListItem`。自定义行外观时保留 `DataGridCellsPresenter`，单元格内容使用 `DataGridTemplateColumn`。滚动后检查表头对齐、选中状态和编辑回写。详见[绑定与模板](bindings.md)。
+
+`Switch`、`Spinner`、`Separator` 和 `InfoBar` 继续保留。切换浅色和深色主题时检查加载指示、消息级别和分隔线的辨识度。
 
 ## 最小页面
 
