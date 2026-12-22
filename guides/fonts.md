@@ -49,11 +49,11 @@ Windows 构建需要含 `icu.h`、`icu.lib` 的 Windows SDK；当前验证 SDK �
 
 ## Windows 原生编辑
 
-TextBox、TextArea 和 PasswordBox 的点击、拖选、Shift 扩选、删除、复制/剪切/粘贴均使用同一排版结果和文字簇边界。PasswordBox 禁止复制和剪切密码。左右方向键沿视觉位置移动，上下方向键寻找相邻行的最近位置；Home/End 移至当前排版行的逻辑起止，Ctrl+Home/End 移至文档起止。
+TextBox 和 PasswordBox 的点击、拖选、Shift 扩选、删除、复制/剪切/粘贴均使用同一排版结果和文字簇边界。PasswordBox 禁止复制和剪切密码。左右方向键沿视觉位置移动，上下方向键寻找相邻行的最近位置；Home/End 移至当前排版行的逻辑起止，Ctrl+Home/End 移至文档起止。
 
 光标同时保存文本索引与前后边缘亲和性，在双向文字交界或软换行处区分同一索引的两个位置。绘制、宿主选区与 Windows IME 使用这份几何；IME 组合期间方向键交给输入法处理。编辑视口保留小数原点和宽度，滚动与光标仅在最终像素边界取整，避免 DPI 缩放后提前取整改变换行。
 
-在双向文字交界处，点击共用同一屏幕坐标的两个字符边缘时，按鼠标所在字符的一侧定位。Shift 扩选与收起选区保存锚点的亲和性。TextArea 连续 Up/Down 或 Shift+Up/Down 会保持水平目标位置，经过较短的一行后能在下一条长行恢复原列。水平移动、鼠标定位、编辑和宿主选区更新会重置目标位置。
+在双向文字交界处，点击共用同一屏幕坐标的两个字符边缘时，按鼠标所在字符的一侧定位。Shift 扩选与收起选区保存锚点的亲和性。多行 TextBox 连续 Up/Down 或 Shift+Up/Down 会保持水平目标位置，经过较短的一行后能在下一条长行恢复原列。水平移动、鼠标定位、编辑和宿主选区更新会重置目标位置。
 
 原生编辑测试覆盖 CPU、D3D11、Skia/WARP、100%/150%/200% DPI、部分选区、组合字符与 emoji、双向光标及自动换行。实际输入法候选窗口和最低 Windows 版本仍需对应机器验收；自动发送组合消息不能替代人工输入法验收。
 
@@ -83,7 +83,7 @@ Left/Right 是绝对水平对齐；FlowDirection 控制段落文字方向，当�
   <TextBlock Text="Long text with explicit ellipsis" Width="180"
              TextWrapping="NoWrap" TextTrimming="WordEllipsis"/>
   <TextBlock Text="Underlined" TextDecorations="Underline"/>
-  <TextArea Text="Editable paragraph" TextWrapping="Wrap" LineHeight="28"/>
+  <TextBox AcceptsReturn="true" Text="Editable paragraph" TextWrapping="Wrap" LineHeight="28"/>
 </StackPanel>
 ```
 

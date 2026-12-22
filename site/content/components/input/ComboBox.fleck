@@ -5,7 +5,7 @@
       <ComboBox Width="210" Value="1"><ListItem Text="标准"/><ListItem Text="紧凑"/><ListItem Text="宽松"/></ComboBox>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="使用 ListItem 声明选项，读取从 0 开始的索引。" TextWrapping="Wrap"/>
+      <TextBlock Text="静态选项用 ListItem。绑定 ItemsSource 后，用 ItemTemplate 定义下拉项，用 SelectionBoxItemTemplate 定义收起时的选中项。两者可以分别设置选择器。Value 从 0 开始。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Value" Text="当前选择的零基索引。"/>

@@ -92,6 +92,8 @@ DockHost、DockSplit、DockGroup、DockDocument、DockTool 使用同一套原生
 
 运行时通过 `ui_app_register_fleck_resources` 或对应语言包装提供资源名称及 UTF-8 内容。一个批次内可以先列引用方再列依赖项。使用 fleckc 时，通过 `--resource` 或 `--resource-directory` 提供字典文件，生成的页面携带解析后的样式和值。
 
+使用标准库时可直接引用 `<ResourceDictionary Source="sunfleck:Standard"/>` 或 `sunfleck:Standard.Dark`。两者随 SDK 内置，无需注册文件。样式映射、Template Setter 和局部配色见[标准样式与控件模板](themes.md#标准样式与控件模板)。
+
 ## 视觉状态
 
 在节点的 `<Button.VisualStateGroups>` 等属性元素中声明具名 `VisualStateGroup`。每个 `VisualState` 可包含一个作用于该节点的 Storyboard。需要保持终值时，在 Timeline 上设置 `HoldEnd="true"`。切换到同组的空状态会释放该组仍然占用的动画属性，恢复当前基础值。

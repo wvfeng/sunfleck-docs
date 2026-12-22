@@ -2,7 +2,7 @@
   <StackPanel>
     <TextBlock Id="summary" Text="呈现可选择的纵向项目集合。"/>
     <StackPanel Id="demo">
-      <ListView Height="112" Value="1"><ListItem Text="待处理"/><ListItem Text="进行中"/><ListItem Text="已完成"/></ListView>
+      <ListView Height="112" Value="1"><ListView.ItemsPanel><UniformGrid Columns="3"/></ListView.ItemsPanel><ListItem Text="待处理"/><ListItem Text="进行中"/><ListItem Text="已完成"/></ListView>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
       <TextBlock Text="静态列表用 ListItem，动态列表绑定项目集合。" TextWrapping="Wrap"/>

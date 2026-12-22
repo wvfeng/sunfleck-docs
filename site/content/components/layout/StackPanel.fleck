@@ -2,7 +2,7 @@
   <StackPanel>
     <TextBlock Id="summary" Text="沿单一方向顺序排列子节点。"/>
     <StackPanel Id="demo">
-      <StackPanel Orientation="Horizontal" Spacing="10"><Badge Text="第一项"/><Badge Text="第二项"/><Badge Text="第三项"/></StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="10"><Border Padding="4" Background="#332688B0"><TextBlock Text="第一项"/></Border><Border Padding="4" Background="#332688B0"><TextBlock Text="第二项"/></Border><Border Padding="4" Background="#332688B0"><TextBlock Text="第三项"/></Border></StackPanel>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
       <TextBlock Text="适合表单和操作栏。需要二维对齐时使用 Grid。" TextWrapping="Wrap"/>

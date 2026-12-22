@@ -2,6 +2,17 @@
 
 Fleck 是 Sunfleck 的 XML 页面格式。它描述一棵由框架保留和绘制的节点树；C、C++ 或 C# 负责模型、命令和生命周期。本文按用途列出当前实现的组件、常用属性、子节点规则和一个可以直接运行的页面示例。
 
+## 1.1.0 组件迁移
+
+下列内建组件已移除。修改 Fleck 和代码中的节点类型后，用新版 SDK 重新编译页面与二进制资源。旧编号保留为空位，加载器会拒绝含有这些节点的资源。使用独立命名空间的同名自定义组件不受影响。
+
+| 原组件 | 替代方式 | 迁移注意事项 |
+| --- | --- | --- |
+| `Card` | `Border` 内放 `StackPanel` | 外框设置背景、圆角和内边距，面板设置子项间距。旧卡片的主题间距也计入四周留白，迁移时需加到内边距中。 |
+| `Overlay` | 不设行列的 `Grid` | 后声明的子项在上层。纯装饰层可设置 `IsHitTestVisible="false"` 让指针事件落到下层。 |
+| `Badge` | `Border` 内放 `TextBlock` | 将文本绑定移到文字节点，宽度和停靠属性留在外框。 |
+| `IconButton` | `Button` 内放 `Image` | 命令保留在按钮上。需要图文并排时，用横向 `StackPanel` 包裹图像和文字。 |
+
 ## 最小页面
 
 每个 Fleck 页面必须以 `Window` 为根，并使用 `urn:sunfleck:v1` 命名空间：
@@ -54,14 +65,12 @@ cmake --build --preset debug --target fleck_preview fleckc
 | --- | --- | --- | --- |
 | `StackPanel` | 按指定方向排列 | `Orientation`、`Spacing`、`Padding` | 普通控件 |
 | `Flex` | 按可伸缩空间排列内容 | `Spacing`、`Padding`、`Weight` | 任意普通控件 |
-| `Grid` | 二维轨道布局 | `RowDefinitions`、`ColumnDefinitions` | 子项用 `Grid.Row`、`Grid.Column` 定位，用 `Grid.RowSpan`、`Grid.ColumnSpan` 跨轨道 |
+| `Grid` | 二维轨道布局与同格叠放 | `RowDefinitions`、`ColumnDefinitions` | 子项用 `Grid.Row`、`Grid.Column` 定位，用 `Grid.RowSpan`、`Grid.ColumnSpan` 跨轨道 |
 | `WrapPanel` | 空间不足时自动换行 | `Spacing`、`Padding` | 任意普通控件 |
 | `DockPanel` | 将子节点停靠到四边 | `Spacing`、`Padding`；子节点使用 `Dock` | `Left`、`Top`、`Right`、`Bottom` |
 | `ScrollView` | 双向滚动 | `HorizontalScrollBarVisibility`、`VerticalScrollBarVisibility` | 可以包含多个普通子节点 |
 | `Panel` | 普通容器和背景面板 | `Padding` | 任意普通控件 |
 | `Border` | 背景画刷和独立圆角边框 | `Background`、`BorderBrush`、`BorderThickness`、`CornerRadius`、`Padding` | 零或一个普通子节点；详见 [Border](border.md) |
-| `Card` | 带卡片背景的容器 | `Padding` | 任意普通控件 |
-| `Overlay` | 将内容叠放在同一位置 | `Padding` | 任意普通控件 |
 | `SplitView` | 两个区域的可调整分栏 | `Value`、`Padding` | 最多两个子节点 |
 
 `Width` 使用浮点逻辑像素或 Auto；`Weight` 是无单位权重。Flex 中的 Auto 子项以 MinWidth 为基础，按 Weight 分配剩余空间。Grid 的固定、Auto 和星号轨道由行列定义决定。`DockPanel` 按顺序为前面的子项分配停靠区域，最后一项填满剩余空间。
@@ -79,14 +88,13 @@ cmake --build --preset debug --target fleck_preview fleckc
 | `TextBlock` | 普通只读文本 | `<TextBlock Text="说明文字"/>` |
 | `Label` | 表单标签 | `<Label Text="名称"/>` |
 | `Image` | 显示由应用加载的 RGB 或 RGBA 图片 | `Image`，通过 C/C++/C# 设置图片 |
-| `Badge` | 小型状态标记 | `<Badge Text="新"/>` |
 | `Separator` | 水平或垂直分隔线 | `<Separator Orientation="Vertical"/>` |
 | `ProgressBar` | 显示 0 到 100 的进度 | `<ProgressBar Value="60"/>` |
 | `Spinner` | 表示正在进行的工作 | `<Spinner/>` |
 | `InfoBar` | 显示提示或状态信息 | `<InfoBar Text="已保存"/>` |
 | `DocumentView` | 文档排版、选区、链接、代码与表格 | `<DocumentView Id="article"/>`，通过 `ui_document_load` 加载数据 |
 
-`TextBlock`、`Label`、`Badge` 和 `InfoBar` 的文字可以绑定到字符串属性；`ProgressBar` 的 `Value` 是数值属性，范围为 0 到 100。
+`TextBlock`、`Label` 和 `InfoBar` 的文字可以绑定到字符串属性；`ProgressBar` 的 `Value` 是数值属性，范围为 0 到 100。
 
 `Image` 的图片由应用解码后通过 `ui_node_set_image` 或 `ui_node_set_image_rgba` 提供。`DocumentView` 接收结构化文档 JSON。数据与事件 API 见 [DocumentView](document-view.md)。
 
@@ -104,10 +112,8 @@ cmake --build --preset debug --target fleck_preview fleckc
 | `Switch` | 开关式布尔选项 | `Text`、`Value` |
 | `Slider` | 连续数值选择 | `Value`，范围 0 到 100 |
 | `SpinBox` | 步进数值选择 | `Value`，范围 0 到 100；没有 Min/Max/Step 属性 |
-| `TextBox` | 单行文本编辑 | `Text`、`IsEnabled` |
+| `TextBox` | 单行或多行文本编辑 | `Text`、`AcceptsReturn`、`TextWrapping`、`PlaceholderText`、`IsClearButtonEnabled`、`Command`、`IsEnabled` |
 | `PasswordBox` | 密码文本编辑 | `Text`、`IsEnabled` |
-| `TextArea` | 多行文本编辑 | `Text`、`IsEnabled` |
-| `SearchBox` | 搜索输入框 | `Text`、`Command` |
 | `ComboBox` | 从子项中选择一项 | `Value`；子节点必须是 `ListItem` |
 
 按钮和交互控件可以绑定命令：
@@ -154,11 +160,14 @@ cmake --build --preset debug --target fleck_preview fleckc
 | `NavigationView` | 导航项目容器 | 子节点必须是 `TabItem` |
 | `TreeView` | 层级树 | 子节点必须是 `TreeItem` |
 | `TreeItem` | 树节点 | 只能嵌套在 `TreeView` 或其他 `TreeItem` 中 |
-| `DataGrid` | 网格数据区域 | 子节点必须是 `Grid` |
+| `DataGrid` | 网格数据区域 | 静态行用 `Grid`，绑定集合时通过列定义和模板呈现数据 |
 
 这些规则在 Fleck 解析阶段检查。比如把 `TextBlock` 直接放进 `ListView` 会得到明确的子节点错误，而不是等到绘制时静默失败。
 
-列表、下拉框、页签和导航的 `Value` 是从 0 开始的子项索引。`TreeItem Value="1"` 表示展开，叶节点不会显示展开箭头。DataGrid 的行由 Grid 声明，列内可以放 TextBlock、Badge 或 TextBox；目前没有 WPF 的自动列生成、ItemsSource 和 DataTemplate。
+列表、下拉框、页签和导航的 `Value` 是从 0 开始的子项索引。`TreeItem Value="1"` 表示展开，叶节点不会显示展开箭头。
+`DataGrid` 的静态行由 `Grid` 声明，列内可以放 `TextBlock`、`Border` 或 `TextBox`。绑定 `ItemsSource` 后，可用 `DataGridTemplateColumn.CellTemplate` 定义单元格内容。自定义 `RowTemplate` 时保留一个 `DataGridCellsPresenter`，让各行按列对齐。
+
+小型状态标记可用 `Border` 包裹 `TextBlock`，例如 `<Border Padding="4" CornerRadius="6" Background="#332688B0"><TextBlock Text="已发布"/></Border>`。
 
 ![列表与导航控件的实际渲染](../assets/fleck-collections-preview.png)
 

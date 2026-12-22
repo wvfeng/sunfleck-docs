@@ -52,6 +52,20 @@ async function run() {
       const page = await browser.newPage({ viewport: { width: 1280, height: 820 } });
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
+      await page.goto(new URL(`?verify=1&renderer=${renderer}#/TextBox`, base).href);
+      await route(page, 'TextBox');
+      const query = (await nodes(page)).find(node => node.role === 'textbox' && node.name === 'component-query');
+      assert.ok(query, 'TextBox with a clear button');
+      const mid = query.y + query.height / 2;
+      await page.mouse.click(query.x + 30, mid);
+      const editor = page.locator('input[data-sunfleck-editor]');
+      assert.equal(await editor.inputValue(), 'Sunfleck');
+      await page.mouse.click(query.x + query.width - 16, mid);
+      await page.waitForFunction(() => document.activeElement?.matches('input[data-sunfleck-editor]') &&
+        document.activeElement.value === '');
+      await page.keyboard.insertText('new query');
+      await page.keyboard.press('Enter');
+      assert.equal(await editor.inputValue(), 'new query');
       await page.goto(new URL(`?verify=1&renderer=${renderer}#/Button`, base).href);
       await route(page, 'Button');
       const code = (await nodes(page)).find(node => node.role === 'status' && node.name.startsWith('<StackPanel'));
@@ -66,6 +80,8 @@ async function run() {
       await page.screenshot({ path: path.join(output, renderer + '-button.png') });
       await click(page, 'API');
       await waitForText(page, 'Button 属性');
+      await waitForText(page, 'ContentTemplate');
+      await waitForText(page, 'ContentTemplateSelector');
       await waitForText(page, '确认', false);
       await waitForText(page, 'Content');
       const apiRows = await nodes(page);
@@ -86,6 +102,20 @@ async function run() {
       assert.ok(paragraph);
       const prose = await dragAndCopy(page, paragraph, 104);
       assert.ok(prose && prose.length < paragraph.name.length && paragraph.name.startsWith(prose), prose);
+      for (const name of ['ItemsControl', 'ListView', 'TreeView', 'ComboBox', 'DataGrid', 'ContentControl', 'ContentPresenter', 'Expander']) {
+        await page.evaluate(id => { location.hash = '#/' + id; }, name);
+        await route(page, name);
+        await click(page, 'API');
+        await waitForText(page, name + ' 属性');
+        const fields = name.startsWith('Content') || name === 'Expander' ? ['ContentTemplate', 'ContentTemplateSelector']
+          : name === 'DataGrid' ? ['Columns', 'RowTemplate'] : ['ItemTemplate', 'ItemTemplateSelector'];
+        for (const field of fields) {
+          await waitForText(page, field);
+        }
+        if (name === 'ItemsControl' || name === 'DataGrid' || name === 'ContentControl') {
+          await page.screenshot({ path: path.join(output, renderer + '-' + name + '-api.png') });
+        }
+      }
       await page.evaluate(() => { location.hash = '#/Image'; });
       await route(page, 'Image');
       await waitForText(page, '阿波罗 17 号拍摄的地球 · NASA');
@@ -145,7 +175,7 @@ async function run() {
         node.name === name && node.role === 'button' && node.height > 34), longTitle);
       const rows = (await nodes(page)).filter(node => node.role === 'button');
       const longRow = rows.find(node => node.name === longTitle);
-      assert.equal(rows.find(node => node.name === 'Card 卡片')?.height, 34);
+      assert.equal(rows.find(node => node.name === 'Grid 网格布局')?.height, 34);
       assert.equal(rows.find(node => node.name === 'DockPanel 停靠面板')?.height, 34);
       await page.mouse.click(longRow.x + longRow.width - 12, longRow.y + longRow.height / 2);
       await route(page, 'ContentPresenter');

@@ -5,7 +5,7 @@
       <ToolBar Spacing="8"><Button Text="新建"/><Button Text="打开"/><ToggleButton Text="锁定"/></ToolBar>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="按使用频率排列操作，并为重要操作提供文字或提示。" TextWrapping="Wrap"/>
+      <TextBlock Text="按使用频率排列操作。绑定 ItemsSource 后，用 ItemTemplate 定义工具按钮，或用 ItemTemplateSelector 按工具类型选择不同模板。命令绑定在模板内的按钮上。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Spacing" Text="工具项之间的间距。"/>

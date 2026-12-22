@@ -1,0 +1,20 @@
+<Window xmlns="urn:sunfleck:v1" Title="折叠面板">
+  <StackPanel>
+    <TextBlock Id="summary" Text="单击标题，展开或收起详细内容。"/>
+    <StackPanel Id="demo">
+      <Expander Header="构建详情" IsExpanded="true" ExpandDirection="Down">
+        <Expander.ContentTemplate><DataTemplate><Border Padding="8" Background="#E5F4FA">
+          <TextBlock Text="已完成编译与测试。"/>
+        </Border></DataTemplate></Expander.ContentTemplate>
+      </Expander>
+    </StackPanel>
+    <StackPanel Id="guide" Spacing="10">
+      <TextBlock Text="标题始终可见。将 IsExpanded 绑定到模型可以保存展开状态。ContentTemplate 定义正文内容。Template 可定制正文外观，折叠时会保留正文节点。" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Id="api">
+      <TextBlock Id="Header" Text="显示在展开按钮旁的标题。"/>
+      <TextBlock Id="IsExpanded" Text="是否显示详细内容。"/>
+      <TextBlock Id="ExpandDirection" Text="内容相对于标题展开的方向。"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

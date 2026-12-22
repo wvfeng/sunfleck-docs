@@ -2,10 +2,10 @@
   <StackPanel>
     <TextBlock Id="summary" Text="在无法计算完成比例时显示等待状态。"/>
     <StackPanel Id="demo">
-      <Spinner Width="42" Height="42"/>
+      <Spinner Width="32" Height="32"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="任务完成后隐藏指示器并给出下一步或结果。" TextWrapping="Wrap"/>
+      <TextBlock Text="八个圆点沿圆环依次高亮，表示正在处理。已知完成比例时用 ProgressBar。任务结束后隐藏指示器并显示结果。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Visibility" Text="控制是否可见及占据布局空间。"/>

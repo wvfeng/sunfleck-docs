@@ -14,7 +14,8 @@ app.setWindowOptions("Workspace", 1100, 760);
 auto host = app.createNode(UI_DOCK_HOST);
 app.setRoot(host);
 sunfleck::Dock dock{host};
-auto editor = app.createNode(UI_TEXT_AREA);
+auto editor = app.createNode(UI_TEXT_BOX);
+editor.setAcceptsReturn(true);
 editor.setText("Document contents");
 auto document = dock.add("editor", "Document", editor);
 auto explorer = dock.add("explorer", "Explorer", app.createNode(UI_PANEL), UI_DOCK_TOOL_KIND);
@@ -101,7 +102,7 @@ dock.Restore(File.ReadAllText(path, System.Text.Encoding.UTF8));
       </DockGroup>
       <DockGroup>
         <DockDocument Id="editor" Title="Document" Icon="D">
-          <TextArea Text="{Binding documentText, Mode=TwoWay}"/>
+          <TextBox AcceptsReturn="true" Text="{Binding documentText, Mode=TwoWay}"/>
         </DockDocument>
       </DockGroup>
     </DockSplit>
@@ -115,6 +116,6 @@ DockHost 包含一个 DockSplit 或 DockGroup；DockSplit 恰有两个子区域�
 
 ## 主题与验证
 
-Dock 默认继承全局主题。分组统一裁剪标题、标签与内容的圆角外框，Dock 根 TextArea 不叠加输入框边框；内容内部的编辑器保留普通控件样式。[主题与 Dock 皮肤](themes.md) 集中维护资源表、模板契约和绘制回调；[三个主题示例](../../themes/examples/README.md) 展示递进接入。
+Dock 默认继承全局主题。分组统一裁剪标题、标签与内容的圆角外框，Dock 根多行 TextBox 不叠加输入框边框；内容内部的编辑器保留普通控件样式。[主题与 Dock 皮肤](themes.md) 集中维护资源表、模板契约和绘制回调；[三个主题示例](../../themes/examples/README.md) 展示递进接入。
 
 `dock` 覆盖模型、持久化、交互、主题、自动隐藏文字与像素；`dock_theme` 比较 XML、C、C++、二进制主题结果；`win32_dock*`、`x11_dock*` 验证多窗口交互。C# API 与展厅测试覆盖托管回调及跨入口一致性。运行方式见 [构建与测试](../../core/docs/building.md)，平台覆盖和人工验收见 [验证与复现](../../core/docs/validation.md)。

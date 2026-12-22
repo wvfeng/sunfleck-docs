@@ -17,11 +17,11 @@ Margin="8" 表示四边为 8；Margin="8,4" 表示左右 8、上下 4；Margin="
 <Window xmlns="urn:sunfleck:v1" Width="480" Height="240">
   <StackPanel Padding="16" Spacing="8">
     <TextBlock Text="紧凑的一行" Height="24" Margin="0,4"/>
-    <Overlay Height="100">
+    <Grid Height="100">
       <TextBlock Text="右下角" Width="120" Height="24"
                  MinWidth="80" MaxWidth="180" Margin="8"
                  HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
-    </Overlay>
+    </Grid>
     <Button Content="填满可用宽度" HorizontalAlignment="Stretch"/>
   </StackPanel>
 </Window>
@@ -29,7 +29,7 @@ Margin="8" 表示四边为 8；Margin="8,4" 表示左右 8、上下 4；Margin="
 
 测量先得到显式尺寸或自动尺寸，再用 Min/Max 限制，最后加上 Margin；父布局的 Spacing 另计。排列先扣除 Margin，然后在可用区域内对齐。显式 Width/Height 优先于 Stretch，Min/Max 可以约束显式尺寸。Min 大于 Max 会报错；非法代码设置或绑定值不会修改当前有效属性。高度不足时裁剪文字，不缩小字体。
 
-纵向 StackPanel 按子项所需高度排列，因此垂直对齐通常没有剩余空间可分配；Grid、Flex、Overlay 或显式高度的组件宿主可以提供较高的区域。Grid 按行列定义分配空间。Flex 使用 Width 或 MinWidth 作为基础宽度，再按 Weight 分配增量。未设置 HorizontalAlignment 的旧 Button 保持原有内容宽度；显式 Stretch 可使按钮填满可用宽度。
+纵向 StackPanel 按子项所需高度排列，因此垂直对齐通常没有剩余空间可分配；Grid、Flex 或显式高度的组件宿主可以提供较高的区域。Grid 按行列定义分配空间。省略行列定义时，所有子项默认叠放在同一单元格中，后声明的子项显示在上层。Flex 使用 Width 或 MinWidth 作为基础宽度，再按 Weight 分配增量。未设置 HorizontalAlignment 的旧 Button 保持原有内容宽度；显式 Stretch 可使按钮填满可用宽度。
 
 DockPanel 的自动尺寸按子项的停靠方向和顺序计算，最后一个子项填充剩余区域。例如两个左右排列、Height="30" 的子项，在 Padding="0" 时只需要 30 高；不会额外保留 100 像素。顶部/底部停靠项消耗高度，左侧/右侧停靠项共享剩余高度，Spacing、Margin 和 Padding 参与计算。外部父布局仍可拉伸 DockPanel，显式 Height 和 MinHeight 仍然有效。
 
@@ -75,7 +75,7 @@ C++ 的 Node 提供 setWidth/width、setMinWidth/minWidth 等尺寸方法、setM
 
 Width 是尺寸，Weight 是 Grid/Flex 分配剩余空间时使用的整数权重；Weight 不接受 Auto，在 DockPanel 中不决定宽度。
 
-TextBlock 在 DockPanel 的左右停靠位置、WrapPanel 或非 Stretch 的水平对齐下，Auto 宽度按文字内容测量，不再回退到固定 100，也不添加隐式左右留白。若需要留白请使用 Margin。Width="60" 固定宽度，Width="Auto" 恢复内容测量，文字变化会重新测量。在 StackPanel/Overlay 等容器的 Stretch 槽位中，Auto 仍可被父布局拉伸；DockPanel 最后一个子项仍填充剩余区域。
+TextBlock 在 DockPanel 的左右停靠位置、WrapPanel 或非 Stretch 的水平对齐下，Auto 宽度按文字内容测量，不再回退到固定 100，也不添加隐式左右留白。若需要留白请使用 Margin。Width="60" 固定宽度，Width="Auto" 恢复内容测量，文字变化会重新测量。在 StackPanel/Grid 等容器的 Stretch 槽位中，Auto 仍可被父布局拉伸；DockPanel 最后一个子项仍填充剩余区域。
 
 运行时核对方法见 [属性审计](../../core/docs/validation.md#选择测试)。检查区分默认值、赋值结果、实际尺寸和父布局相关的效果。
 

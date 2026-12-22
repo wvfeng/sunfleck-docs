@@ -11,10 +11,11 @@
       </StackPanel>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
+      <TextBlock Text="自定义按钮外观时，可用 TemplateBinding 读取 IsPressed、IsMouseOver 和 IsKeyboardFocusWithin。模板内的 Border 也可读取按钮的 CornerRadius。" TextWrapping="Wrap"/>
       <TextBlock Text="优先用 Content 提供明确的动词。处理耗时任务时将 CommandMode 设为 Async，并在模型中导出对应的异步命令。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
-      <TextBlock Id="Content" Text="按钮文字或内容。"/>
+      <TextBlock Id="Content" Text="按钮文字或内容。声明 ContentTemplate 后，也可以单向绑定模型。"/>
       <TextBlock Id="Command" Text="绑定到宿主模型导出的命令。"/>
       <TextBlock Id="CommandMode" Text="Sync 同步执行，Async 走异步执行器。"/>
     </StackPanel>

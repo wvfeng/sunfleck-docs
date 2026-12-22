@@ -130,6 +130,8 @@ def component_page(name, source, schema, category, base_attributes, parent):
 
     props = {row.attrib["Id"]: row.attrib["Text"] for row in descriptions}
     attributes = {attr["name"]: attr for attr in schema["attributes"] if attr["name"] != "Icon"}
+    for prop in schema.get("propertyElements", []):
+        attributes[prop["name"]] = prop
     if props.keys() - attributes.keys():
         raise ValueError(f"{name}: unknown properties {sorted(props.keys() - attributes.keys())}")
     if not any(node.tag == name for node in live_demo.iter()):
@@ -137,8 +139,10 @@ def component_page(name, source, schema, category, base_attributes, parent):
     api = element("StackPanel", Id="panel-api", Visibility="Collapsed", Spacing=6)
     api.append(label(f"{name} 属性", FontSize=22, FontWeight="Bold"))
     api.append(tab_strip([("api-component", "组件属性"), ("api-common", "通用属性")]))
+    template_fields = [field["name"] for field in schema.get("propertyElements", [])]
+    primary = ["ItemsSource", *template_fields] if template_fields and "ItemsSource" in attributes else template_fields
     rows = [api_row(attributes[attr], name, props.get(attr))
-            for attr in dict.fromkeys((*props, *attributes))
+            for attr in dict.fromkeys((*primary, *props, *attributes))
             if attr not in base_attributes or attributes[attr] != base_attributes[attr]]
     if rows:
         specific = component("ApiList", {"PANEL": "panel-api-component", "LIST": "api-component-rows",
@@ -182,7 +186,7 @@ def tutorials():
                                 IsEnabled="true" if links[key] else "false"))
         for mode in panel.findall("StackPanel"):
             for index, source in reversed(list(enumerate(mode))):
-                if source.tag == "TextArea":
+                if source.tag == "TextBox" and source.get("AcceptsReturn") == "true":
                     filename = source.attrib["Id"].partition("-")[2]
                     mode.remove(source)
                     mode.insert(index, code_block(f"{mode.attrib['Id']}-{index}", filename, source.attrib["Text"]))

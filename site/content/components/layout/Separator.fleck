@@ -2,10 +2,18 @@
   <StackPanel>
     <TextBlock Id="summary" Text="在一组内容或操作之间提供视觉分隔。"/>
     <StackPanel Id="demo">
-      <StackPanel Spacing="8"><TextBlock Text="上一组"/><Separator/><TextBlock Text="下一组"/></StackPanel>
+      <StackPanel Spacing="8">
+        <TextBlock Text="文件操作"/>
+        <Separator Orientation="Horizontal"/>
+        <StackPanel Orientation="Horizontal" Spacing="12" Height="38">
+          <TextBlock Text="打开"/>
+          <Separator Orientation="Vertical"/>
+          <TextBlock Text="另存为"/>
+        </StackPanel>
+      </StackPanel>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="在线性布局中选择对应的方向，使分隔线横跨内容或隔开左右两组。" TextWrapping="Wrap"/>
+      <TextBlock Text="水平线分隔上下内容，垂直线分隔左右操作。控件已在细线两侧留白，可通过父容器的 Spacing 增加组间距。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Orientation" Text="水平或垂直。"/>

@@ -11,7 +11,7 @@
         <TreeItem Text="资源"><TreeItem Text="图片.png"/></TreeItem>
       </TreeView>
       <Label Text="ItemsControl：普通子节点"/>
-      <ItemsControl><Badge Text="项目一"/><TextBlock Text="项目二"/></ItemsControl>
+      <ItemsControl><Border Padding="4" Background="#332688B0"><TextBlock Text="项目一"/></Border><TextBlock Text="项目二"/></ItemsControl>
     </StackPanel>
     <StackPanel Grid.Column="1" Spacing="8">
       <Label Text="TabView / TabItem"/>
@@ -26,8 +26,8 @@
       </NavigationView>
       <Label Text="DataGrid：每行是一个 Grid"/>
       <DataGrid>
-        <Grid ColumnDefinitions="80,*"><Badge Text="语言" Width="80" Weight="0"/><TextBox Grid.Column="1" Text="C++"/></Grid>
-        <Grid ColumnDefinitions="80,*"><Badge Text="界面" Width="80" Weight="0"/><TextBox Grid.Column="1" Text="Fleck"/></Grid>
+        <Grid ColumnDefinitions="80,*"><Border Width="80" Weight="0" Padding="4" Background="#332688B0"><TextBlock Text="语言"/></Border><TextBox Grid.Column="1" Text="C++"/></Grid>
+        <Grid ColumnDefinitions="80,*"><Border Width="80" Weight="0" Padding="4" Background="#332688B0"><TextBlock Text="界面"/></Border><TextBox Grid.Column="1" Text="Fleck"/></Grid>
       </DataGrid>
     </StackPanel>
   </Grid>

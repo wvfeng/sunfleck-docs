@@ -12,6 +12,94 @@ Sunfleck 提供 Fluent 2、Material 3、Radix Themes、Apple Liquid Glass 和 Su
 
 Apple Liquid Glass 对窗口内已绘制背景进行模糊采样和半透明着色，叠加高光、边缘光及轻阴影。它不采样桌面、不调用 Apple 系统材质。软件、D3D11 与 GLES3 消费相同的抗锯齿绘制命令。
 
+## 标准样式与控件模板
+
+桌面和 Web SDK 内置两套标准资源字典。把 `sunfleck:Standard` 或 `sunfleck:Standard.Dark` 加入页面资源即可使用。字典只提供显式样式，不会更改未指定样式的控件。内置主题仍负责窗口背景、字体度量和原生控件的绘制。深色页面请同时开启内置主题的深色模式。
+
+```xml
+<Window xmlns="urn:sunfleck:v1" Width="440" Height="260">
+  <Window.Resources>
+    <ResourceDictionary Source="sunfleck:Standard"/>
+  </Window.Resources>
+  <Border Style="{StaticResource SfCard}">
+    <StackPanel Spacing="8">
+      <TextBlock Style="{StaticResource SfHeading}" Text="项目设置"/>
+      <ToggleButton Style="{StaticResource SfSwitch}" Value="1" Text="接收更新通知"/>
+      <Border Style="{StaticResource SfSeparator}"/>
+      <Button Style="{StaticResource SfAction}" Content="保存"/>
+    </StackPanel>
+  </Border>
+</Window>
+```
+
+`fleckc` 可直接编译此页面，无需传入 `--resource`。SDK 中的 `share/sunfleck/standard/dictionaries` 和 `templates` 提供可阅读、复制的 Fleck 源码。运行时使用编译进库的版本，编辑安装目录中的副本不会改变应用。自定义模板请使用自己的命名空间注册。
+
+### 样式目录
+
+| 样式键 | 目标类型 | 用途 |
+| --- | --- | --- |
+| SfAction、SfQuietAction | Button | 主操作、次要操作。支持悬停、按下、聚焦和禁用反馈 |
+| SfSwitch | ToggleButton | 布尔开关，使用 Value 和 Text，保留 ToggleButton 的交互语义 |
+| SfCard | Border | 带内边距、描边和圆角的单子项容器 |
+| SfSeparator | Border | 水平分隔线 |
+| SfBadge、SfNotice | ContentControl | 短标签、行内提示。可使用 Content、子元素或 ContentTemplate |
+| SfItemsFrame | ItemsControl | 保留 ItemsPresenter 和 ItemsPanel 的集合外框 |
+| SfHeading、SfCaption | TextBlock | 标题、辅助文字 |
+| SfListRow | ListItem | ListView、ComboBox 的项目容器 |
+| SfGridRow | DataGridRow | DataGrid 数据行 |
+| SfTreeRow | TreeItem | TreeView 节点 |
+| SfTab | TabItem | TabView、NavigationView 标题 |
+| SfTool | ContentPresenter | MenuBar、ToolBar 的工具容器 |
+
+集合容器通过 `ItemContainerStyle="{StaticResource SfGridRow}"` 等属性引用样式。生成容器目前支持外观和触发器，行结构仍由对应宿主的项目模板或行模板控制。SfNotice 提供静态提示外观，关闭按钮、定时消失和通知行为需要由应用处理。
+
+## 原生控件与标准样式的选用
+
+1.1.0 中搜索输入和多行编辑已统一到 [TextBox](bindings.md)。下表列出了内置外观与标准样式的适用场景。
+
+| 控件 | 当前用途与默认外观 | 选用建议 |
+| --- | --- | --- |
+| Switch | 用于即时生效的二值设置。滑块位置和轨道颜色同时指示开关，主题控制尺寸及交互反馈。 | SfSwitch 可让 ToggleButton 呈现开关外观，但两者的辅助功能角色有差异。 |
+| TextBox | 空框显示 PlaceholderText。有内容且启用 IsClearButtonEnabled 时，右侧显示清除按钮。 | 搜索可用单行模式并绑定 Command。占位提示可以绑定到本地化资源对应的模型字段。 |
+| Spinner | 八个圆点沿环形轨迹依次高亮，表示任务耗时未知。 | 建议使用 32 × 32 的区域。已知完成比例时用 ProgressBar，数字步进用 SpinBox。 |
+| InfoBar | 以信息图标、圆角描边和主题色底纹提示当前区域的状态。 | 纯文字反馈可直接选用 InfoBar。需要强调色条或自定义内容时可使用 SfNotice。 |
+| Separator | 以主题色绘制横线或竖线。默认在分隔方向占 8 个逻辑像素，其中线宽为 1。 | SfSeparator 适合仅需水平细线的布局，替换时需另行处理方向和留白。 |
+
+以下为同一页面在浅色和深色主题下的渲染。提示区域上方是 InfoBar，下方是使用 SfNotice 的 ContentControl。Spinner 显示其中一帧。
+
+| 浅色 | 深色 |
+| --- | --- |
+| ![浅色控件预览](controls-review-light.png) | ![深色控件预览](controls-review-dark.png) |
+
+### 局部配色与模板继承
+
+在合并字典后声明同名资源，可为这一作用域覆盖颜色。SfSurface 和 SfLine 控制表面及分隔线，SfInk 和 SfMuted 控制正文与辅助文字，SfAccent 和 SfOnAccent 控制强调背景与其上的文字，SfTint 和 SfAccentInk 控制浅强调背景和文字。成对调整前景色和背景色以保持对比度。
+
+```xml
+<Window xmlns="urn:sunfleck:v1" xmlns:std="urn:sunfleck:standard">
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="sunfleck:Standard"/>
+      </ResourceDictionary.MergedDictionaries>
+      <Resource Key="SfAccent" Value="#8A2044"/>
+      <Style Key="SaveAction" TargetType="Button" BasedOn="{StaticResource SfAction}">
+        <Setter Property="Height" Value="44"/>
+      </Style>
+      <Style Key="DismissAction" TargetType="Button" BasedOn="{StaticResource SfQuietAction}">
+        <Setter Property="Template" Value="std:QuietAction"/>
+      </Style>
+    </ResourceDictionary>
+  </Window.Resources>
+  <StackPanel>
+    <Button Style="{StaticResource SaveAction}" Content="保存"/>
+    <Button Style="{StaticResource DismissAction}" Content="取消"/>
+  </StackPanel>
+</Window>
+```
+
+模板在 Style 所在的字典中解析命名空间。控件直接指定的 Template 优先于样式 Setter，当前样式的 Setter 优先于 BasedOn。Template 只能用于支持控件模板的类型，不能用触发器更换。官方模板命名空间为 `urn:sunfleck:standard`，包含 Action、QuietAction、Switch、Badge、Notice 和 ItemsFrame。
+
 ## 自定义主题入口
 
 流程为：**选择基础主题 → 编写资源 → 按需添加模板或注册回调 → 加载并应用主题**。
@@ -43,7 +131,7 @@ Base 支持 Fluent2、Material3、Radix、LiquidGlass、SunfleckLite，缺省 Su
 | `gap/control_height/window_padding/gallery_gap` | 现有逻辑尺寸 |
 | `button_radius/input_radius/card_radius/popup_radius` | 显式覆盖基础主题圆角 |
 | `corner_mode` | 所有支持圆角的控件的默认策略 |
-| `card.child_corner_mode`、`popup.child_corner_mode` | 卡片和弹层直接子项的策略，包含 ComboBox 下拉选项 |
+| `card.child_corner_mode`、`popup.child_corner_mode` | Border 内单层 StackPanel 的子项策略，以及弹层和 ComboBox 下拉选项的策略 |
 | `dock.<part>.background/foreground/border/active/hover/disabled` | Dock 部件颜色覆盖 |
 | `dock.title_height/tab_height/splitter_width/rail_width` | 组标题、标签、分隔条和自动隐藏栏逻辑尺寸 |
 | `dock.window_title_height` | 自绘窗口标题栏逻辑高度，绘制时至少为 28，缺省为 32 与 control_height 中较大值 |
@@ -76,16 +164,18 @@ Base 支持 Fluent2、Material3、Radix、LiquidGlass、SunfleckLite，缺省 Su
 ```xml
 <Window xmlns="urn:sunfleck:v1" CornerMode="Fixed">
   <StackPanel>
-    <Card CornerRadius="16" Spacing="4" ChildCornerMode="Adaptive">
-      <TextBox Text="名称"/>
-      <TextBox CornerMode="Fixed" Text="使用主题半径"/>
-      <Button CornerRadius="0" Content="直角按钮"/>
-    </Card>
+    <Border CornerRadius="16" Padding="4">
+      <StackPanel Spacing="4" ChildCornerMode="Adaptive">
+        <TextBox Text="名称"/>
+        <TextBox CornerMode="Fixed" Text="使用主题半径"/>
+        <Button CornerRadius="0" Content="直角按钮"/>
+      </StackPanel>
+    </Border>
   </StackPanel>
 </Window>
 ```
 
-在 96 DPI 下，第一行左右及顶部距外框均为 4，两个上角半径为 12。下角远离外框，保留主题半径。显式 `CornerRadius` 接受单值或按左上、右上、右下、左下排列的四个值，每项为 0 到 4096 的逻辑像素。清除属性会恢复较低优先级的设置。计算结果只用于绘制，不写回属性，不改变测量、布局和命中测试。
+当 `StackPanel` 直接放在 `Border` 内，且面板没有布局或渲染变换时，在面板上显式设置 `ChildCornerMode="Adaptive"` 或 `"Concentric"`，其直接子项就会使用外框的几何信息。额外嵌套的面板不会透传该设置。在 96 DPI 下，第一行左右及顶部距外框均为 4，两个上角半径为 12。下角远离外框，保留主题半径。显式 `CornerRadius` 接受单值或按左上、右上、右下、左下排列的四个值，每项为 0 到 4096 的逻辑像素。清除属性会恢复较低优先级的设置。计算结果只用于绘制，不写回属性，不改变测量、布局和命中测试。
 
 解析顺序从高到低为有效的 `CornerRadius` 属性值（包括样式、绑定和动画）、控件 `CornerMode`、直接父容器 `ChildCornerMode`、`Window.CornerMode`、应用设置、主题的卡片或弹层子项策略、主题 `corner_mode`，最后回退到 `Fixed`。在任一策略层使用 `Inherit` 可继续查找下一层。切换主题不会重置应用设置。
 
@@ -98,9 +188,9 @@ Base 支持 Fluent2、Material3、Radix、LiquidGlass、SunfleckLite，缺省 Su
 
 R 为父级该角的有效半径，d 为父子外缘沿直边的距离，已包含内描边。四角分别计算。两侧距离相差至多一个设备像素时取平均值，负距离、差异更大、父角为直角或子项带变换时保留独立半径。常规组件半径限制为短边的一半，显式 Border 四角延续按边长等比缩放的规则。胶囊按钮保留造型，仍可显式指定半径。
 
-`Card`、`Border`、有内容的 `Button`、弹层和 ComboBox 的下拉外框可提供父级几何。布局容器可以指定直接子项策略，但不会透传更远祖先的外框。弹层按实际留白匹配各角，末项下方留白较大时下角保持原值。ComboBox 的 `CornerRadius` 仅控制输入区域，下拉外框使用主题 `popup_radius`。独立弹层用自身的 `CornerRadius`。输入框等控件启用 `Concentric` 或 `Adaptive` 时，键盘焦点内框会扣除焦点环宽度。
+`Border`、有内容的 `Button`、弹层和 ComboBox 的下拉外框可提供父级几何。布局容器可以指定直接子项策略。当主题将 `card.child_corner_mode` 设为非 `Inherit` 值时，直接包裹 `StackPanel` 的 `Border` 会使用主题 `card_radius` 作为默认半径，显式 `CornerRadius` 仍优先。面板存在布局或渲染变换时，子项不使用外框几何。弹层按实际留白匹配各角，末项下方留白较大时下角保持原值。ComboBox 的 `CornerRadius` 仅控制输入区域，下拉外框使用主题 `popup_radius`。独立弹层用自身的 `CornerRadius`。输入框等控件启用 `Concentric` 或 `Adaptive` 时，键盘焦点内框会扣除焦点环宽度。
 
-`CornerRadius` 和 `CornerMode` 支持 Border、Card、Button、IconButton、ToggleButton、TextBox、PasswordBox、TextArea、SearchBox、ComboBox、ListItem、TabItem、TreeItem、Popup、Dialog、ContextMenu、Tooltip。Dock 装饰继续由 `dock.radius` 控制。
+`CornerRadius` 和 `CornerMode` 支持 Border、Button、ToggleButton、TextBox、PasswordBox、ComboBox、ListItem、TabItem、TreeItem、Popup、Dialog、ContextMenu、Tooltip。Dock 装饰继续由 `dock.radius` 控制。
 
 要在主题中只对卡片和弹层启用策略，可使用下列资源。
 

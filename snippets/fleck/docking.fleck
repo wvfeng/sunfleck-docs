@@ -7,7 +7,7 @@
         </DockTool>
       </DockGroup>
       <DockGroup>
-        <DockDocument Id="editor" Title="编辑器"><TextArea Text="在这里编辑文本，拖动标签调整布局。"/></DockDocument>
+        <DockDocument Id="editor" Title="编辑器"><TextBox AcceptsReturn="true" Text="在这里编辑文本，拖动标签调整布局。"/></DockDocument>
         <DockDocument Id="help" Title="帮助"><TextBlock Text="第二个文档页"/></DockDocument>
       </DockGroup>
     </DockSplit>

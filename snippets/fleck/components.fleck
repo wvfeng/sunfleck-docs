@@ -3,7 +3,7 @@
     <ToolBar Dock="Top" Spacing="8">
       <Button Content="新建"/>
       <Button Content="保存"/>
-      <SearchBox Id="query" Text="查询"/>
+      <TextBox Id="query" PlaceholderText="查询" IsClearButtonEnabled="true"/>
     </ToolBar>
     <InfoBar Dock="Bottom" Text="已保存"/>
     <Grid ColumnDefinitions="230,*" Spacing="16">
@@ -14,14 +14,14 @@
         <Slider Id="scale" Value="60"/>
         <ProgressBar Value="60"/>
       </StackPanel>
-      <Card Grid.Column="1">
+      <Border BorderThickness="1" BorderBrush="#808899" Background="#14788898" Grid.Column="1">
         <StackPanel Padding="16" Spacing="8">
           <TextBlock Text="内容"/>
           <TextBox Text="可编辑的单行文本"/>
-          <TextArea Text="可编辑的多行文本"/>
+          <TextBox AcceptsReturn="true" Text="可编辑的多行文本"/>
           <Button Content="应用"/>
         </StackPanel>
-      </Card>
+      </Border>
     </Grid>
   </DockPanel>
 </Window>

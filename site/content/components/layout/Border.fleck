@@ -2,6 +2,16 @@
   <StackPanel>
     <TextBlock Id="summary" Text="用背景、边框和圆角包围一个子元素。"/>
     <StackPanel Id="demo">
+      <Border Padding="12" CornerRadius="12" Background="#14788898">
+        <StackPanel Spacing="6" ChildCornerMode="Adaptive">
+          <TextBlock Text="项目概况" FontWeight="Bold"/>
+          <TextBlock Text="用布局面板将标题和正文放在同一张卡片中。" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Border>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Border Padding="4" CornerRadius="6" Background="#332688B0"><TextBlock Text="新"/></Border>
+        <Border Padding="4" CornerRadius="6" Background="#3326A06C"><TextBlock Text="已发布"/></Border>
+      </StackPanel>
       <Border Background="#EAF6FA" BorderBrush="#69A9BF" BorderThickness="1,2,3,4" CornerRadius="6,12,18,24" Padding="14"><TextBlock Text="四边厚度与四角半径可独立设置"/></Border>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">

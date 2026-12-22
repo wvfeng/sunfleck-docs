@@ -7,7 +7,7 @@
       <TextBlock Text="An explicit word ellipsis keeps this sentence in a narrow column." Width="260" HorizontalAlignment="Left" TextWrapping="NoWrap" TextTrimming="WordEllipsis" Height="38"/>
       <TextBlock Text="Wrapped paragraphs share the same DirectWrite layout used by the editing caret and selection." Width="380" HorizontalAlignment="Left" TextWrapping="Wrap" LineHeight="28" Height="96"/>
       <TextBlock Text="שלום · مرحبا · Sunfleck" FlowDirection="RightToLeft" TextAlignment="Right" Height="38"/>
-      <TextArea Text="Editable text with a 30 pixel line height. Select and type here." LineHeight="30" Height="84"/>
+      <TextBox AcceptsReturn="true" Text="Editable text with a 30 pixel line height. Select and type here." LineHeight="30" Height="84"/>
     </StackPanel>
   </Border>
 </Window>

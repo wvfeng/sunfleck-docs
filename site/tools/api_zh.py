@@ -1,7 +1,10 @@
 """Chinese labels for the built-in Fleck schema used by the documentation."""
 
 TYPES = {
-    "cornerMode": "圆角模式",
+    "itemsPanel": "项目布局面板",
+    "dataTemplate": "数据模板", "templateSelector": "模板选择器",
+    "gridColumns": "表格列集合", "rowTemplate": "行模板",
+    "cornerMode": "圆角模式", "expandDirection": "展开方向",
     "string": "字符串", "bool": "布尔值", "model": "数据模型",
     "number": "数值", "length": "长度", "thickness": "四边厚度",
     "integer": "整数", "visibility": "可见性", "matrix": "变换矩阵",
@@ -13,10 +16,22 @@ TYPES = {
 }
 
 DESCRIPTIONS = {
+    "ItemContainerStyle": "为生成的容器指定默认样式，支持动态资源、Trigger、MultiTrigger 和 DataTrigger。",
+    "ItemContainerStyleSelector": "按 Path 字段或项目标签匹配 StyleCase 的 Value。SDK 回调可覆盖匹配规则，未命中时使用默认容器样式。",
+    "ItemsPanel": "ItemsControl 支持 StackPanel 和 WrapPanel。ListView 支持纵向 StackPanel 和指定 Columns 的 UniformGrid。",
+    "ContentTemplate": "使用 DataTemplate 声明单个内容的默认外观。",
+    "ContentTemplateSelector": "按 Path 字段或内容文本选择带 Key 的模板。SDK 回调可以覆盖声明式选择。",
+    "ItemTemplate": "用 DataTemplate 声明每项内容。",
+    "SelectionBoxItemTemplate": "指定 ComboBox 选中项的显示模板，省略时复用下拉项的模板定义。",
+    "SelectionBoxItemTemplateSelector": "按当前选中项的字段或标签选择显示模板，未匹配时使用 SelectionBoxItemTemplate。",
+    "ItemTemplateSelector": "按 Path 字段或项目标签选择模板，未命中时回退。",
+    "Columns": "列集合支持 DataGridTextColumn 和 DataGridTemplateColumn。模板列可声明 CellTemplate 和 CellTemplateSelector。",
+    "SelectionMode": "动态行默认单选 Single。Multiple 允许逐行切换选中状态，排序和滚动保留选择。",
+    "RowTemplate": "行装饰与一个 DataGridCellsPresenter 共用单格 Grid。",
     "Id": "节点标识，可供查找、绑定或锚点引用。",
     "IsEnabled": "设置控件本身是否启用。禁用祖先节点也会禁用该控件。",
     "DataContext": "绑定使用的数据模型，可从祖先节点继承。",
-    "Spacing": "子项之间的间距。Theme 使用当前主题的间距。Overlay 中的子项相互叠放。",
+    "Spacing": "子项之间的间距。Theme 使用当前主题的间距。Grid 中同一单元格的子项相互叠放。",
     "Padding": "内容与控件边缘之间的内边距。",
     "Style": "引用应用到当前控件的样式资源。",
     "Height": "请求的逻辑高度。Auto 根据内容或父容器的分配计算，仍受最小和最大高度限制。",
@@ -48,6 +63,9 @@ DESCRIPTIONS = {
     "FontStretch": "在字体支持的范围内选择较窄或较宽的字形。",
     "Foreground": "可继承的 ARGB 文字颜色。未设置时使用控件的主题颜色。",
     "TextAlignment": "文字的水平对齐方式。Left 和 Right 始终对应实际的左侧和右侧。",
+    "PlaceholderText": "文本为空时显示的提示，不写入 Text 或模型。",
+    "IsClearButtonEnabled": "有内容时显示清除按钮，默认关闭。清除遵循 Text 的绑定提交时机。",
+    "AcceptsReturn": "是否接受换行并启用多行编辑，默认关闭。已有换行时不能直接关闭。",
     "TextWrapping": "控制文字是否换行。此属性不继承，单行控件始终保持单行。",
     "TextTrimming": "设置文字溢出时的截断方式。此属性不继承，编辑控件保留完整文字。",
     "LineHeight": "可继承的逻辑行高，范围为 0 到 4096。0 表示使用字体的默认度量。",

@@ -2,10 +2,12 @@
   <StackPanel>
     <TextBlock Id="summary" Text="重复呈现应用集合或一组普通项目。"/>
     <StackPanel Id="demo">
-      <ItemsControl Height="105"><TextBlock Text="构建"/><TextBlock Text="校验"/><TextBlock Text="发布"/></ItemsControl>
+      <ItemsControl Height="105" Spacing="10">
+        <ItemsControl.ItemsPanel><WrapPanel/></ItemsControl.ItemsPanel><TextBlock Text="构建"/><TextBlock Text="校验"/><TextBlock Text="发布"/></ItemsControl>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="使用 ItemsSource 绑定项目，需定制呈现时使用 DataTemplate。" TextWrapping="Wrap"/>
+      <TextBlock Text="用 ControlTemplate 定义项目区域的外框和标题。模板中必须放置一个空的 ItemsPresenter，项目布局仍由 ItemsPanel 决定。" TextWrapping="Wrap"/>
+      <TextBlock Text="使用 ItemsPanel 切换堆叠或换行布局。将 ItemsSource 绑定到集合，在 ItemsControl.ItemTemplate 内放置 DataTemplate。要区分文件和目录，可以给 ItemsControl.ItemTemplateSelector 设置 Path=&quot;Kind&quot;，再用 Key 分别指定 File 和 Folder 模板。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="ItemsSource" Text="项目来源。"/>

@@ -15,7 +15,7 @@ for tool in curl node python3 tar; do
     fi
 done
 
-sdk_version=v1.0.1
+sdk_version=v1.1.0
 emscripten_version=3.1.56
 emscripten_revision=9d106be887796484c4aaffc9dc45f48a8810f336
 cmake_version=3.31.8

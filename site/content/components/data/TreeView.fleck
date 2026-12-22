@@ -5,7 +5,7 @@
       <TreeView Height="118"><TreeItem Text="文档" Value="1"><TreeItem Text="组件"/><TreeItem Text="快速开始"/></TreeItem></TreeView>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="用嵌套 TreeItem 表达层级，展开状态由节点控制。" TextWrapping="Wrap"/>
+      <TextBlock Text="静态树使用嵌套 TreeItem。动态树在 TreeView.ItemTemplate 内放置 HierarchicalDataTemplate，通过 ItemsSource 绑定子集合，并在模板中定义标题布局。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Height" Text="树视口的可用高度。"/>

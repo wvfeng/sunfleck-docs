@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.25)
-project(SunfleckDocumentation LANGUAGES C CXX)
+project(SunfleckDocumentation VERSION 1.1.0 LANGUAGES C CXX)
 
 if(NOT EMSCRIPTEN)
   message(FATAL_ERROR "Configure with the Emscripten toolchain.")
 endif()
-find_package(Sunfleck 1.0.1 CONFIG REQUIRED)
+find_package(Sunfleck 1.1.0 CONFIG REQUIRED)
 find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 if(NOT Sunfleck_WEB_ASSETS)
   message(FATAL_ERROR "Set Sunfleck_DIR to the installed Wasm SDK CMake package.")

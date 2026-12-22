@@ -5,7 +5,7 @@
       <TabView Value="0" Height="132"><TabItem Text="概览"><TextBlock Text="项目概览"/></TabItem><TabItem Text="设置"><TextBlock Text="项目设置"/></TabItem></TabView>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="相互独立的组使用不同 TabItem。用 Value 保存或恢复选中页。" TextWrapping="Wrap"/>
+      <TextBlock Text="静态页签用 TabItem。绑定 ItemsSource 时，ItemTemplate 定义页签标题，ContentTemplate 定义当前页正文。两个模板可以分别选择。用 Value 保存或恢复选中页。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Value" Text="当前页签的零基索引。"/>

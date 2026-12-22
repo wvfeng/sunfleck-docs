@@ -48,7 +48,7 @@ node.ClearProperty(PropertyTarget.Width);
 
 C# `GetProperty` 的整数结果为 `long`，字符串为托管副本，Command 使用已注册的托管对象；来自外部原生代码且没有托管包装的非空命令会明确抛出异常。类型化 FrameworkElement 提供 `ClearValue(property)` 与 `GetValueSource(property)`。
 
-Spacing/Padding 仅适用于容器；Weight 适用于原有视觉节点。它们支持 OneWay/OneTime 绑定和显式动画覆盖层。Spacing 的 API 默认值为 -1（使用主题间距），Padding 默认 0，Weight 默认 1。清除局部值恢复对应默认或较低层，Overlay 等容器仍保留原有布局语义。
+Spacing/Padding 仅适用于容器；Weight 适用于原有视觉节点。它们支持 OneWay/OneTime 绑定和显式动画覆盖层。Spacing 的 API 默认值为 -1（使用主题间距），Padding 默认 0，Weight 默认 1。清除局部值恢复对应默认或较低层，Grid 等容器仍保留原有布局语义。
 
 ```xml
 <StackPanel Spacing="{Binding Gap}" Padding="{Binding Insets}"

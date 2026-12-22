@@ -6,7 +6,7 @@
           <Button Id="site-menu" Text="目录" Width="64"/>
           <Hyperlink Id="site-home" Text="Sunfleck" Width="116" FontSize="22" FontWeight="Bold" Foreground="#0B516B"/>
           <TextBlock Text="搜索" Width="34" VerticalAlignment="Center" Foreground="#45677D"/>
-          <TextBox Id="site-search" MinWidth="76" MaxWidth="240" Text=""/>
+          <TextBox Id="site-search" MinWidth="76" MaxWidth="240" PlaceholderText="搜索组件" IsClearButtonEnabled="true"/>
           <Hyperlink Id="site-quick" Text="快速开始" Width="76"/>
         </Flex>
       </Border>

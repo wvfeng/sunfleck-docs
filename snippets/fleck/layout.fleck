@@ -1,12 +1,12 @@
 <Window xmlns="urn:sunfleck:v1" Title="布局组件" Width="720" Height="460">
   <Grid ColumnDefinitions="*,*" Padding="12" Spacing="16">
     <StackPanel Spacing="12">
-      <Label Text="StackPanel / Panel / Card"/>
+      <Label Text="StackPanel / Panel / Border"/>
       <Panel><TextBlock Text="Panel 背景"/></Panel>
-      <Card><TextBlock Text="Card 边框与背景"/></Card>
+      <Border BorderThickness="1" BorderBrush="#808899" Background="#14788898"><TextBlock Text="Border 边框与背景"/></Border>
       <Label Text="Grid: 固定 90 + 剩余空间"/>
       <Grid ColumnDefinitions="90,*" Spacing="8">
-        <Badge Text="90" Width="90" Weight="0"/>
+        <Border Width="90" Weight="0" Padding="4" Background="#332688B0"><TextBlock Text="90"/></Border>
         <Button Grid.Column="1" Content="Weight=1"/>
       </Grid>
       <Label Text="Flex: 首选宽度 + 权重增长"/>
@@ -21,8 +21,8 @@
       </WrapPanel>
       <Label Text="SplitView: 拖动分隔条"/>
       <SplitView Value="40"><TextBlock Text="左侧"/><TextBlock Text="右侧"/></SplitView>
-      <Label Text="Overlay: 共用同一区域"/>
-      <Overlay><ProgressBar Value="65"/><TextBlock Text="65%"/></Overlay>
+      <Label Text="Grid: 共用同一区域"/>
+      <Grid><ProgressBar Value="65"/><TextBlock Text="65%"/></Grid>
     </StackPanel>
   </Grid>
 </Window>

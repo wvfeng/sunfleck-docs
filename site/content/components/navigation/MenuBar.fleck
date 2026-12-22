@@ -5,7 +5,7 @@
       <MenuBar><ComboBox Text="文件" Width="104"><ListItem Text="新建"/><ListItem Text="打开"/></ComboBox><Button Text="帮助" Width="76"/></MenuBar>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="用下拉框或按钮承载菜单操作并在应用层连接命令。" TextWrapping="Wrap"/>
+      <TextBlock Text="可以直接放置下拉框或按钮。绑定 ItemsSource 时，用 ItemTemplateSelector 根据菜单类型选择 ComboBox 或 Button 模板，并在模板内绑定命令。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Spacing" Text="菜单入口间距。"/>

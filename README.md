@@ -1,4 +1,4 @@
-# Sunfleck Docs
+# Sunfleck Docs 1.1.0
 
 [使用指南](guides)与 [Wasm 文档站](site/README.md)。站点使用匹配的 Wasm SDK 与桌面 `fleckc`，输出可部署到静态站点。SDK 下载地址由 [sdk-links.json](site/sdk-links.json) 管理。
 

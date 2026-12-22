@@ -19,7 +19,7 @@
 </StackPanel>
 ```
 
-StackPanel、Grid、Flex、WrapPanel、DockPanel、SplitView、Overlay 和滚动容器排除 Collapsed 子项。Hidden 仍消耗相同布局空间。逻辑子项编号保持稳定，选择器的方向键跳过 Hidden/Collapsed 或禁用项。Dock 专用布局的分组、标签和停靠关系继续由 Dock API 管理，视觉属性不删除工作区结构。
+StackPanel、Grid、Flex、WrapPanel、DockPanel、SplitView 和滚动容器排除 Collapsed 子项。Hidden 仍消耗相同布局空间。逻辑子项编号保持稳定，选择器的方向键跳过 Hidden/Collapsed 或禁用项。Dock 专用布局的分组、标签和停靠关系继续由 Dock API 管理，视觉属性不删除工作区结构。
 
 `IsHitTestVisible` 默认为 true。祖先设置 false 会阻止子树的指针命中、滚动和拖拽；子节点的 true 不能绕过祖先。该属性不禁用键盘 Tab 导航和已有键盘焦点。隐藏或禁用节点则立即清理子树的焦点、文字会话、鼠标按下和拖拽捕获；重新显示后不会完成隐藏前未结束的点击。迟到的输入法会话更新会被拒绝。
 

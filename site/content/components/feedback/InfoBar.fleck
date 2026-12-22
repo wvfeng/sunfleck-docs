@@ -5,7 +5,7 @@
       <InfoBar Text="设置已保存，可以继续编辑。"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="在相关内容附近反馈状态，消息写明结果或下一步。" TextWrapping="Wrap"/>
+      <TextBlock Text="使用信息图标、主题色浅底和圆角描边呈现行内提示。需要强调色条或自定义内容时，可在加载标准资源后使用带 SfNotice 样式的 ContentControl。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Text" Text="显示的提示信息。"/>

@@ -19,11 +19,11 @@
       <TextBox Id="name" Text="Sunfleck"/>
       <Label Text="PasswordBox"/>
       <PasswordBox Text="Secret"/>
-      <Label Text="TextArea：多行编辑"/>
-      <TextArea Text="第一行&#10;第二行"/>
-      <Label Text="SearchBox：Enter 提交动作"/>
-      <SearchBox TabIndex="0" Text="搜索组件"/>
-      <Badge Text="Badge：新功能"/>
+      <Label Text="TextBox：多行编辑"/>
+      <TextBox AcceptsReturn="true" Text="第一行&#10;第二行"/>
+      <Label Text="搜索输入：Enter 提交动作"/>
+      <TextBox TabIndex="0" PlaceholderText="搜索组件" IsClearButtonEnabled="true"/>
+      <Border Padding="4" Background="#332688B0"><TextBlock Text="新功能"/></Border>
       <Label Text="Spinner / Image（未加载图片）"/>
       <Flex><Spinner/><Image/></Flex>
     </StackPanel>
