@@ -309,6 +309,25 @@ C/C++/C# 的类型层次和源码映射同步生成；继承属性的 F12 指向
 
 内建 `Button`、`ToggleButton`、`CheckBox`、`RadioButton`、`Switch`、`Hyperlink`、`Slider`、`SpinBox`、`ProgressBar`、`ListItem` 可指定 `Template`。模板的 `TargetType` 填写对应的内建标签名。模板中的 `ContentPresenter` 显示宿主文字，`Button` 还可投射调用方的视觉内容。模板视觉节点可在 `CommonStates` 中声明 `Normal`、`MouseOver`、`Pressed` 和 `Disabled`。模板可在 `FocusStates` 中声明 `Focused` 和 `Unfocused`，为键盘导航或代码聚焦提供焦点外观。宿主内部的模板部件或投射内容获得键盘焦点时，宿主也进入 Focused。焦点移出或切回指针操作时恢复普通外观。支持布尔值的控件还可在 `CheckStates` 中声明 `Checked` 和 `Unchecked`，响应点击和代码更新。`ListItem` 模板使用 `SelectionStates` 的 `Selected` 和 `Unselected` 跟随 ListView 或 ComboBox 的当前选中项。内建状态组可以只声明需要的状态。离开已声明的状态时，运行时清除该组持有的动画，属性恢复当前基础值。对于缺失的指针状态，优先使用已声明的 `Normal`。悬停和按下改变背景、键盘焦点改变边框的示例见 [ScoreButton 模板](../../core/tests/fixtures/reusable/controls/ScoreButton.fleck)。
 
+### 输入框外观模板
+
+TextBox 和 PasswordBox 使用原生输入层处理焦点、文字、输入法、选择范围与密码遮蔽。模板在输入层下方绘制。模板可用 Grid、Border、Rectangle、Ellipse、Line 和 Path，通过 TemplateBinding 读取视觉属性和焦点等状态。模板中不能嵌套编辑器、投影 ContentPresenter 或读取 Text、Value。外框应提供可见的焦点提示。
+
+```xml
+<ControlTemplate xmlns="urn:sunfleck:v1" Namespace="urn:forms"
+                 Class="Forms.InputFrame" TargetType="TextBox">
+  <Grid>
+    <Border Background="#F3F7FB" CornerRadius="5"/>
+    <Border BorderBrush="#1565C0" BorderThickness="2" CornerRadius="5"
+            Opacity="{TemplateBinding IsFocused}"/>
+  </Grid>
+</ControlTemplate>
+```
+
+把该资源注册到应用后，在声明了 `xmlns:f="urn:forms"` 的页面使用 `<TextBox Template="f:InputFrame" PlaceholderText="文件名" IsClearButtonEnabled="true"/>`。密码输入框需要独立注册 TargetType 为 PasswordBox 的外框。
+
+### 数值控件模板
+
 `Slider`、`SpinBox` 和 `ProgressBar` 的模板可通过 `{TemplateBinding Value}` 读取宿主数值，例如 `<ProgressBar Value="{TemplateBinding Value}"/>` 或 `<TextBlock Text="{TemplateBinding Value}"/>`。代码赋值、方向键和指针输入都会同步到模板。Slider 和 SpinBox 由宿主处理输入。ProgressBar 的模板跟随宿主数值更新，宿主保持只读展示语义。
 
 构建入口 `fleckc` 接受多个 `--resource`、`--resource-directory` 和 `--types`，会解析完整依赖图、检查重复类型、递归实例化、模板目标类型和属性类型，并把可达 Fleck 文件写入 C 或二进制产物。CMake 的 `sunfleck_compile_page` 支持 `COMPONENT_LIBRARIES`，库可通过 `sunfleck_component_library` 声明资源、元数据及传递引用。发布运行只需要生成产物和行为代码，不需要原始 XML。

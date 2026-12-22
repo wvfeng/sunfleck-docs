@@ -288,6 +288,8 @@ C# 使用 `PropertyModel.SetDataType("Entry")` 注册类型。调用 `Node.SetIt
 
 默认情况下，模型任一字段变化都可能重新调用 SDK 选择器。若选择只依赖 Kind 和 Status，可在宿主上调用 C# `node.SetSelectorDependencies("Kind", "Status")`、C++ `node.setSelectorDependencies({"Kind", "Status"})` 或 C 的 `ui_node_set_selector_dependencies(node, paths, 2)`。同一宿主请列出所有相关回调依赖的字段，传空列表恢复默认。普通绑定仍按自己的路径更新。声明式选择器直接使用 Path，无需重复登记。
 
+回调可以读取注册选择器的宿主。C 在回调内调用 `ui_current_template_selector_context()`，C++ 使用 `Node::currentTemplateSelectorContext()`。返回的指针只在本次回调期间有效，`host` 是宿主，`column` 是表格中从零开始的绝对列索引，普通项目使用 `UINT32_MAX`。C# 通过 `context.Host` 和 `context.ColumnIndex` 读取，非表格回调的列索引为 null。
+
 ### ItemsControl 的外观与项目位置
 
 在目标为 ItemsControl 的 ControlTemplate 里放置一个空的 `<ItemsPresenter/>`。框架把生成的容器或手写子项放在此处。标题和外框只出现在视觉树中，逻辑树仍从 ItemsControl 直接访问各项。呈现器不能带属性或内容，需要设置边距或行列时，用 Border 或其他布局容器包裹它。
@@ -552,6 +554,16 @@ DataGrid 为数据源中的可见记录生成 DataGridRow。它只能由表格�
 动态行默认使用 Single 单选。示例设置 SelectionMode="Multiple"，初始没有选中行。点击一行切换该行的选中状态，其他行保持原样。排序和滚动保留选择，移出集合的行会取消选择，更换数据源会清空选择。C# 使用 grid.IsRowSelected(identity)，C++ 使用 grid.isRowSelected(identity)，C 使用 ui_data_grid_is_selected。传入当前集合中的行身份，不能传显示位置。
 
 状态列按字符串字段 Status 选择模板。Failed 使用红色文字，其他值使用 CellTemplate。字段变更后由模型通知刷新。选中行通过 TemplateBinding 显示左侧色条。IsSelected、IsMouseOver、IsEditing、IsEnabled、IsFocused 和 IsKeyboardFocusWithin 可以单向绑定到 Visibility、Opacity、IsEnabled 或 IsHitTestVisible。布尔值映射到 Visible 或 Hidden、1 或 0。使用 Hidden 可以保持行内布局不变。
+
+在声明了带键模板的列上，也可以通过 SDK 覆盖字段选择规则。C 调用 `ui_data_grid_set_cell_template_selector` 和 `ui_data_grid_set_cell_editing_template_selector`，C++ 调用 `setCellTemplateSelector` 和 `setCellEditingTemplateSelector`。列索引不会因横向滚动或隐藏而改变。下面的 C# 写法假设第 2 列分别声明了 Special 和 Custom 两个模板键。
+
+```csharp
+grid.SetSelectorDependencies("Kind");
+grid.SetCellTemplateSelector(1, context => context.Model == specialRow ? "Special" : null);
+grid.SetCellEditingTemplateSelector(1, context => context.Model == specialRow ? "Custom" : null);
+```
+
+返回空键时继续查找该列的默认模板。传入 null 回调恢复 Path 规则。更改编辑选择器仅影响下一次编辑。用 `Width="0"` 隐藏列，或调用 `grid.SetColumnWidth(1, 0)`。恢复时指定至少 16 的宽度。隐藏正在使用模板编辑器的列前请先提交或取消。
 
 点击带编辑模板的单元格可进入编辑。行获得焦点后按 Enter 进入第一个可见的可编辑模板列。CellEditingTemplateSelector 在进入编辑时匹配字符串字段，未命中时使用 CellEditingTemplate。每个编辑模板必须有且只有一个显式 Mode=TwoWay 的可写绑定。文本使用 TextBox.Text，布尔值使用 CheckBox.Value 或 ToggleButton.Value，数值使用 SpinBox.Value 或 Slider.Value。其他绑定默认只读。框架将写回延迟到提交或失焦。按 Esc 取消，按 Enter 提交。校验失败时保留编辑器并恢复原值。
 
