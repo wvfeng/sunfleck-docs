@@ -1,7 +1,9 @@
 name: Publish source release
 on:
   push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    tags: ['v*']
+    branches: [main]
+    paths: ['.github/workflows/release-source.yml']
 
 permissions:
   contents: write
@@ -15,8 +17,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          if ! gh release view "$RELEASE_TAG" > /dev/null; then
-            gh release create "$RELEASE_TAG" --verify-tag --generate-notes --title "$RELEASE_TAG"
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            # A workflow-only fix can complete the preceding tagged release without retagging.
+            tag=$(gh api "repos/$GH_REPO/tags" --jq ".[] | select(.commit.sha == \"$BEFORE\") | .name")
+          fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 0
+          if ! gh release view "$tag" > /dev/null; then
+            gh release create "$tag" --verify-tag --generate-notes --title "$tag"
           fi
