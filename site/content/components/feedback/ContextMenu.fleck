@@ -2,10 +2,19 @@
   <StackPanel>
     <TextBlock Id="summary" Text="围绕目标节点提供右键操作。"/>
     <StackPanel Id="demo">
-      <StackPanel Spacing="8"><Button Id="context-anchor" Text="右键打开菜单" Width="150"/><ContextMenu Anchor="context-anchor"><Button Text="查看项目"/></ContextMenu></StackPanel>
+      <StackPanel Spacing="8">
+        <Button Id="context-anchor" Text="plan.fleck   ·   右键打开菜单" Width="234" Height="38"/>
+        <TextBlock Id="context-status" Text="选择菜单操作后，在这里查看结果。" Height="Auto"/>
+        <ContextMenu Id="context-menu" Anchor="context-anchor">
+          <Hyperlink Id="context-pin" Text="固定到顶部" Height="30"/>
+          <Hyperlink Id="context-copy" Text="复制文件路径" Height="30"/>
+          <Separator/>
+          <Hyperlink Id="context-hide" Text="移出最近列表" Height="30"/>
+        </ContextMenu>
+      </StackPanel>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="用 Anchor 指向目标节点，也可通过 Value 主动控制显示。" TextWrapping="Wrap"/>
+      <TextBlock Text="将 Anchor 设为目标控件的 Id，右击目标展开菜单。用 Separator 将常用操作和移除操作分组。示例由宿主按菜单项 Id 处理点击并将菜单 Value 设为 0，固定和移除仅模拟反馈。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Anchor" Text="右键触发的目标 Id。"/>

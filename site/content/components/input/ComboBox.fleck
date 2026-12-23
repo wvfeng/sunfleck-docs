@@ -2,7 +2,7 @@
   <StackPanel>
     <TextBlock Id="summary" Text="在有限的选项列表中选择一项。"/>
     <StackPanel Id="demo">
-      <ComboBox Width="210" Value="1"><ListItem Text="标准"/><ListItem Text="紧凑"/><ListItem Text="宽松"/></ComboBox>
+      <ComboBox Width="210" Height="36" VerticalAlignment="Center" Value="1"><ListItem Text="标准"/><ListItem Text="紧凑"/><ListItem Text="宽松"/></ComboBox>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
       <TextBlock Text="静态选项用 ListItem。绑定 ItemsSource 后，用 ItemTemplate 定义下拉项，用 SelectionBoxItemTemplate 定义收起时的选中项。两者可以分别设置选择器。Value 从 0 开始。" TextWrapping="Wrap"/>

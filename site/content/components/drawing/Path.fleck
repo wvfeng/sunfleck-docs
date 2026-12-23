@@ -1,14 +1,16 @@
 <Window xmlns="urn:sunfleck:v1" Title="路径">
   <StackPanel>
-    <TextBlock Id="summary" Text="用路径指令描绘轮廓和曲线。"/>
+    <TextBlock Id="summary" Text="在 Data 中用 M 移到起点，L 连接直线，Q 或 C 生成曲线，Z 闭合轮廓。"/>
     <StackPanel Id="demo">
-      <Path Width="140" Height="84" Data="M 8,70 Q 65,-5 132,70 L 8,70 Z" Fill="#B7E1EA" Stroke="#136680" StrokeThickness="2"/>
+      <Path Width="240" Height="96" VerticalAlignment="Center" Data="M 8 80 Q 120 0 232 80" Stroke="#136680" StrokeThickness="3"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="支持 M、L、H、V、Q、C、Z 和相应小写相对指令。" TextWrapping="Wrap"/>
+      <TextBlock Text="局部坐标从左上角开始。大写指令使用绝对坐标，小写相对于当前点。Width 和 Height 控制绘制范围，修改尺寸不会自动缩放 Data。" TextWrapping="Wrap"/>
+      <TextBlock Text="M x y 移到起点。L x y 画到目标点。H x 水平移动到指定横坐标，V y 垂直移动到指定纵坐标。Z 回到当前轮廓起点。" TextWrapping="Wrap"/>
+      <TextBlock Text="Q cx cy x y 使用一个控制点和终点。C cx1 cy1 cx2 cy2 x y 依次给出两个控制点和终点。控制点影响弯曲程度，曲线通常不经过它们。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
-      <TextBlock Id="Data" Text="轮廓指令。"/>
+      <TextBlock Id="Data" Text="路径指令。M 起点，L 直线，H 水平线，V 垂直线，Q 二次曲线，C 三次曲线，Z 闭合。"/>
       <TextBlock Id="Fill" Text="封闭区域的填充。"/>
       <TextBlock Id="Stroke" Text="路径轮廓描边。"/>
     </StackPanel>

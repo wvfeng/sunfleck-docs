@@ -120,7 +120,7 @@ TextBlock 内可嵌套 Run 和 Span。Run 提供可绑定的 Text；Span 把 Fon
 
 C 使用 UI_RUN/UI_SPAN 与 ui_node_append，C++ 使用 elements::Run / elements::Span，C# 使用 Sunfleck.Elements.Run / Span 和 Node.Append。TextBlock/Span 的 Text 声明若同时存在，作为子行内内容之前的文字；读取 Node.Text 得到合并文字，写入该节点的 Text 仅替换它自己的文字部分。Run 的 Text 绑定、字体绑定和清除局部属性沿用统一通路。Hidden 行内内容保留排版但透明绘制，Collapsed 从文字序列中移除。
 
-Run/Span 只能作为 TextBlock 或 Span 的子节点，不能作为窗口根或普通 Panel 的子节点。它们没有独立视觉布局槽位；Width、Margin 等通用节点属性不参与段落几何。当前使用显式 Run.Text 属性，不支持 XML 裸文字混排、LineBreak 标签、TextBlock.Inlines 属性元素或行内交互控件。编译页面必须与当前运行时匹配，参见 [SDK 迁移](../../core/docs/sdk-migration.md)。
+Run/Span 只能作为 TextBlock 或 Span 的子节点，不能作为窗口根或普通 Panel 的子节点。它们没有独立视觉布局槽位；Width、Margin 等通用节点属性不参与段落几何。当前使用显式 Run.Text 属性，不支持 XML 裸文字混排、LineBreak 标签、TextBlock.Inlines 属性元素或行内交互控件。编译页面必须与当前运行时匹配，参见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/sdk-migration.md)。
 
 完整示例：[行内文字](../snippets/fleck/inlines.fleck)。
 

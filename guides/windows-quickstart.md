@@ -1,6 +1,6 @@
 # Windows 上使用 VS Code 调试 Sunfleck
 
-从 [示例仓库](../../samples/README.md) 选择 C、C++ 或 C# 项目。安装 Sunfleck 扩展和 .NET 10 运行时。C、C++ 调试需要 Microsoft C/C++ 扩展及 MSVC、Windows SDK、CMake。C# 开发需要 .NET 10 SDK 和 Microsoft C# 扩展。
+从 [示例仓库](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/README.md) 选择 C、C++ 或 C# 项目。安装 Sunfleck 扩展和 .NET 10 运行时。C、C++ 调试需要 Microsoft C/C++ 扩展及 MSVC、Windows SDK、CMake。C# 开发需要 .NET 10 SDK 和 Microsoft C# 扩展。
 
 ## 启动 C# 计数器
 
@@ -34,4 +34,4 @@ Watch 使用嵌入式调试符号。兼容的 C# 方法体更新可在原进程�
 
 ## 独立 Demos
 
-部分回归脚本使用外部 Demos 目录下的 `c`、`cpp` 和 `csharp` 项目。只有运行这些专项测试时才需要准备它们。将脚本的 `-DemoRoot` 指向实际目录，具体步骤见 [三语言项目 F12](../../devtools/tests/development/README.md#三语言项目-f12)。
+部分回归脚本使用外部 Demos 目录下的 `c`、`cpp` 和 `csharp` 项目。只有运行这些专项测试时才需要准备它们。将脚本的 `-DemoRoot` 指向实际目录，具体步骤见 [三语言项目 F12](https://github.com/wvfeng/sunfleck-devtools/blob/v1.2.0/tests/development/README.md#三语言项目-f12)。

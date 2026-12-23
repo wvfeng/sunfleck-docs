@@ -42,17 +42,185 @@ async function dragAndCopy(page, node, width) {
   return page.locator('body').getAttribute('data-copied');
 }
 
+async function checkControlExamples(page) {
+  const visit = async id => {
+    await page.evaluate(id => { location.hash = '#/' + id; }, id);
+    await route(page, id);
+  };
+  const configure = async (label, option) => {
+    const snapshot = await nodes(page);
+    const title = snapshot.find(node => node.name === label);
+    const picker = snapshot.find(node => node.role === 'button' && node.y === title.y && node.x > title.x);
+    assert.ok(picker, label);
+    await page.mouse.click(picker.x + picker.width - 12, picker.y + 16);
+    await click(page, option);
+    await waitForText(page, option, false);
+  };
+  const checkCode = async expected => {
+    await click(page, '查看代码');
+    await waitForText(page, '收起代码');
+    assert.ok((await nodes(page)).some(node => node.role === 'status' && node.name.includes(expected)), expected);
+  };
+  for (const id of ['CheckBox', 'Switch', 'ToggleButton', 'RadioButton']) {
+    await visit(id);
+    await checkCode('Value="true"');
+    if (id === 'RadioButton') {
+      continue;
+    }
+    const waitForValue = value => page.waitForFunction(value =>
+      window.documentation.snapshot().views[0].nodes.some(node =>
+        node.role === 'status' && /<\w+ Id="preview-target"[^>]* Value="(true|false)"/.exec(node.name)?.[1] === value), value);
+    await click(page, '预设值');
+    await waitForValue('false');
+    await click(page, '恢复默认');
+    await waitForValue('true');
+  }
+  await visit('ComboBox');
+  const combo = (await nodes(page)).find(node => node.role === 'button' && node.width === 210);
+  assert.equal(combo.height, 36);
+  await click(page, 'API');
+  await click(page, 'SelectionBoxItemTemplate');
+  await page.waitForFunction(() => window.documentation.snapshot().views[0].nodes.some(node =>
+    node.name.startsWith('SelectionBoxItemTemplate ·')));
+  const api = await nodes(page);
+  for (const prefix of ['SelectionBoxItemTemplate ·', 'ItemsSource', '提供项目或数据行', '允许的子元素为']) {
+    const cell = api.find(node => node.role === 'status' && node.name.startsWith(prefix));
+    assert.ok(cell, prefix);
+    const copied = await dragAndCopy(page, cell, 56);
+    assert.ok(copied && cell.name.startsWith(copied), prefix + ' copy');
+  }
+  await click(page, '通用属性');
+  await waitForText(page, 'Width');
+  const width = (await nodes(page)).find(node => node.role === 'status' && node.name === 'Width');
+  assert.equal(await dragAndCopy(page, width, 70), 'Width');
+
+  await visit('ContextMenu');
+  const anchor = (await nodes(page)).find(node => node.name.includes('右键打开菜单'));
+  await page.mouse.click(anchor.x + 20, anchor.y + 16, { button: 'right' });
+  await waitForText(page, '复制文件路径');
+  await click(page, '固定到顶部');
+  await waitForText(page, '已固定到顶部');
+  await waitForText(page, '复制文件路径', false);
+
+  await visit('Dialog');
+  await configure('遮罩强度', '0.25');
+  await click(page, '打开对话框');
+  await click(page, '关闭');
+  await waitForText(page, '关闭', false);
+  await checkCode('OverlayOpacity="0.25"');
+  await visit('InfoBar');
+  const notice = (await nodes(page)).find(node => node.name === '设置已保存');
+  assert.ok(notice.height >= 36 && notice.height <= 48);
+  await configure('状态', '警告');
+  await checkCode('Severity="Warning"');
+  await visit('Ellipse');
+  await configure('宽度', '180');
+  await configure('高度', '120');
+  await checkCode('Width="180" Height="120"');
+  await visit('Line');
+  await configure('终点 Y', '88');
+  await checkCode('Y2="88"');
+  await visit('Path');
+  await configure('路径', '三次曲线');
+  await checkCode('Data="M 8 80 C 56 0 176 96 232 16"');
+  await click(page, 'API');
+  await waitForText(page, 'Data');
+  assert.ok(!(await nodes(page)).some(node => node.name === 'Text'));
+}
+
+async function checkOverviewCombo(page) {
+  const field = (await nodes(page)).find(node => node.role === 'button' && !node.name);
+  assert.ok(field, 'overview ComboBox');
+  await page.mouse.click(field.x + field.width - 12, field.y + field.height / 2);
+  await waitForText(page, '日本語');
+  const options = (await nodes(page)).filter(node => node.role === 'option' &&
+    ['简体中文', 'English', '日本語'].includes(node.name));
+  assert.deepEqual(options.map(node => node.name), ['简体中文', 'English', '日本語']);
+  const gap = options[0].y - field.y - field.height;
+  assert.ok(gap >= 0 && gap <= 10, 'dropdown anchored to field');
+  await click(page, '日本語');
+  await waitForText(page, 'English', false);
+}
+
+async function checkSpinner(page) {
+  await page.evaluate(() => { location.hash = '#/Spinner'; });
+  await route(page, 'Spinner');
+  const snapshot = await nodes(page);
+  const preview = snapshot.find(node => node.name === '实时预览');
+  const clip = { x: preview.x, y: preview.y + preview.height, width: 96, height: 96 };
+  const first = await page.screenshot({ clip });
+  let changed = false;
+  for (let i = 0; i < 4 && !changed; ++i) {
+    await page.waitForTimeout(135);
+    changed = !first.equals(await page.screenshot({ clip }));
+  }
+  assert.ok(changed, 'Spinner advances without input');
+  for (const text of ['Spinner 加载指示器', '在无法计算完成比例时显示等待状态。']) {
+    const block = snapshot.find(node => node.name === text && node.role === 'status');
+    assert.ok(block, text);
+    const copied = await dragAndCopy(page, block, 116);
+    assert.ok(copied && text.startsWith(copied), 'select and copy ' + text);
+  }
+}
+
+// Run separately from the navigation scenarios so we start with a fresh page and scroll state.
+async function checkCatalog(browser, base) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 820 } });
+  const failures = [];
+  const directory = path.resolve(__dirname, '../site/content/components');
+  const files = await fs.readdir(directory, { recursive: true });
+  const ids = files.filter(file => file.endsWith('.fleck')).map(file => path.basename(file, '.fleck'));
+  let panels = 0;
+  page.on('pageerror', error => failures.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') failures.push(message.text());
+  });
+  try {
+    await page.goto(new URL('?verify=1&renderer=canvas2d#/overview', base).href);
+    await route(page, 'overview');
+    for (const id of ids) {
+      await page.evaluate(id => { location.hash = '#/' + id; }, id);
+      await route(page, id);
+      const snapshot = await nodes(page);
+      assert.ok(snapshot.some(node => node.name === '实时预览'), id);
+      if (snapshot.some(node => node.name === '配置')) {
+        await click(page, '恢复默认');
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        ++panels;
+      }
+      assert.equal(await page.locator('#status').textContent(), '', id);
+      assert.deepEqual(failures, [], id + ': ' + failures.join(', '));
+    }
+    console.log(`Loaded ${ids.length} Fleck pages and checked ${panels} settings panels`);
+  } finally {
+    await page.close();
+  }
+}
+
 async function run() {
   const base = process.argv[2] || 'http://127.0.0.1:8790/';
   const output = process.argv[3] || 'out/documentation/evidence';
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   await fs.mkdir(output, { recursive: true });
   try {
+    await checkCatalog(browser, base);
     for (const renderer of ['canvas2d', 'webgl2']) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 820 } });
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.goto(new URL(`?verify=1&renderer=${renderer}#/TextBox`, base).href);
+      await page.goto(new URL(`?verify=1&renderer=${renderer}#/overview`, base).href);
+      await route(page, 'overview');
+      await click(page, '保存');
+      await waitForText(page, '已保存');
+      await click(page, '撤销');
+      await waitForText(page, '保存');
+      await page.screenshot({ path: path.join(output, renderer + '-overview.png') });
+      await checkOverviewCombo(page);
+      await checkSpinner(page);
+      await page.setViewportSize({ width: 1280, height: 980 });
+      await checkControlExamples(page);
+      await page.setViewportSize({ width: 1280, height: 820 });
+      await page.evaluate(() => { location.hash = '#/TextBox'; });
       await route(page, 'TextBox');
       const query = (await nodes(page)).find(node => node.role === 'textbox' && node.name === 'component-query');
       assert.ok(query, 'TextBox with a clear button');
@@ -68,15 +236,38 @@ async function run() {
       assert.equal(await editor.inputValue(), 'new query');
       await page.goto(new URL(`?verify=1&renderer=${renderer}#/Button`, base).href);
       await route(page, 'Button');
+      const width = (await nodes(page)).find(node => node.name === '宽度');
+      const picker = (await nodes(page)).find(node => node.role === 'button' && node.y === width.y && node.x > width.x);
+      await page.mouse.click(picker.x + picker.width - 12, picker.y + 16);
+      await click(page, '144');
+      await page.waitForFunction(() => window.documentation.snapshot().views[0].nodes.some(node =>
+        node.name === '确认' && node.width === 144));
+      await click(page, '查看代码');
+      await waitForText(page, '收起代码');
       const code = (await nodes(page)).find(node => node.role === 'status' && node.name.startsWith('<StackPanel'));
-      assert.ok(code);
+      assert.ok(code.name.includes('Width="144"'));
+      assert.ok(code.name.includes('CommandParameter="已确认"'));
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+          writeText: async text => { document.body.dataset.fullSnippet = text; }
+        }});
+      });
+      await click(page, '复制');
+      await page.waitForFunction(() => document.body.dataset.fullSnippet);
+      assert.equal(await page.locator('body').getAttribute('data-full-snippet'), code.name);
+      await page.evaluate(() => { delete navigator.clipboard; });
       const snippet = await dragAndCopy(page, code, 92);
       assert.ok(snippet && snippet.length < code.name.length && code.name.startsWith(snippet), snippet);
       await click(page, '确认');
       await waitForText(page, '已确认');
-      await click(page, '禁用按钮');
+      await click(page, '可用');
       await page.waitForFunction(() => !window.documentation.snapshot().views[0].nodes.some(node =>
         node.name === '确认' && node.enabled));
+      assert.ok((await nodes(page)).some(node => node.name.includes('IsEnabled="false"')));
+      await click(page, '恢复默认');
+      await page.waitForFunction(() => window.documentation.snapshot().views[0].nodes.some(node =>
+        node.name === '确认' && node.enabled && node.width === 104));
+      await click(page, '收起代码');
       await page.screenshot({ path: path.join(output, renderer + '-button.png') });
       await click(page, 'API');
       await waitForText(page, 'Button 属性');
@@ -98,13 +289,18 @@ async function run() {
       await waitForText(page, 'Content', false);
       await click(page, '指南');
       await waitForText(page, '使用指南');
-      const paragraph = (await nodes(page)).find(node => node.name.startsWith('优先用 Content'));
-      assert.ok(paragraph);
+      const paragraph = (await nodes(page)).find(node => node.name.startsWith('本例用 CommandParameter'));
+      assert.ok(paragraph?.name.includes('CommandParameter="已确认"'));
       const prose = await dragAndCopy(page, paragraph, 104);
       assert.ok(prose && prose.length < paragraph.name.length && paragraph.name.startsWith(prose), prose);
       for (const name of ['ItemsControl', 'ListView', 'TreeView', 'ComboBox', 'DataGrid', 'ContentControl', 'ContentPresenter', 'Expander']) {
         await page.evaluate(id => { location.hash = '#/' + id; }, name);
         await route(page, name);
+        if (['ItemsControl', 'ListView', 'TreeView', 'DataGrid'].includes(name)) {
+          await waitForText(page, '界面设计');
+          await waitForText(page, '组件开发');
+          await page.screenshot({ path: path.join(output, renderer + '-' + name + '-live.png') });
+        }
         await click(page, 'API');
         await waitForText(page, name + ' 属性');
         const fields = name.startsWith('Content') || name === 'Expander' ? ['ContentTemplate', 'ContentTemplateSelector']
@@ -138,8 +334,13 @@ async function run() {
       await route(page, 'quick');
       for (const language of ['C++', 'C#', 'C']) {
         await click(page, language);
-        assert.ok(!(await nodes(page)).some(node => node.name === `${language} SDK 下载` && node.enabled));
+        assert.ok((await nodes(page)).some(node => node.name === `${language} SDK 下载` && node.enabled));
         await waitForText(page, `${language} · Fleck 页面`);
+        // Only the first code block is in the accessibility viewport at this size.
+        const folder = { 'C++': 'cpp-fleck', 'C#': 'csharp-fleck', C: 'c-fleck' }[language];
+        const project = language === 'C#' ? 'HelloSunfleck.csproj' : 'CMakeLists.txt';
+        const source = await fs.readFile(path.join(__dirname, '../site/tutorials', folder, project), 'utf8');
+        await waitForText(page, source.trim().replaceAll('\r\n', '\n'));
         await click(page, '使用 Fleck');
         await waitForText(page, `${language} · 纯代码界面`);
         await waitForText(page, `${language} · Fleck 页面`, false);
@@ -168,58 +369,60 @@ async function run() {
       await waitForText(page, '使用指南');
       await page.screenshot({ path: path.join(output, renderer + '-mobile.png') });
       await click(page, '目录');
-      await page.mouse.move(100, 520);
-      await page.mouse.wheel(0, 565);
-      const longTitle = 'ContentPresenter 内容呈现器';
-      await page.waitForFunction(name => window.documentation.snapshot().views[0].nodes.some(node =>
-        node.name === name && node.role === 'button' && node.height > 34), longTitle);
-      const rows = (await nodes(page)).filter(node => node.role === 'button');
-      const longRow = rows.find(node => node.name === longTitle);
-      assert.equal(rows.find(node => node.name === 'Grid 网格布局')?.height, 34);
-      assert.equal(rows.find(node => node.name === 'DockPanel 停靠面板')?.height, 34);
-      await page.mouse.click(longRow.x + longRow.width - 12, longRow.y + longRow.height / 2);
+      await page.keyboard.press('Control+k');
+      await page.keyboard.insertText('ContentPresenter');
+      await waitForText(page, 'ContentControl 内容控件');
+      assert.ok(!(await nodes(page)).some(node => node.name === 'ContentPresenter 内容呈现器' && node.role === 'button'));
+      await click(page, 'ContentControl 内容控件');
+      await route(page, 'ContentControl');
+      const presenter = (await nodes(page)).find(node => node.name === 'ContentPresenter' && node.role === 'button');
+      assert.ok(presenter && presenter.x + presenter.width <= 390, 'Wrapped component selector must stay reachable');
+      await click(page, 'ContentPresenter');
       await route(page, 'ContentPresenter');
       await page.setViewportSize({ width: 1280, height: 820 });
-      for (const id of ['DockHost', 'DockSplit', 'Ellipse']) {
-        await page.evaluate(id => { location.hash = '#/' + id; }, id);
-        await route(page, id);
-        await waitForText(page, '实时预览');
+      for (const [parent, child] of [['ListView', 'ListItem'], ['TreeView', 'TreeItem'], ['TextBlock', 'Span'], ['TabView', 'TabItem']]) {
+        await page.evaluate(id => { location.hash = '#/' + id; }, parent);
+        await route(page, parent);
+        await click(page, child);
+        await route(page, child);
+        await click(page, 'API');
+        await waitForText(page, child + ' 属性');
+        await click(page, parent);
+        await route(page, parent);
       }
-      const dockToolTitle = 'DockTool 停靠工具';
-      const dockSplitTitle = 'DockSplit 停靠分割';
+      await page.evaluate(() => { location.hash = '#/Ellipse'; });
+      await route(page, 'Ellipse');
+      const dockTitle = 'DockHost 停靠工作区';
       await page.mouse.move(100, 550);
       await page.mouse.wheel(0, 10000);
-      await waitForText(page, dockToolTitle);
-      const originalY = (await nodes(page)).find(node => node.name === dockToolTitle).y;
-      await click(page, dockToolTitle);
+      await waitForText(page, dockTitle);
+      const originalY = (await nodes(page)).find(node => node.name === dockTitle).y;
+      await click(page, dockTitle);
+      await route(page, 'DockHost');
+      await click(page, 'DockTool');
       await route(page, 'DockTool');
-      await waitForText(page, dockToolTitle);
-      assert.equal((await nodes(page)).find(node => node.name === dockToolTitle).y, originalY);
-      const projectName = '示例项目';
       await waitForText(page, 'main.fleck');
-      const project = (await nodes(page)).find(node => node.role === 'treeitem' && node.name === projectName);
+      const project = (await nodes(page)).find(node => node.role === 'treeitem' && node.name === '示例项目');
       assert.ok(project);
       await page.mouse.click(project.x + 14, project.y + project.height / 2);
       await waitForText(page, 'main.fleck', false);
       await page.mouse.click(project.x + 14, project.y + project.height / 2);
       await click(page, 'main.fleck');
-      await click(page, dockSplitTitle);
+      await click(page, 'DockSplit');
       await route(page, 'DockSplit');
-      await page.evaluate(() => { location.hash = '#/Ellipse'; });
-      await route(page, 'Ellipse');
-      await waitForText(page, dockToolTitle);
-      assert.equal((await nodes(page)).find(node => node.name === dockToolTitle).y, originalY);
+      await waitForText(page, dockTitle);
+      assert.equal((await nodes(page)).find(node => node.name === dockTitle).y, originalY);
       await page.setViewportSize({ width: 390, height: 780 });
       await click(page, '目录');
       await page.mouse.move(100, 550);
       await page.mouse.wheel(0, 10000);
-      await click(page, dockToolTitle);
-      await route(page, 'DockTool');
+      await click(page, dockTitle);
+      await route(page, 'DockHost');
       await page.waitForFunction(name => !window.documentation.snapshot().views[0].nodes.some(node =>
-        node.role === 'button' && node.name === name), dockToolTitle);
+        node.role === 'button' && node.name === name), dockTitle);
       await click(page, '目录');
       await page.waitForFunction(name => window.documentation.snapshot().views[0].nodes.some(node =>
-        node.role === 'button' && node.name === name), dockToolTitle);
+        node.role === 'button' && node.name === name), dockTitle);
       assert.equal(await page.locator('#status').textContent(), '');
       assert.deepEqual(errors, []);
       await page.close();

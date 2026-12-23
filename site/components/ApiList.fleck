@@ -9,10 +9,10 @@
     <ListView.ItemTemplate>
       <DataTemplate>
         <Grid ColumnDefinitions="2.2*,1.2*,1.4*,3.4*" Spacing="6" Margin="6,3,6,3">
-          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-          <TextBlock Grid.Column="1" Text="{Binding Type}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-          <TextBlock Grid.Column="2" Text="{Binding Default}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-          <TextBlock Grid.Column="3" Text="{Binding Description}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+          <TextBlock IsTextSelectionEnabled="true" Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+          <TextBlock IsTextSelectionEnabled="true" Grid.Column="1" Text="{Binding Type}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+          <TextBlock IsTextSelectionEnabled="true" Grid.Column="2" Text="{Binding Default}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+          <TextBlock IsTextSelectionEnabled="true" Grid.Column="3" Text="{Binding Description}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
         </Grid>
       </DataTemplate>
     </ListView.ItemTemplate>

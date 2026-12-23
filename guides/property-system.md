@@ -4,7 +4,36 @@
 
 已经实现类型化值、属性覆盖层、统一节点/组件 DataContext、声明 Inherits 的自定义属性传播，以及浮点测量/排列和按依赖失效的布局缓存。Fleck 文档根和元素的 Resources 支持内建类型的静态样式。无 Key 的 Style 按 TargetType 匹配，带 Key 的样式通过 `Style="{StaticResource key}"` 选择。BasedOn 引用声明作用域内同一目标类型的样式。Resources 可以直接列出条目或包一层 ResourceDictionary。属性和 Setter 可以通过 StaticResource 引用先前声明的 Resource 字面值。内联合并字典写在 ResourceDictionary.MergedDictionaries 中，后列出的字典覆盖先前字典的同名键，当前字典的直接条目优先。局部资源对元素自身及后代生效，兄弟分支使用各自的作用域。Setter 写入 Style 层，清除局部值后即可读回。动画用法见[动画](animation.md)。
 
-元素属性和样式 Setter 均可使用 `{DynamicResource Accent}`。当前支持字体、文本外观、Border 外观、变换及 Opacity。运行时依次查询元素、逻辑祖先、应用和主题。直接设置或清除局部属性会解除该层的动态引用。通过 C 的 `ui_node_set_resource`、C++ 的 `Node::setResource` 或 C# 的 `Node.SetResource` 可覆盖元素资源，清除覆盖后恢复该处 Fleck 声明或下一层资源。C 使用 `ui_app_set_resource`、`ui_app_set_theme_resource`，传入空值指针可删除条目。C++ 使用 `App::setResource`、`clearResource` 及对应的主题方法。C# 可调用 `app.SetThemeResource("Fade", 0.75)` 和 `app.SetResource("Fade", 0.5)`。删除应用覆盖会显露当前主题值，删除最后一个来源会清除对应样式值。
+## 动态资源
+
+内建元素可在局部属性、样式 Setter 和触发器 Setter 中写入 `{DynamicResource 键名}`。可用范围包括 `Text`、`Content`、`PlaceholderText`、`IsEnabled`、`Value`、尺寸与对齐、字体、颜色、边框、变换、`Dialog.OverlayOpacity`、`InfoBar.Severity` 和图形的坐标、描边、填充与路径数据。用 `fleckc --schema` 导出的 `dynamicResource` 字段检查具体标签与属性组合。
+
+```xml
+<Window xmlns="urn:sunfleck:v1">
+  <Window.Resources>
+    <Resource Key="Title" Value="文件名"/>
+    <Resource Key="ColumnSize" Value="2*"/>
+  </Window.Resources>
+  <StackPanel Id="scope">
+    <TextBlock Text="{DynamicResource Title}"/>
+    <DataGrid>
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="{DynamicResource Title}"
+                            Width="{DynamicResource ColumnSize}"
+                            Binding="{Binding Name}"/>
+      </DataGrid.Columns>
+    </DataGrid>
+  </StackPanel>
+</Window>
+```
+
+在 `scope` 节点调用 `SetResource("Title", "Name")` 可以同时更改文本和表头。调用 `ClearResource("Title")` 后，二者重新显示“文件名”。如果只希望修改表头，可将覆盖设置在 DataGrid 节点上。
+
+`DataGridTextColumn` 和 `DataGridTemplateColumn` 的 `Header` 与 `Width` 在所属 DataGrid 的作用域查找资源。修改标题保留单元格模板。列宽支持固定值、`Auto`、`*`、`2*` 等比例值，`0` 可隐藏列。资源缺失时标题回退到绑定路径，宽度回退到 120。显式调用 `setColumnHeader` 或 `setColumnWidth` 只解除对应列的这一项资源引用。
+
+动态资源面向属性值。模型、命令、模板和结构声明（如 `ItemsSource`、`DataContext`、`SelectedItems`、`Command`、`Style`、`Template` 和 `Grid.ColumnDefinitions`）仍使用各自的绑定或声明语法。索引型 `Value` 需有对应选项，触发器不能设置索引型 `Value` 或自身条件属性。颜色资源使用 `#RRGGBB` 或 `#AARRGGBB`。
+
+运行时依次查询元素、逻辑祖先、应用和主题。直接设置或清除局部属性会解除该层的动态引用。通过 C 的 `ui_node_set_resource`、C++ 的 `Node::setResource` 或 C# 的 `Node.SetResource` 可覆盖元素资源，清除覆盖后恢复该处 Fleck 声明或下一层资源。C 使用 `ui_app_set_resource`、`ui_app_set_theme_resource`，传入空值指针可删除条目。C++ 使用 `App::setResource`、`clearResource` 及对应的主题方法。C# 可调用 `app.SetThemeResource("Fade", 0.75)` 和 `app.SetResource("Fade", 0.5)`。删除应用覆盖会显露当前主题值，删除最后一个来源会清除对应样式值。
 
 控件可在 Fleck 中声明 `ValidationStates` 状态组。某个已连接的绑定在读取、刷新或回写时失败后，控件根据输入焦点进入 `InvalidFocused` 或 `InvalidUnfocused`。全部绑定恢复后进入 `Valid`。例如，模型拒绝 TextBox 的双向回写时，可以用状态 Storyboard 改变边框颜色，错误细节仍可通过绑定诊断查询。
 
@@ -63,7 +92,7 @@ Spacing/Padding 模型路径导出 double 或整数，Weight 导出整数，MinW
 
 现有属性的可绑定性与双向标志由原生描述生成到 Fleck schema。字体属性见 [字体与文本](fonts.md)；关键帧与播放控制见 [属性动画](animation.md)。
 
-完整树资源保留 `Width="Auto"`、`IsEnabled="true"` 或空 Text 等显式默认值声明。XML 与新编译资源的来源信息一致。不兼容版本及无握手 Builder 被明确拒绝，重建方式见 [SDK 迁移](../../core/docs/sdk-migration.md)。
+完整树资源保留 `Width="Auto"`、`IsEnabled="true"` 或空 Text 等显式默认值声明。XML 与新编译资源的来源信息一致。不兼容版本及无握手 Builder 被明确拒绝，重建方式见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/sdk-migration.md)。
 
 调试快照的内建属性新增 `valueSource`，IsEnabled 新增 `effectiveValue`；VS Code 属性提示展示这些信息。真实 IDE 宿主验收与源码/自动化测试分别记录。
 

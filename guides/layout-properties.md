@@ -65,7 +65,7 @@ C++ 的 Node 提供 setWidth/width、setMinWidth/minWidth 等尺寸方法、setM
 
 ## 编译资源与编辑器
 
-生成 C/C++ 页面嵌入完整树资源，发布无需 XML。资源与运行时成套升级，版本检查及重建步骤见 [SDK 迁移](../../core/docs/sdk-migration.md)。
+生成 C/C++ 页面嵌入完整树资源，发布无需 XML。资源与运行时成套升级，版本检查及重建步骤见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/sdk-migration.md)。
 
 三个语言 SDK 的补全与 F12 来源相同，公共描述位于 VisualElement。Width/Height 提供 Auto 补全，对齐提供枚举值补全；未知属性、非法 Margin、非法对齐以及矛盾的 Min/Max 均有诊断。模板或页面布局修改可热刷新；失败保留原视觉树和状态。
 
@@ -77,7 +77,7 @@ Width 是尺寸，Weight 是 Grid/Flex 分配剩余空间时使用的整数权�
 
 TextBlock 在 DockPanel 的左右停靠位置、WrapPanel 或非 Stretch 的水平对齐下，Auto 宽度按文字内容测量，不再回退到固定 100，也不添加隐式左右留白。若需要留白请使用 Margin。Width="60" 固定宽度，Width="Auto" 恢复内容测量，文字变化会重新测量。在 StackPanel/Grid 等容器的 Stretch 槽位中，Auto 仍可被父布局拉伸；DockPanel 最后一个子项仍填充剩余区域。
 
-运行时核对方法见 [属性审计](../../core/docs/validation.md#选择测试)。检查区分默认值、赋值结果、实际尺寸和父布局相关的效果。
+运行时核对方法见 [属性审计](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/validation.md#选择测试)。检查区分默认值、赋值结果、实际尺寸和父布局相关的效果。
 
 
 测量与排列缓存按节点生效：纯外观变化复用几何，尺寸变化使祖先测量失效，槽位变化重新排列但可复用未变化兄弟的测量。DPI、主题指标、字体注册和子节点重排均参与缓存依赖；检查器 `layoutWork` 可观察实际执行次数。Width/Height 及 Min/Max 公开尺寸已使用 Length，支持小数；Width/Height 接受 Auto，MaxWidth/MaxHeight 接受 Infinity。普通容器的自动高度测量显式传播无限宽度，有限 MaxWidth 仍约束换行；Grid/Flex 的无界行按内容宽度测量，不将无限空间分给权重轨道。Windows 文字自然宽度不再用一百万像素占位，显式换行仍保留。自定义 Panel 可通过 `ui_panel_callbacks` 提供测量和排列回调。测量、普通容器排列、Margin 与 Windows TextBlock 排版已保留小数，绘制与当前设备像素命中边界最后取整；例如 150% DPI 下 100 个 Height="1" 的连续元素总高为 150，而不是逐项取整后的 200。滚动容器的内容范围、当前位置和滑块拖动保留小数，不再向上取整最大偏移；在 100%/150%/200% DPI 下，滚动到底时内容边缘与视口对齐。DocumentView 的既有公开滚动接口仍以整数设备像素返回，在读取边界四舍五入。Dock 装饰和部分编辑控件的像素几何仍待后续迁移。

@@ -24,7 +24,7 @@ Apple Liquid Glass 对窗口内已绘制背景进行模糊采样和半透明着�
   <Border Style="{StaticResource SfCard}">
     <StackPanel Spacing="8">
       <TextBlock Style="{StaticResource SfHeading}" Text="项目设置"/>
-      <ToggleButton Style="{StaticResource SfSwitch}" Value="1" Text="接收更新通知"/>
+      <ToggleButton Style="{StaticResource SfSwitch}" Value="true" Text="接收更新通知"/>
       <Border Style="{StaticResource SfSeparator}"/>
       <Button Style="{StaticResource SfAction}" Content="保存"/>
     </StackPanel>
@@ -112,7 +112,7 @@ Apple Liquid Glass 对窗口内已绘制背景进行模糊采样和半透明着�
 
 ### 1. 资源覆盖
 
-从 [资源示例](../../themes/examples/resources/theme.fleck) 开始：
+从 [资源示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.2.0/examples/resources/theme.fleck) 开始：
 
 ```xml
 <Theme Version="1" Base="Material3" Dark="true" Compact="false">
@@ -212,7 +212,7 @@ R 为父级该角的有效半径，d 为父子外缘沿直边的距离，已包�
 
 ### 2. Fleck 部件模板
 
-参考 [模板示例](../../themes/examples/templates/theme.fleck)。模板仅作用于 Dock 装饰，不创建业务 Node：
+参考 [模板示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.2.0/examples/templates/theme.fleck)。模板仅作用于 Dock 装饰，不创建业务 Node：
 
 ```xml
 <DockTemplate Part="Title">
@@ -237,7 +237,7 @@ WindowTitle 和三个 Window 控制部件的模板用于绘制；窗口按钮的
 
 ### 3. 代码绘制回调
 
-[C/C++ 示例](../../themes/examples/callback/accent_tabs.h) 和 [C# 示例](../../themes/examples/callback/AccentTabs.cs) 注册 AccentTabs，再加载 [引用回调的主题](../../themes/examples/callback/theme.fleck)：
+[C/C++ 示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.2.0/examples/callback/accent_tabs.h) 和 [C# 示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.2.0/examples/callback/AccentTabs.cs) 注册 AccentTabs，再加载 [引用回调的主题](https://github.com/wvfeng/sunfleck-themes/blob/v1.2.0/examples/callback/theme.fleck)：
 
 ```c
 ui_app_register_dock_skin(app, "AccentTabs", accent_tabs, NULL);

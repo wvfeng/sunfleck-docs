@@ -2,7 +2,7 @@
   <StackPanel>
     <TextBlock Id="summary" Text="用背景、边框和圆角包围一个子元素。"/>
     <StackPanel Id="demo">
-      <Border Padding="12" CornerRadius="12" Background="#14788898">
+      <Border Padding="12" CornerRadius="12" Background="#E3F3F6">
         <StackPanel Spacing="6" ChildCornerMode="Adaptive">
           <TextBlock Text="项目概况" FontWeight="Bold"/>
           <TextBlock Text="用布局面板将标题和正文放在同一张卡片中。" TextWrapping="Wrap"/>

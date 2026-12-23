@@ -2,10 +2,10 @@
   <StackPanel>
     <TextBlock Id="summary" Text="用增减按钮调整整数值。"/>
     <StackPanel Id="demo">
-      <SpinBox Width="150" Value="12"/>
+      <SpinBox Width="150" Height="36" VerticalAlignment="Center" Value="12"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="需要任意业务范围或步进规则时，在应用侧校验和转换值。" TextWrapping="Wrap"/>
+      <TextBlock Text="单击左侧减号或右侧加号，每次调整 1。也可聚焦后用方向键调整。数值范围为 0 到 100。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Value" Text="0 到 100 的数值。"/>

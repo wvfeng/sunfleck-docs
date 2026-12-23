@@ -1,0 +1,231 @@
+<Examples>
+  <Button Title="主操作与次操作" Description="保存使用 SfAction，取消使用 SfQuietAction。两个样式都来自 SDK 的标准资源字典。">
+    <StackPanel Spacing="10">
+      <StackPanel.Resources><ResourceDictionary Source="sunfleck:Standard"/></StackPanel.Resources>
+      <WrapPanel Spacing="12" Height="44">
+        <Button TextAlignment="Center" Content="保存更改" Width="108" Height="38" Style="{StaticResource SfAction}"/>
+        <Button TextAlignment="Center" Content="取消" Width="92" Height="38" Style="{StaticResource SfQuietAction}"/>
+      </WrapPanel>
+    </StackPanel>
+  </Button>
+  <Button Title="尺寸与圆角" Description="工具栏适合紧凑按钮。表单的主要操作可以加大高度和圆角，给触控留出空间。">
+    <WrapPanel Spacing="12">
+      <Button TextAlignment="Center" Content="小尺寸" Width="82" Height="30" FontSize="13" CornerRadius="4"/>
+      <Button TextAlignment="Center" Content="标准" Width="100" Height="38" CornerRadius="8"/>
+      <Button TextAlignment="Center" Content="继续下一步" Width="146" Height="46" CornerRadius="23"/>
+    </WrapPanel>
+  </Button>
+  <Button Title="提交中的状态" Description="提交期间将 IsEnabled 设为 false 防止重复操作，用 Spinner 和文字提示进度。">
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <Button TextAlignment="Center" Content="正在提交" Width="110" Height="38" VerticalAlignment="Center" IsEnabled="false"/>
+      <Spinner Width="24" Height="24" VerticalAlignment="Center"/>
+    </StackPanel>
+  </Button>
+  <TextBox Title="搜索与清除" Description="输入任意文字后，点击右侧清除按钮。输入框保留焦点，方便继续搜索。">
+    <TextBox Width="260" Height="38" PlaceholderText="按名称查找" IsClearButtonEnabled="true"/>
+  </TextBox>
+  <TextBox Title="多行编辑" Description="AcceptsReturn 允许按回车换行，TextWrapping 控制长行折行。">
+    <TextBox Height="100" PlaceholderText="输入备注" AcceptsReturn="true" TextWrapping="Wrap" Text="准备发布说明&#10;补充更新记录和兼容性说明。"/>
+  </TextBox>
+  <TextBox Title="禁用输入" Description="保留已填写的值，同时禁止编辑。">
+    <TextBox Text="系统分配的项目编号" IsEnabled="false" Height="36"/>
+  </TextBox>
+  <DataGrid Title="只读列与双向编辑" Description="任务列只读，负责人列双向绑定。选中输入框修改姓名，再点击另一行。">
+    <DataGrid Height="216" ItemsSource="{Binding Tasks}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="任务" Binding="{Binding Name, Mode=OneWay}" Width="150"/>
+        <DataGridTextColumn Header="负责人" Binding="{Binding Owner, Mode=TwoWay}" Width="116"/>
+      </DataGrid.Columns>
+    </DataGrid>
+  </DataGrid>
+  <DataGrid Title="隐藏辅助列" Description="把 Kind 的列宽设置为 0，分类字段仍留在行模型中。">
+    <DataGrid Height="172" ItemsSource="{Binding Tasks}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="任务" Width="152" Binding="{Binding Name, Mode=OneWay}"/>
+        <DataGridTextColumn Header="分类" Width="0" Binding="{Binding Kind, Mode=OneWay}"/>
+        <DataGridTextColumn Header="状态" Width="110" Binding="{Binding Status, Mode=OneWay}"/>
+      </DataGrid.Columns>
+    </DataGrid>
+  </DataGrid>
+  <ListView Title="ListItem 静态选项" Description="固定选项可直接写 ListItem。Value 从 0 开始，下面默认选中第二项。">
+    <ListView Height="132" Value="1"><ListItem Text="待处理"/><ListItem Text="进行中"/><ListItem Text="已完成"/></ListView>
+  </ListView>
+  <ListView Title="多列项目与模板选择" Description="UniformGrid 将条目排成两列。选择器根据 Kind 标出已完成的任务，其余条目使用默认模板。">
+    <ListView Height="96" ItemsSource="{Binding Tasks}">
+      <ListView.ItemsPanel><UniformGrid Columns="2"/></ListView.ItemsPanel>
+      <ListView.ItemTemplateSelector Path="Kind">
+        <DataTemplate Key="Done"><TextBlock Foreground="#047857" Text="{Binding Name}" FontWeight="Bold"/></DataTemplate>
+      </ListView.ItemTemplateSelector>
+      <ListView.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ListView.ItemTemplate>
+    </ListView>
+  </ListView>
+  <TreeView Title="TreeItem 静态目录" Description="将 TreeItem 嵌套成目录。Value 为 1 的节点默认展开，点击箭头可折叠。">
+    <TreeView Height="198"><TreeItem Text="文档项目" Value="1"><TreeItem Text="页面" Value="1"><TreeItem Text="首页.fleck"/><TreeItem Text="设置.fleck"/></TreeItem><TreeItem Text="main.cpp"/></TreeItem></TreeView>
+  </TreeView>
+  <ItemsControl Title="纵向排列" Description="同一份 Tasks 集合也可以排成纵向清单，每个项目分别绑定任务与负责人。">
+    <ItemsControl Height="162" Spacing="6" ItemsSource="{Binding Tasks}">
+      <ItemsControl.ItemsPanel><StackPanel Orientation="Vertical"/></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate><DataTemplate>
+        <Grid ColumnDefinitions="*,72" Height="32"><TextBlock Text="{Binding Name}"/><TextBlock Grid.Column="1" Foreground="#1B6475" Text="{Binding Owner}"/></Grid>
+      </DataTemplate></ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </ItemsControl>
+  <TabView Title="TabItem 自定义正文" Description="页签可以承载完整的表单。切换到通知页调整开关。">
+    <TabView Height="140">
+      <TabItem Text="个人资料"><StackPanel Spacing="6"><Label Text="昵称"/><TextBox Text="林悦" IsClearButtonEnabled="true"/></StackPanel></TabItem>
+      <TabItem Text="通知"><Switch Text="接收桌面通知" Value="true"/></TabItem>
+    </TabView>
+  </TabView>
+  <TabView Title="从集合生成页签" Description="标题由 ItemTemplate 生成，当前页的状态和负责人由 ContentTemplate 展示。">
+    <TabView Height="146" ItemsSource="{Binding Tasks}">
+      <TabView.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></TabView.ItemTemplate>
+      <TabView.ContentTemplate><DataTemplate><StackPanel Spacing="6"><TextBlock Text="{Binding Status}" FontWeight="SemiBold"/><TextBlock Text="{Binding Owner}"/></StackPanel></DataTemplate></TabView.ContentTemplate>
+    </TabView>
+  </TabView>
+  <ComboBox Title="绑定任务集合" Description="下拉列表展示任务及状态，收起后只显示任务名称。">
+    <ComboBox Width="260" Height="40" ItemsSource="{Binding Tasks}">
+      <ComboBox.ItemTemplate><DataTemplate><Grid ColumnDefinitions="*,74"><TextBlock Text="{Binding Name}"/><TextBlock Grid.Column="1" Text="{Binding Status}"/></Grid></DataTemplate></ComboBox.ItemTemplate>
+      <ComboBox.SelectionBoxItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" FontWeight="Bold"/></DataTemplate></ComboBox.SelectionBoxItemTemplate>
+    </ComboBox>
+  </ComboBox>
+  <TextBlock Title="Run 与 Span" Description="Run 设置一段文字的外观，Span 把同色片段组合起来。">
+    <TextBlock FontSize="18" TextWrapping="Wrap"><Run Text="本周共完成 "/><Span Foreground="#087995"><Run Text="12" FontWeight="Bold"/><Run Text=" 个任务"/></Span><Run Text="，继续保持。"/></TextBlock>
+  </TextBlock>
+  <TextBlock Title="省略长标题" Description="固定宽度时用 CharacterEllipsis 标记超出范围的文字。">
+    <TextBlock Width="210" Text="跨平台组件设计与开发规范更新说明" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+  </TextBlock>
+  <ContentControl Title="ContentPresenter 呈现内容" Description="在呈现器内放入一个复合节点，把标题和辅助文字作为一份内容显示。">
+    <ContentControl><ContentPresenter><StackPanel Spacing="4"><TextBlock Text="团队工作区" FontWeight="Bold"/><TextBlock Text="最近更新于今天" Foreground="#536A81"/></StackPanel></ContentPresenter></ContentControl>
+  </ContentControl>
+  <CheckBox Title="多选与锁定" Description="每项的 Value 单独保存。必选项同时设置为选中和禁用。">
+    <StackPanel Spacing="6"><CheckBox Text="应用程序" Value="true" IsEnabled="false"/><CheckBox Text="离线文档" Value="true"/><CheckBox Text="示例工程"/></StackPanel>
+  </CheckBox>
+  <RadioButton Title="横向单选" Description="同一容器中的选项适合表示互斥的设置。">
+    <StackPanel Orientation="Horizontal" Spacing="12"><RadioButton Text="浅色" Value="true" Width="86"/><RadioButton Text="深色" Width="86"/><RadioButton Text="自动" Width="86"/></StackPanel>
+  </RadioButton>
+  <Switch Title="标准资源样式" Description="需要与标准资源配套的开关外观时，给 ToggleButton 应用 SfSwitch，仍用 Value 记录状态。">
+    <StackPanel Spacing="10">
+      <StackPanel.Resources><ResourceDictionary Source="sunfleck:Standard"/></StackPanel.Resources>
+      <ToggleButton Style="{StaticResource SfSwitch}" Text="接收更新" Value="true"/>
+    </StackPanel>
+  </Switch>
+  <Switch Title="即时设置" Description="独立的开关适合立即生效的偏好设置。最后一项由管理员锁定。">
+    <StackPanel Spacing="8"><Switch Text="自动保存" Value="true"/><Switch Text="同步到云端"/><Switch Text="审计日志" IsEnabled="false" Value="true"/></StackPanel>
+  </Switch>
+  <ToggleButton Title="独立的格式开关" Description="同一工具栏中的多个 ToggleButton 可以同时选中。">
+    <ToolBar Spacing="8"><ToggleButton Width="74" Text="加粗" FontWeight="Bold" Value="true"/><ToggleButton Width="74" Text="倾斜" FontStyle="Italic"/><ToggleButton Width="80" Text="下划线"/></ToolBar>
+  </ToggleButton>
+  <Slider Title="音量调节" Description="不同滑块可以独立调节，禁用的声道仍保留原来的值。">
+    <Grid ColumnDefinitions="72,*" RowDefinitions="40,40"><Label Text="媒体"/><Slider Grid.Column="1" Value="75"/><Label Grid.Row="1" Text="通知"/><Slider Grid.Row="1" Grid.Column="1" Value="20" IsEnabled="false"/></Grid>
+  </Slider>
+  <SpinBox Title="设置数量" Description="使用步进器调整份数，在表单中把单位放到输入框后面。">
+    <StackPanel Orientation="Horizontal" Spacing="10"><Label Width="64" Text="打印" VerticalAlignment="Center"/><SpinBox Width="120" Height="36" VerticalAlignment="Center" Value="2"/><Label Text="份" Width="44" VerticalAlignment="Center"/></StackPanel>
+  </SpinBox>
+  <PasswordBox Title="登录表单" Description="账号使用普通输入框，密码使用独立的遮蔽输入框。">
+    <StackPanel Spacing="6" MaxWidth="320"><Label Text="账号"/><TextBox Height="36" PlaceholderText="输入账号"/><Label Text="密码"/><PasswordBox Height="36"/></StackPanel>
+  </PasswordBox>
+  <Label Title="必填字段" Description="标签与说明分开排版，输入后仍然可以看到字段含义。">
+    <StackPanel Spacing="6"><Label Text="邮箱" FontWeight="SemiBold"/><TextBox PlaceholderText="name@example.com"/><TextBlock Text="用于接收工作区邀请" Foreground="#536A81" FontSize="13"/></StackPanel>
+  </Label>
+  <ProgressBar Title="叠加进度文字" Description="Grid 的同一单元格允许叠放控件。将进度值和文字同时绑定到任务模型即可同步变化。">
+    <Grid Height="44"><ProgressBar Value="72"/><TextBlock Text="72%" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="false"/></Grid>
+  </ProgressBar>
+  <Spinner Title="等待状态" Description="无法估算耗时时，将指示器和任务名称放在一起。">
+    <StackPanel Orientation="Horizontal" Spacing="12"><Spinner Height="22" Width="22" VerticalAlignment="Center"/><TextBlock Text="正在获取项目列表…" Height="28" VerticalAlignment="Center" Width="190"/></StackPanel>
+  </Spinner>
+  <InfoBar Title="四种提示状态" Description="使用不同图标和颜色区分消息的含义。">
+    <StackPanel Spacing="8">
+      <InfoBar Severity="Information" Text="将在 10 分钟后自动保存"/>
+      <InfoBar Severity="Success" Text="文件已同步"/>
+      <InfoBar Severity="Warning" Text="剩余空间不足 10%"/>
+      <InfoBar Severity="Error" Text="上传失败，请检查网络连接"/>
+    </StackPanel>
+  </InfoBar>
+  <InfoBar Title="表单内提示" Description="将提示放到相关字段下方，避免用户离开当前输入流程。">
+    <StackPanel Spacing="10"><TextBox PlaceholderText="邀请成员的邮箱"/><InfoBar Text="邀请链接将在 24 小时后失效。"/></StackPanel>
+  </InfoBar>
+  <Border Title="描边与分区" Description="用 Border 组合底色、描边、圆角和留白，再用 Separator 区分标题和内容。">
+    <Border CornerRadius="12" Padding="16" BorderBrush="#B7CBE6" BorderThickness="1" Background="#F7FAFF">
+      <StackPanel Spacing="8"><TextBlock Text="桌面偏好" FontWeight="Bold"/><Separator Orientation="Horizontal"/><Switch Text="显示状态栏" Value="true"/></StackPanel>
+    </Border>
+  </Border>
+  <StackPanel Title="垂直表单" Description="纵向表单内嵌横向操作栏，两个方向的间距分别设置。">
+    <StackPanel Spacing="12"><TextBox Height="38" PlaceholderText="项目名称"/><StackPanel Orientation="Horizontal" Spacing="8"><Button Width="88" Text="创建"/><Hyperlink Width="76" Text="取消"/></StackPanel></StackPanel>
+  </StackPanel>
+  <Grid Title="按比例分栏" Description="两列按 1 比 2 分摊剩余宽度，调整窗口宽度观察变化。">
+    <Grid ColumnDefinitions="*,2*" Spacing="8" Height="72"><Border Background="#E6F4F2" Padding="12"><TextBlock Text="1 份"/></Border><Border Grid.Column="1" Background="#E6EEFF" Padding="12"><TextBlock Text="2 份"/></Border></Grid>
+  </Grid>
+  <Flex Title="自适应搜索栏" Description="固定操作区宽度，剩余空间全部交给输入框。">
+    <Flex Spacing="10"><TextBox PlaceholderText="搜索任务" IsClearButtonEnabled="true" Weight="1"/><Button Text="搜索" Weight="0" Width="84"/></Flex>
+  </Flex>
+  <WrapPanel Title="自动换行的筛选项" Description="窄屏下超过可用宽度的选项会移到下一行。">
+    <WrapPanel Spacing="8"><ToggleButton Text="全部" Value="true" Width="82"/><ToggleButton Text="设计" Width="82"/><ToggleButton Text="开发" Width="82"/><ToggleButton Text="测试" Width="82"/></WrapPanel>
+  </WrapPanel>
+  <Expander Title="分组设置" Description="两个折叠面板独立控制展开状态，适合把低频选项放进高级设置。">
+    <StackPanel Spacing="8"><Expander Header="基本设置" IsExpanded="true"><Switch Text="自动启动"/></Expander><Expander Header="高级设置"><CheckBox Text="保留日志"/></Expander></StackPanel>
+  </Expander>
+  <Separator Title="工具分组" Description="在横排工具之间使用竖向分隔线。">
+    <StackPanel Orientation="Horizontal" Spacing="10" Height="38"><Button Width="84" Text="新建"/><Separator Orientation="Vertical" Width="2"/><ToggleButton Text="预览" Width="84"/></StackPanel>
+  </Separator>
+  <NavigationView Title="导航项与内容分离" Description="每项使用 TabItem 声明标题和内容。点击不同的导航项切换设置。">
+    <NavigationView Height="164"><TabItem Text="显示"><Switch Text="显示工具栏" Value="true"/></TabItem><TabItem Text="提醒"><CheckBox Text="接收通知"/></TabItem></NavigationView>
+  </NavigationView>
+  <SplitView Title="目录与编辑区" Description="拖动中间分隔条，改变目录和编辑区所占比例。">
+    <SplitView Height="142" Value="38"><ListView><ListItem Text="概览"/><ListItem Text="笔记"/></ListView><TextBox AcceptsReturn="true" TextWrapping="Wrap" Text="在这里输入笔记。"/></SplitView>
+  </SplitView>
+  <ScrollView Title="滚动表单" Description="把超出可用高度的选项放进同一个滚动容器。">
+    <ScrollView Height="112" VerticalScrollBarVisibility="Auto"><StackPanel Spacing="8"><Switch Text="消息通知"/><Switch Text="声音" Value="true"/><Switch Text="自动更新"/><Switch Text="后台下载" Value="true"/></StackPanel></ScrollView>
+  </ScrollView>
+  <Rectangle Title="填充与描边" Description="比较纯色填充和透明填充的轮廓。">
+    <StackPanel Orientation="Horizontal" Spacing="18"><Rectangle Width="100" Height="60" Fill="#16768D"/><Rectangle Width="100" Height="60" Fill="#00000000" Stroke="#16768D" StrokeThickness="3"/></StackPanel>
+  </Rectangle>
+  <Line Title="水平线、竖线与斜线" Description="两个端点的 Y 相等得到水平线，X 相等得到竖线。改变终点即可调整斜率。">
+    <Grid Width="244" Height="100">
+      <Line X1="12" Y1="88" X2="232" Y2="88" Stroke="#7491AC" StrokeThickness="2"/>
+      <Line X1="12" Y1="8" X2="12" Y2="88" Stroke="#7491AC" StrokeThickness="2"/>
+      <Line X1="24" Y1="76" X2="214" Y2="16" Stroke="#375ACB" StrokeThickness="4"/>
+    </Grid>
+  </Line>
+  <Path Title="从折线到闭合图形" Description="M 选定起点，H 向右、V 向下，L 连接斜边。Z 将终点连回起点，Fill 填充轮廓内部。">
+    <Path Width="164" Height="96" Data="M 8 8 H 156 V 60 L 82 88 L 8 60 Z" Fill="#D5EBFF" Stroke="#3459B8" StrokeThickness="3"/>
+  </Path>
+  <Path Title="贝塞尔曲线" Description="左边的 Q 用一个控制点形成拱形，右边的 C 用两个控制点改变弯曲方向。">
+    <WrapPanel Spacing="16">
+      <Path Width="144" Height="88" Data="M 6 78 Q 72 0 138 78" Stroke="#176D8D" StrokeThickness="4"/>
+      <Path Width="144" Height="88" Data="M 6 78 C 38 0 106 88 138 10" Stroke="#4055C7" StrokeThickness="4"/>
+    </WrapPanel>
+  </Path>
+  <Ellipse Title="圆与椭圆" Description="相同的宽高得到圆形，拉宽后得到椭圆。">
+    <StackPanel Orientation="Horizontal" Spacing="18"><Ellipse Width="64" Height="64" Fill="#3270B4"/><Ellipse Width="126" Height="64" Fill="#A1DDDD"/></StackPanel>
+  </Ellipse>
+  <DockPanel Title="底部操作栏" Description="先声明底部按钮，再让编辑区填满剩余高度。">
+    <DockPanel Height="156" Spacing="10"><Button Dock="Bottom" Content="提交" Height="36" TextAlignment="Center"/><TextBox AcceptsReturn="true" TextWrapping="Wrap" PlaceholderText="输入反馈"/></DockPanel>
+  </DockPanel>
+  <Canvas Title="局部标注" Description="用 Canvas.Left 和 Canvas.Top 定位标记，后声明的圆点覆盖在底图上。">
+    <Canvas Height="108"><Rectangle Width="226" Height="92" Fill="#E1EDFE"/><Ellipse Width="16" Height="16" Canvas.Top="28" Canvas.Left="52" Fill="#3459B8"/><TextBlock Canvas.Top="22" Canvas.Left="78" Text="当前位置"/></Canvas>
+  </Canvas>
+  <Viewbox Title="缩小矢量图形" Description="设计稿使用 200 × 100 的固定尺寸，Viewbox 将它等比缩小到一半。">
+    <Viewbox Width="100" Height="50"><Canvas Width="200" Height="100"><Rectangle Width="200" Height="100" Fill="#E1EDFE"/><Ellipse Canvas.Left="66" Canvas.Top="16" Width="68" Height="68" Fill="#246D91"/></Canvas></Viewbox>
+  </Viewbox>
+  <Panel Title="衬底与标题" Description="Panel 负责外部留白，背景、圆角和文字由内部 Border 与 TextBlock 负责。">
+    <Panel Padding="10"><Border CornerRadius="8" Background="#E8F3FF" Padding="12"><TextBlock Text="可复用的内容区域" FontWeight="SemiBold"/></Border></Panel>
+  </Panel>
+  <ToolBar Title="编辑工具" Description="把字号选择和格式开关放进一个工具栏。">
+    <ToolBar Spacing="8"><ComboBox Width="94" Value="1"><ListItem Text="小号"/><ListItem Text="中号"/><ListItem Text="大号"/></ComboBox><ToggleButton Width="64" Text="加粗"/><ToggleButton Width="64" Text="斜体"/></ToolBar>
+  </ToolBar>
+  <MenuBar Title="工作区视图" Description="将不同分组放到独立的下拉菜单里，保持工具栏紧凑。">
+    <MenuBar><ComboBox Width="114"><ListItem Text="设计视图"/><ListItem Text="代码视图"/></ComboBox><ComboBox Width="112"><ListItem Text="浅色主题"/><ListItem Text="深色主题"/></ComboBox></MenuBar>
+  </MenuBar>
+  <Tooltip Title="表单提示" Description="悬停在帮助文字上，查看格式要求。Anchor 指向同一页面上的元素 Id。">
+    <StackPanel Spacing="8"><Hyperlink Id="format-help" Width="140" Text="文件格式要求"/><Tooltip Anchor="format-help"><TextBlock Text="支持 PNG 和 JPEG 图片。"/></Tooltip></StackPanel>
+  </Tooltip>
+  <ContextMenu Title="右键切换显示选项" Description="右击下方区域打开菜单，尝试切换网格选项。">
+    <StackPanel><Button Id="view-anchor" Content="右击设置视图" Width="160"/><ContextMenu Anchor="view-anchor"><CheckBox Text="显示网格" Value="true"/><CheckBox Text="显示标尺"/><Separator/><Switch Text="吸附到网格" Value="true"/></ContextMenu></StackPanel>
+  </ContextMenu>
+  <Popup Title="带操作的浮层" Description="打开浮层调整订阅偏好，完成后关闭浮层。">
+    <StackPanel><Button Id="more-open" Width="140" Content="订阅设置"/><Popup Id="more-popup" Anchor="more-open"><StackPanel Spacing="10"><Switch Text="订阅更新"/><Button Id="more-close" Text="完成"/></StackPanel></Popup></StackPanel>
+  </Popup>
+  <Dialog Title="确认对话框" Description="把选项和确认按钮放在同一个 Dialog 中，关闭后回到原页面。">
+    <StackPanel><Button Id="more-open" Width="140" Content="导出文档"/><Dialog Id="more-popup"><StackPanel Spacing="10"><TextBlock Text="选择导出内容" FontWeight="Bold"/><CheckBox Text="包含图片" Value="true"/><Button Id="more-close" Text="确认"/></StackPanel></Dialog></StackPanel>
+  </Dialog>
+</Examples>

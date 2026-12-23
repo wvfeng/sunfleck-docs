@@ -239,10 +239,10 @@ Popup、Dialog 和 ContextMenu 用 `Value="1"` 表示打开，默认关闭；应
 
 ## 从真实示例开始
 
-- [C Fleck 计数器](../../samples/counter/c/fleck/counter.fleck)：`StackPanel`、`TextBlock` 和 `Button`。
-- [C++ Showcase Fleck 页面](../../samples/showcase/cpp/fleck/showcase.fleck)：综合控件和绑定页面。
-- [C# Showcase Fleck 页面](../../samples/showcase/csharp/fleck/showcase.fleck)：相同页面接入 C# 模型。
-- [Dock 工作区](../../core/tests/fixtures/dock/workspace.fleck)：`DockHost`、`DockSplit`、`DockGroup` 和 Dock 项目。
+- [C Fleck 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/counter/c/fleck/counter.fleck)：`StackPanel`、`TextBlock` 和 `Button`。
+- [C++ Showcase Fleck 页面](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/showcase/cpp/fleck/showcase.fleck)：综合控件和绑定页面。
+- [C# Showcase Fleck 页面](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/showcase/csharp/fleck/showcase.fleck)：相同页面接入 C# 模型。
+- [Dock 工作区](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/tests/fixtures/dock/workspace.fleck)：`DockHost`、`DockSplit`、`DockGroup` 和 Dock 项目。
 
 使用源码消费模式时，CMake 会调用 `fleckc` 生成 C/C++ 入口或 `.flkb` 资源；C# 应用则在发布目录中携带生成的资源。页面验证和预览命令见 [Fleck 页面与绑定](fleck.md)。
 
@@ -307,7 +307,7 @@ C/C++/C# 的类型层次和源码映射同步生成；继承属性的 F12 指向
 
 控件声明的默认模板可以在调用处用 `Template="controls:CompactRatingTemplate"` 替换。替换会保留控件实例、属性和外部绑定；旧视觉树的绑定和订阅会释放。如果焦点或鼠标捕获属于已移除的部件，成功替换会清除相应输入状态。缺少必需部件或部件类型不符时，当前模板、焦点和进行中的拖动均会保留。通过组件句柄替换其他窗口的模板时，新部件属于该组件所在窗口。
 
-内建 `Button`、`ToggleButton`、`CheckBox`、`RadioButton`、`Switch`、`Hyperlink`、`Slider`、`SpinBox`、`ProgressBar`、`ListItem` 可指定 `Template`。模板的 `TargetType` 填写对应的内建标签名。模板中的 `ContentPresenter` 显示宿主文字，`Button` 还可投射调用方的视觉内容。模板视觉节点可在 `CommonStates` 中声明 `Normal`、`MouseOver`、`Pressed` 和 `Disabled`。模板可在 `FocusStates` 中声明 `Focused` 和 `Unfocused`，为键盘导航或代码聚焦提供焦点外观。宿主内部的模板部件或投射内容获得键盘焦点时，宿主也进入 Focused。焦点移出或切回指针操作时恢复普通外观。支持布尔值的控件还可在 `CheckStates` 中声明 `Checked` 和 `Unchecked`，响应点击和代码更新。`ListItem` 模板使用 `SelectionStates` 的 `Selected` 和 `Unselected` 跟随 ListView 或 ComboBox 的当前选中项。内建状态组可以只声明需要的状态。离开已声明的状态时，运行时清除该组持有的动画，属性恢复当前基础值。对于缺失的指针状态，优先使用已声明的 `Normal`。悬停和按下改变背景、键盘焦点改变边框的示例见 [ScoreButton 模板](../../core/tests/fixtures/reusable/controls/ScoreButton.fleck)。
+内建 `Button`、`ToggleButton`、`CheckBox`、`RadioButton`、`Switch`、`Hyperlink`、`Slider`、`SpinBox`、`ProgressBar`、`ListItem` 可指定 `Template`。模板的 `TargetType` 填写对应的内建标签名。模板中的 `ContentPresenter` 显示宿主文字，`Button` 还可投射调用方的视觉内容。模板视觉节点可在 `CommonStates` 中声明 `Normal`、`MouseOver`、`Pressed` 和 `Disabled`。模板可在 `FocusStates` 中声明 `Focused` 和 `Unfocused`，为键盘导航或代码聚焦提供焦点外观。宿主内部的模板部件或投射内容获得键盘焦点时，宿主也进入 Focused。焦点移出或切回指针操作时恢复普通外观。支持布尔值的控件还可在 `CheckStates` 中声明 `Checked` 和 `Unchecked`，响应点击和代码更新。`ListItem` 模板使用 `SelectionStates` 的 `Selected` 和 `Unselected` 跟随 ListView 或 ComboBox 的当前选中项。内建状态组可以只声明需要的状态。离开已声明的状态时，运行时清除该组持有的动画，属性恢复当前基础值。对于缺失的指针状态，优先使用已声明的 `Normal`。悬停和按下改变背景、键盘焦点改变边框的示例见 [ScoreButton 模板](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/tests/fixtures/reusable/controls/ScoreButton.fleck)。
 
 ### 输入框外观模板
 
@@ -332,7 +332,7 @@ TextBox 和 PasswordBox 使用原生输入层处理焦点、文字、输入法�
 
 构建入口 `fleckc` 接受多个 `--resource`、`--resource-directory` 和 `--types`，会解析完整依赖图、检查重复类型、递归实例化、模板目标类型和属性类型，并把可达 Fleck 文件写入 C 或二进制产物。CMake 的 `sunfleck_compile_page` 支持 `COMPONENT_LIBRARIES`，库可通过 `sunfleck_component_library` 声明资源、元数据及传递引用。发布运行只需要生成产物和行为代码，不需要原始 XML。
 
-文件监视器把页面及组件资源作为一次刷新提交；组件语法错误、删除或缺失依赖会保留上一次有效页面，并在修复后自动恢复。普通页面和组件资源使用同一版本契约，升级方式见 [SDK 迁移](../../core/docs/sdk-migration.md)。ContentPresenter 可投射调用方的单个视觉子树。声明 Inherits 的自定义属性支持自动继承。节点与组件已有统一优先级值层；DataContext 使用共同的节点继承通路。
+文件监视器把页面及组件资源作为一次刷新提交；组件语法错误、删除或缺失依赖会保留上一次有效页面，并在修复后自动恢复。普通页面和组件资源使用同一版本契约，升级方式见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/sdk-migration.md)。ContentPresenter 可投射调用方的单个视觉子树。声明 Inherits 的自定义属性支持自动继承。节点与组件已有统一优先级值层；DataContext 使用共同的节点继承通路。
 
 自定义组件标签的公共属性同样支持 F12：Id、IsEnabled、Visibility、IsHitTestVisible、Width/Height、MinWidth/MaxWidth、MinHeight/MaxHeight、Margin、HorizontalAlignment/VerticalAlignment、Weight、Dock 定位到宿主视觉属性的共享描述；DataContext 定位到 FrameworkElement.DataContextProperty，Template 定位到 Control.TemplateProperty（C 使用对应基类名称的描述常量）。这两项是框架管理的 Fleck 属性，不应作为应用自定义属性重复注册。数据上下文和模板的代码操作仍使用 SetDataContext/ApplyTemplate 等已有接口。
 

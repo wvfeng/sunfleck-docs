@@ -1,10 +1,10 @@
 # 开发工具接入
 
-本文介绍 Fleck 语言服务、模型元数据、运行时检查及刷新流程。IDE 操作见 [Windows 快速开始](windows-quickstart.md)，测试入口见 [开发工具测试说明](../../devtools/tests/development/README.md)。
+本文介绍 Fleck 语言服务、模型元数据、运行时检查及刷新流程。IDE 操作见 [Windows 快速开始](windows-quickstart.md)，测试入口见 [开发工具测试说明](https://github.com/wvfeng/sunfleck-devtools/blob/v1.2.0/tests/development/README.md)。
 
 ## 构建
 
-在 DevTools 仓库根目录按 [构建说明](../../devtools/README.md) 编译语言服务。使用预装扩展时可以直接跳到 [绑定诊断与快照](#绑定诊断与快照)。
+在 DevTools 仓库根目录按 [构建说明](https://github.com/wvfeng/sunfleck-devtools/blob/v1.2.0/README.md) 编译语言服务。使用预装扩展时可以直接跳到 [绑定诊断与快照](#绑定诊断与快照)。
 
 共享工具位于 `out/devtools/tools/development/Sunfleck.Development.dll`：
 
@@ -64,7 +64,7 @@ C# 项目导入 `build/Sunfleck.Development.targets`，设置 `SunfleckDevelopme
 <Import Project="path/to/Sunfleck/build/Sunfleck.Development.targets" />
 ```
 
-构建后可在程序集所在目录找到 `.fleckmodel.json`。接入示例见 [C# 计数器](../../samples/counter/csharp/fleck/CounterFleck.csproj)。
+构建后可在程序集所在目录找到 `.fleckmodel.json`。接入示例见 [C# 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/counter/csharp/fleck/CounterFleck.csproj)。
 
 ## 页面源码映射
 
@@ -126,7 +126,7 @@ Windows 应用运行时可在 VS Code 对象树点「拾取运行时对象」，
 
 Windows 拾取期间拦截普通键盘/字符、滚轮、业务鼠标点击、上下文菜单及剪贴板编辑消息，避免修改编辑器、滚动内容或执行业务命令；Esc 释放或 `cancelPick` 请求退出拾取。IME 生命周期和系统窗口管理消息继续处理。存在控件按下/拖拽、Dock 拖拽、窗口标题按钮按下、原生 Dock 移动或活动 IME 组合时，进入拾取返回 InvalidState，调用方需等交互结束后重试。
 
-本机 `win32_inspector_protocol` 以独立 stdio 服务通过 Pipe 连接真实 App，通过 Windows 原生消息检查主窗、Dock 浮窗、独立窗口及 ComboBox 弹层 ListItem，核对输入隔离、取消、退役节点拒绝和关闭主窗后的独立窗口拾取。该回归无需 IDE，证据包含协议往返和运行时快照；合成 IME 消息仅验证忙碌状态。它不代表两端实际 IDE 面板、物理输入、真实输入法或外部视觉已验收，复现入口见 [构建与测试](../../core/docs/building.md#测试与输出)。
+本机 `win32_inspector_protocol` 以独立 stdio 服务通过 Pipe 连接真实 App，通过 Windows 原生消息检查主窗、Dock 浮窗、独立窗口及 ComboBox 弹层 ListItem，核对输入隔离、取消、退役节点拒绝和关闭主窗后的独立窗口拾取。该回归无需 IDE，证据包含协议往返和运行时快照；合成 IME 消息仅验证忙碌状态。它不代表两端实际 IDE 面板、物理输入、真实输入法或外部视觉已验收，复现入口见 [构建与测试](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/building.md#测试与输出)。
 
 ## Fleck 刷新与原生重建
 
@@ -217,7 +217,7 @@ Dock 界面状态可通过 `ui_dock_save` / `ui_dock_restore`（C++ `Dock::save`
 
 将 `editor.formatOnSave` 设为 `false` 可关闭 Fleck 保存时格式化。
 
-从源码打包请参阅 [VS Code 扩展说明](../../devtools/editors/vscode/README.md#从源码打包)。
+从源码打包请参阅 [VS Code 扩展说明](https://github.com/wvfeng/sunfleck-devtools/blob/v1.2.0/editors/vscode/README.md#从源码打包)。
 
 - `sunfleck.serverPath`：共享工具 DLL 路径。留空查找扩展附带的 `server` 或工作区 `out/devtools/tools/development`。
 - `sunfleck.dotnetPath`：默认 `dotnet`。
@@ -283,7 +283,7 @@ VS Code 每窗口保留一棵检查器树，更换连接会释放旧树；读取
 
 相同模型集合的轮询不重复发布诊断，时间戳或界面值变化不会单独触发模型诊断刷新。连接失败时撤下本订阅的运行时模型，语言功能使用显式／静态元数据；对象树仍可显示最近一次完整结果。App 恢复或新进程使用同名 Pipe 启动后，下一次成功轮询重新同步。
 
-发包时在实际 VS Code 和 Visual Studio 宿主中复验补全、诊断、F12、对象树、断点暂停与继续、退出重连、扩展重载和多实例切换。Windows 的 IDE 验收对应报告中的 VSIX 和宿主版本，Linux 的窗口、刷新与 XIM 记录见 [Linux/Web 基线](../../core/docs/validation.md#m9-linuxweb-基线)。模型自动同步的定向入口见 [构建与测试](../../core/docs/building.md#测试与输出)。
+发包时在实际 VS Code 和 Visual Studio 宿主中复验补全、诊断、F12、对象树、断点暂停与继续、退出重连、扩展重载和多实例切换。Windows 的 IDE 验收对应报告中的 VSIX 和宿主版本，Linux 的窗口、刷新与 XIM 记录见 [Linux/Web 基线](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/validation.md#m9-linuxweb-基线)。模型自动同步的定向入口见 [构建与测试](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/building.md#测试与输出)。
 
 Windows 下可对现有结构刷新测试采样进程内存。每 100 次刷新输出一行 CSV，数值为字节，分别记录进程私有提交量和工作集。采样覆盖 Headless 夹具的 1,000 次刷新，可用以下 PowerShell 命令复现：
 

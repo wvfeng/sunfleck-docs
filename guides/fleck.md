@@ -17,11 +17,11 @@ Fleck 使用 XML 声明节点和绑定，业务逻辑由 C、C++ 或 C# 提供�
 </Window>
 ```
 
-解析器接受 UTF-8、XML 1.0 声明、注释、预定义实体和数字字符引用。拒绝 DTD、外部实体和网络加载，错误诊断包含错误码和位置。[最小测试页面](../../core/tests/fixtures/welcome.fleck)
+解析器接受 UTF-8、XML 1.0 声明、注释、预定义实体和数字字符引用。拒绝 DTD、外部实体和网络加载，错误诊断包含错误码和位置。[最小测试页面](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/tests/fixtures/welcome.fleck)
 
-页面、组件和模板使用统一资源保存完整树信息。编译器、资源和运行时必须成套部署，版本规则见 [SDK 迁移](../../core/docs/sdk-migration.md)。
+页面、组件和模板使用统一资源保存完整树信息。编译器、资源和运行时必须成套部署，版本规则见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/sdk-migration.md)。
 
-内置属性契约由 `fleckc --schema` 导出，核对方法见 [属性审计](../../core/docs/validation.md#选择测试)。通用 Width/Height、Min/Max、Margin 与对齐的语义、绑定和代码接口见 [通用布局属性](layout-properties.md)。这份清单覆盖现有 Sunfleck 功能，不代表 WPF 属性全集。Anchor 仅支持 Label 和弹出层。
+内置属性契约由 `fleckc --schema` 导出，核对方法见 [属性审计](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/validation.md#选择测试)。通用 Width/Height、Min/Max、Margin 与对齐的语义、绑定和代码接口见 [通用布局属性](layout-properties.md)。这份清单覆盖现有 Sunfleck 功能，不代表 WPF 属性全集。Anchor 仅支持 Label 和弹出层。
 
 ## 加载与编译
 
@@ -32,15 +32,18 @@ Fleck 使用 XML 声明节点和绑定，业务逻辑由 C、C++ 或 C# 提供�
 | 二进制节点资源 | `.flkb` | `ui_app_load_fleck_resource` |
 | C++ 模型绑定 | `.c` 加 `.hpp` | 生成的类型化加载函数 |
 
-构建 `fleckc` 后，从 `out/debug` 执行：
+C 和 C++ 工程使用 `sunfleck_compile_page`。C# 工程将页面列为 `SunfleckBindingPage`，在启动时注册生成的适配器。可直接构建[快速开始工程](mvvm.md)。需要单独查看生成文件时，从 docs 目录执行下面的命令。
 
 ```powershell
-.\fleckc.exe --symbol load_counter ../../examples/simple/cpp/fleck/counter.fleck counter_page.c
-.\fleckc.exe --format cpp --symbol load_counter ../../examples/simple/cpp/fleck/counter.fleck counter_bindings.hpp
-.\fleckc.exe --format binary ../../examples/simple/cpp/fleck/counter.fleck counter.flkb
+$compiler = '../sdk/local/windows-x64/bin/fleckc.exe'
+$page = '../samples/counter/cpp/fleck/counter.fleck'
+New-Item -ItemType Directory -Force out/fleck
+& $compiler --format c --symbol load_counter $page out/fleck/counter_page.c
+& $compiler --format cpp --symbol load_counter $page out/fleck/counter_bindings.hpp
+& $compiler --format binary $page out/fleck/counter.flkb
 ```
 
-Linux 将 `.\fleckc.exe` 换为 `./fleckc`。示例 CMake 已接入这些生成步骤，无需手动执行。C++ 模型绑定的两个生成命令必须使用相同 `--symbol`；省略时入口名为 `sunfleck_load_page`。旧编译资源须用当前 fleckc 重新生成，加载器拒绝不匹配版本。
+Linux 使用对应 SDK 的 `bin/fleckc`。生成 C 页面和 C++ 绑定的两个命令必须使用相同的 `--symbol`。旧资源应使用当前 SDK 重新生成。
 
 C 代码和二进制资源都保留节点、属性、ID、锚点与绑定名称，运行时不需要原始 XML；使用资源加载的应用仍需分发 `.flkb`。
 
@@ -55,15 +58,20 @@ C 代码和二进制资源都保留节点、属性、ID、锚点与绑定名称�
   <StackPanel>
     <TextBlock Text="{Binding count, StringFormat='Count: {0}'}"/>
     <Button Content="{Binding buttonText}"
-            IsEnabled="{Binding canIncrement}"
             Command="{Binding increment}" CommandMode="Async"/>
   </StackPanel>
 </Window>
 ```
 
-支持 Path、Mode、UpdateSourceTrigger、StringFormat。展示属性默认 OneWay，编辑器 Text、可交互 Value 默认 TwoWay。命令默认 Sync；C、C++、C# 均可绑定异步命令并声明 CommandMode="Async"。异步方法操作原模型，通过 UI 投递更新属性并通知；同一命令实例默认 SingleFlight，已完成的修改不会因后续异常自动回滚。框架不自动替换按钮文案。
+[C++ 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/counter/cpp/fleck/main_model.hpp) 用 `ObservableProperty` 通知计数变化。`increment.dependsOn(count)` 使计数改变时自动重查 `CanExecute`，达到上限即禁用按钮。后台命令通过 `app.invokeAsync` 更新 UI 线程上的属性。
 
-C 使用 `ui_model` 注册 getter/setter 后显式通知；C++ 通过 concept 检测属性通知契约，生成 getter/setter 适配；C# 直接接入 `INotifyPropertyChanged`。原生 XML、生成代码和二进制加载均使用同一绑定引擎。详细语法、属性范围、线程与生命周期见 [属性绑定与变更通知](bindings.md)。
+[C# 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/counter/csharp/fleck/Program.cs) 用 Toolkit 生成属性和命令依赖通知。注册 `IAsyncRelayCommand` 适配器后，命令从 UI 线程发起。需要行参数时，可把 `CommandParameter` 绑定到表格的单选属性，参见[选择与命令](mvvm.md#让选中行控制按钮)。
+
+固定参数可直接写 `<Button Command="{Binding ToggleCommand}" CommandParameter="dialog"/>`。参数按字符串传递，XML 和编译页面行为一致。命令本身需使用绑定或路由命令。集合源和选择对象使用模型绑定，不能直接写对象名。
+
+CheckBox、RadioButton、Switch、ToggleButton 的 `Value` 支持 `true`、`false` 和原有的 `1`、`0`。例如 `<Switch Value="true"/>` 默认开启。滑块数值和列表索引仍使用整数。
+
+展示属性默认 OneWay，编辑器 Text 和可交互 Value 默认 TwoWay。C 使用 `ui_model` 注册 getter 和 setter 后显式通知。原生 XML、生成代码和二进制加载共用绑定引擎。详见[属性绑定与变更通知](bindings.md)。
 
 原生显式模型入口为 `ui_app_load_fleck_with_model`、`ui_app_load_fleck_resource_with_model` 和生成的 `<symbol>_with_model`。对于已持有 TextSource/Command 的应用，也可通过 `ui_fleck_data_context` / C++ DataContext / C# FleckDataContext 显式导出；加载器将其适配为属性模型，后续源变化自动通知。该方式仍使用相同的 `{Binding ...}` 语法，不进行应用级名称回退。
 
@@ -78,11 +86,11 @@ page->run();
 
 普通模型可调用 `page.refresh()`；满足通知契约时自动订阅，页面析构自动退订。生成器也支持 getter 返回 TextSource 引用作为显式源适配。异步异常可通过 `takeError()` 读取。旧的 TextBinding、独立 BindingMode/TextFormat 和裸命令名写法已移除。
 
-[计数器模型](../../samples/counter/cpp/fleck/main_model.hpp) · [C 函数式接入](../../samples/counter/c/fleck/main.c) · [C# 属性通知示例](../../samples/counter/csharp/fleck/Program.cs)
+[计数器模型](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/counter/cpp/fleck/main_model.hpp) · [C 函数式接入](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/counter/c/fleck/main.c) · [C# 属性通知示例](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/counter/csharp/fleck/Program.cs)
 
 ## Dock 页面
 
-DockHost、DockSplit、DockGroup、DockDocument、DockTool 使用同一套原生 Dock 模型。Orientation/Ratio、Value、Title/Icon、能力与最小尺寸都会保留到生成代码及二进制资源。[Dock 语法与生命周期](docking.md#fleck-页面) · [Dock 回归页面](../../core/tests/fixtures/dock/workspace.fleck)
+DockHost、DockSplit、DockGroup、DockDocument、DockTool 使用同一套原生 Dock 模型。Orientation/Ratio、Value、Title/Icon、能力与最小尺寸都会保留到生成代码及二进制资源。[Dock 语法与生命周期](docking.md#fleck-页面) · [Dock 回归页面](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/tests/fixtures/dock/workspace.fleck)
 
 页面和主题使用不同的根、二进制标记及加载 API，不能混用；主题编译输出的 `.flkb` 应交给主题加载 API。
 
@@ -114,7 +122,7 @@ DockHost、DockSplit、DockGroup、DockDocument、DockTool 使用同一套原生
 
 ## 跨文件控件复用
 
-页面可用命名空间标签引用独立 `UserControl`，也可使用代码声明的 `Control` 与独立 `ControlTemplate`。每次实例化都有独立名称作用域和数据上下文。动态加载前注册资源与行为类型，构建加载由生成的注册入口完成。完整定义、绑定语法及 C/C++/C# 例子见 [可复用组件](fleck-components.md#可复用组件) 和 [reusable 示例](../../core/tests/fixtures/reusable/README.md)。
+页面可用命名空间标签引用独立 `UserControl`，也可使用代码声明的 `Control` 与独立 `ControlTemplate`。每次实例化都有独立名称作用域和数据上下文。动态加载前注册资源与行为类型，构建加载由生成的注册入口完成。完整定义、绑定语法及 C/C++/C# 例子见 [可复用组件](fleck-components.md#可复用组件) 和 [reusable 示例](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/tests/fixtures/reusable/README.md)。
 
 ## 键盘导航与焦点
 

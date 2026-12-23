@@ -1,11 +1,29 @@
 <Window xmlns="urn:sunfleck:v1" Title="列表">
   <StackPanel>
-    <TextBlock Id="summary" Text="呈现可选择的纵向项目集合。"/>
-    <StackPanel Id="demo">
-      <ListView Height="112" Value="1"><ListView.ItemsPanel><UniformGrid Columns="3"/></ListView.ItemsPanel><ListItem Text="待处理"/><ListItem Text="进行中"/><ListItem Text="已完成"/></ListView>
+    <TextBlock Id="summary" Text="选择任务查看高亮效果。动态列表使用 ItemTemplate，固定选项直接写 ListItem。"/>
+    <StackPanel Id="demo" Spacing="10">
+      <ListView Height="188" ItemsSource="{Binding Tasks}" ItemContainerStyle="{StaticResource TaskRow}">
+        <ListView.Resources>
+          <Style Key="TaskRow" TargetType="ListItem">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Kind}" Value="Pending">
+                <Setter Property="Opacity" Value="0.65"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </ListView.Resources>
+        <ListView.ItemTemplate>
+          <DataTemplate>
+            <Grid ColumnDefinitions="*,88" Margin="8,4">
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+              <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="#116B81"/>
+            </Grid>
+          </DataTemplate>
+        </ListView.ItemTemplate>
+      </ListView>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="静态列表用 ListItem，动态列表绑定项目集合。" TextWrapping="Wrap"/>
+      <TextBlock Text="固定选项用 ListItem，Value 从 0 开始。绑定 Tasks 后，每行的 ItemTemplate 从当前任务读取 Name 和 Status。ItemContainerStyle 作用于整行，示例用 DataTrigger 将 Kind 为 Pending 的行调为 65% 不透明度。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Value" Text="选中项的零基索引。"/>

@@ -27,7 +27,7 @@ app.run();
 
 Dock、DockItem、Node 借用 App 的生命周期，所有操作在 App 的 UI 线程执行。项目 ID 在工作区内唯一，最多 128 个 UTF-8 字节；持久化依赖该 ID 的稳定性。注册的内容必须属于同一 App 和窗口会话，且尚未挂到父节点、作为会话根或由其他 Dock 项使用。
 
-内容注册后由工作区管理位置，通过 Dock 接口移动，不要调用 `ui_node_append` 换父。移动、浮动和关闭不销毁内容节点，保留文本、绑定、光标及选区。内部标题、标签和预览直接生成绘制命令，不分配业务节点。Fleck 刷新删除/替换项目或移除工作区时，退役句柄会失效，契约见 [刷新与重建](devtools.md#fleck-刷新与原生重建)。可在 [组件展厅](../../samples/README.md) 的 Dock 页体验。
+内容注册后由工作区管理位置，通过 Dock 接口移动，不要调用 `ui_node_append` 换父。移动、浮动和关闭不销毁内容节点，保留文本、绑定、光标及选区。内部标题、标签和预览直接生成绘制命令，不分配业务节点。Fleck 刷新删除/替换项目或移除工作区时，退役句柄会失效，契约见 [刷新与重建](devtools.md#fleck-刷新与原生重建)。可在 [组件展厅](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/README.md) 的 Dock 页体验。
 
 ## API 与状态
 
@@ -44,7 +44,7 @@ Dock、DockItem、Node 借用 App 的生命周期，所有操作在 App 的 UI �
 | 保存、恢复 | `ui_dock_save/restore` | `save/restore` | `Save/Restore` |
 | 默认布局、重置 | `ui_dock_capture_default/reset` | `captureDefault/reset` | `CaptureDefault/Reset` |
 
-表中同前缀函数采用缩写，完整声明见 [C API](../../core/include/sunfleck/ui.h)。注册时初始化 `ui_dock_item_options.struct_size`、`version=1`，并指定类型、能力及逻辑最小尺寸。CanClose、CanFloat、CanAutoHide 对应 `UI_DOCK_CAN_CLOSE`、`UI_DOCK_CAN_FLOAT`、`UI_DOCK_CAN_AUTO_HIDE`；自动隐藏仅适用于工具。窗口小于布局最小尺寸之和时，按比例压缩区域。
+表中同前缀函数采用缩写，完整声明见 [C API](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/include/sunfleck/ui.h)。注册时初始化 `ui_dock_item_options.struct_size`、`version=1`，并指定类型、能力及逻辑最小尺寸。CanClose、CanFloat、CanAutoHide 对应 `UI_DOCK_CAN_CLOSE`、`UI_DOCK_CAN_FLOAT`、`UI_DOCK_CAN_AUTO_HIDE`；自动隐藏仅适用于工具。窗口小于布局最小尺寸之和时，按比例压缩区域。
 
 工具关闭后隐藏，Show 或固定时恢复原分组/拆分位置；原组或浮窗已清理时按返回信息重建。文档关闭后移出布局，仍可显式 Show。移动仅限同一工作区，不支持跨 App 拖拽。
 
@@ -116,6 +116,6 @@ DockHost 包含一个 DockSplit 或 DockGroup；DockSplit 恰有两个子区域�
 
 ## 主题与验证
 
-Dock 默认继承全局主题。分组统一裁剪标题、标签与内容的圆角外框，Dock 根多行 TextBox 不叠加输入框边框；内容内部的编辑器保留普通控件样式。[主题与 Dock 皮肤](themes.md) 集中维护资源表、模板契约和绘制回调；[三个主题示例](../../themes/examples/README.md) 展示递进接入。
+Dock 默认继承全局主题。分组统一裁剪标题、标签与内容的圆角外框，Dock 根多行 TextBox 不叠加输入框边框；内容内部的编辑器保留普通控件样式。[主题与 Dock 皮肤](themes.md) 集中维护资源表、模板契约和绘制回调；[三个主题示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.2.0/examples/README.md) 展示递进接入。
 
-`dock` 覆盖模型、持久化、交互、主题、自动隐藏文字与像素；`dock_theme` 比较 XML、C、C++、二进制主题结果；`win32_dock*`、`x11_dock*` 验证多窗口交互。C# API 与展厅测试覆盖托管回调及跨入口一致性。运行方式见 [构建与测试](../../core/docs/building.md)，平台覆盖和人工验收见 [验证与复现](../../core/docs/validation.md)。
+`dock` 覆盖模型、持久化、交互、主题、自动隐藏文字与像素；`dock_theme` 比较 XML、C、C++、二进制主题结果；`win32_dock*`、`x11_dock*` 验证多窗口交互。C# API 与展厅测试覆盖托管回调及跨入口一致性。运行方式见 [构建与测试](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/building.md)，平台覆盖和人工验收见 [验证与复现](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/validation.md)。

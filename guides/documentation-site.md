@@ -12,7 +12,7 @@ cmake --build out/wasm-sdk-build
 cmake --install out/wasm-sdk-build --prefix out/wasm-sdk
 ```
 
-然后将安装目录传给文档项目的 `-SdkRoot`，同时用 `-FleckCompiler` 指向匹配的桌面 SDK 工具。[安装式 SDK](../../core/docs/sdk.md)
+然后将安装目录传给文档项目的 `-SdkRoot`，同时用 `-FleckCompiler` 指向匹配的桌面 SDK 工具。[安装式 SDK](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/sdk.md)
 
 ## 验证
 

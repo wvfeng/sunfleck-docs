@@ -4,7 +4,7 @@
 
 ## 独立构建
 
-准备已激活且与 Wasm SDK 匹配的 Emscripten、Ninja、CMake 3.25+、Python 3.9+，以及同版本桌面 SDK 的 `fleckc`。字体放置方法见 [字体说明](assets/fonts/README.md)。
+使用包含字面量支持的 1.2.0 Wasm SDK。准备已激活且与 Wasm SDK 匹配的 Emscripten、Ninja、CMake 3.25+、Python 3.9+，以及同版本桌面 SDK 的 `fleckc`。字体放置方法见 [字体说明](assets/fonts/README.md)。
 
 在 `docs/site` 目录运行以下命令。SDK 和工具链从工作区的 `sdk/local` 读取。
 
@@ -25,12 +25,21 @@ $env:PATH = "$sdk/bin;$(Split-Path $python);$env:PATH"
 
 关联 `sunfleck-docs` 仓库后，将 Makers 的根目录设为 `site`，框架预设选「其他」或「自定义」。[edgeone.json](edgeone.json) 指定安装命令 `true`、编译命令 `npm run build` 和输出目录 `out/makers/site/web`。如果控制台要求填写这些字段，使用相同的值。
 
-构建命令在 Linux x86_64 上运行，需要 Bash、curl、tar、Node.js 和 Python 3.9+。它下载 Core `v1.1.0` 的 Wasm SDK，并安装指定版本的 CMake、Ninja、Emscripten 和字体。Emscripten 由 CMake 解包，使用 Makers 提供的 Node.js。构建时，文档站和 Node.js 版 `fleckc` 都链接 SDK 中已编译的 Core 库。`fleckc` 只编译同一标签下的工具入口 `tools/fleckc.cpp`，然后校验各个文档页面。站点输出包含 HTML、JavaScript、Wasm、字体数据和许可证。[Core v1.1.0 Release](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.1.0)
+构建命令在 Linux x86_64 上运行，需要 Bash、curl、tar、Node.js 和 Python 3.9+。运行前需确保 GitHub 上已有对应标签和 `Sunfleck-SDK-web-wasm32.tar.gz`。脚本下载 Core `v1.2.0` 的 Wasm SDK，并安装指定版本的 CMake、Ninja、Emscripten 和字体。Emscripten 由 CMake 解包，使用 Makers 提供的 Node.js。构建时，文档站和 Node.js 版 `fleckc` 都链接 SDK 中已编译的 Core 库。`fleckc` 只编译同一标签下的工具入口 `tools/fleckc.cpp`，然后校验各个文档页面。站点输出包含 HTML、JavaScript、Wasm、字体数据和许可证。[Core v1.2.0 Release](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.2.0)
+
+## 示例维护
+
+- [组件总览](content/overview.fleck) 中的每个 `Tile` 放置一个可操作的 Fleck 根节点。`Name` 对应组件路由，生成器只为标题添加详情入口。
+- [playground.py](tools/playground.py) 中的 `FAMILIES` 将子组件归入父组件，保留各自的深链接、API 和指南。`SETTINGS` 指定预览中第一个同名控件的可调属性和候选值。组件的初始值必须在候选值中。布尔开关直接写 `Value`，预览和复制的代码都使用 `true` 或 `false`。索引和数值应明确列出候选值，如 `Value:0,1,2`。
+- [examples.xml](content/examples.xml) 为同一组件追加不同场景。每个场景包含标题、说明和一个 Fleck 根节点。配置面板的改动会同步写入主示例代码。复制内容为 Fleck 片段，数据绑定和事件仍需应用提供相应模型或处理函数。
+- 示例集合 `Tasks` 由 [application.inc](application.inc) 按页面创建，字段为 `Name`、`Owner`、`Status` 和 `Kind`。树节点另有 `Children`。同页的示例共享数据，编辑负责人时可以对照不同列模板的结果。
+
+启动预览后，在 docs 根目录执行 `node tests/browser.cjs http://127.0.0.1:8790/`。将 `SUNFLECK_BROWSER_TEST_MODULES` 指向安装了 playwright-core 的工程目录。测试使用本地 Edge，巡检各组件，分别检查 Canvas 2D 与 WebGL 2 下的预览、复制、导航、API 和窄屏交互。
 
 ## 内容维护
 
 - 组件页在 `content/components/<分类>/<组件>.fleck`，分别声明用途、实时示例、指南，以及需要重点解释的 API。属性类型和默认值来自 SDK schema。
 - 需要交互模型的组件页可在根 `Window` 写 `Model="EllipseModel"`，并在同目录提供 `EllipseModel.cpp`。模型类接受 `sunfleck::App&`，构建时会扫描并生成绑定，页面加载时将模型设为实时预览区域的 `DataContext`。
-- 项目教程在 `content/quickstart/`。教程使用解压后的各语言 SDK。下载入口统一在 [sdk-links.json](sdk-links.json) 配置，空值显示为不可点击。
+- 快速开始的六个工程在 [tutorials](tutorials)。说明和终端命令在 `content/quickstart/`，其中的 `<Slot Name="Program.cs"/>` 从与面板 Id 同名的工程目录读取源码。修改示例时直接改工程文件，CMake 会重新生成页面。教程与站点统一使用 1.2.0 SDK。参见[构建与运行](../guides/mvvm.md)。下载入口统一在 [sdk-links.json](sdk-links.json) 配置，空值显示为不可点击。
 - 卡片、代码块、API 列表和 Tab 模板封装在 `components/`。API 列表通过 `ItemsSource` 绑定，`VisualElement` 和 `LayoutElement` 的属性行由其派生组件共享。生成器展开项目内的槽位并用 SDK 的 `fleckc` 校验每页。[pages.py](tools/pages.py)
 - Image 示例使用随站点打包的阿波罗 17 号地球照片，原图来自 [NASA 图库](https://images.nasa.gov/details/as17-148-22727)。

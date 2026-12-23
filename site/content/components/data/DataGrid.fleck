@@ -1,11 +1,36 @@
 <Window xmlns="urn:sunfleck:v1" Title="数据表格">
   <StackPanel>
-    <TextBlock Id="summary" Text="以行列呈现结构化数据，可接入排序与单元格编辑。"/>
-    <StackPanel Id="demo">
-      <DataGrid Height="130"><Grid ColumnDefinitions="*,*"><TextBlock Text="控件"/><TextBlock Grid.Column="1" Text="状态"/></Grid><Grid ColumnDefinitions="*,*"><TextBlock Text="Button"/><TextBox Grid.Column="1" Text="可编辑"/></Grid></DataGrid>
+    <TextBlock Id="summary" Text="选择任务行，观察左侧标记。状态列按 Kind 切换模板，负责人列支持编辑。"/>
+    <StackPanel Id="demo" Spacing="10">
+      <DataGrid Height="220" ItemsSource="{Binding Tasks}" SelectionMode="Multiple">
+        <DataGrid.RowTemplate>
+          <Grid>
+            <DataGridCellsPresenter/>
+            <Border Background="#3865DB" Width="4" HorizontalAlignment="Left" Visibility="{TemplateBinding IsSelected}" IsHitTestVisible="false"/>
+          </Grid>
+        </DataGrid.RowTemplate>
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="任务" Binding="{Binding Name, Mode=OneWay}" Width="154"/>
+          <DataGridTemplateColumn Header="状态" Binding="{Binding Status}" Width="118">
+            <DataGridTemplateColumn.CellTemplateSelector Path="Kind">
+              <DataTemplate Key="Done"><TextBlock Text="{Binding Status}" Foreground="#047857" FontWeight="SemiBold"/></DataTemplate>
+              <DataTemplate Key="Active"><TextBlock Text="{Binding Status}" Foreground="#315AC5"/></DataTemplate>
+            </DataGridTemplateColumn.CellTemplateSelector>
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate><TextBlock Text="{Binding Status}" Foreground="#805215"/></DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTemplateColumn Header="负责人" Width="122">
+            <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding Owner}"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+            <DataGridTemplateColumn.CellEditingTemplate><DataTemplate><TextBox Text="{Binding Owner, Mode=TwoWay}"/></DataTemplate></DataGridTemplateColumn.CellEditingTemplate>
+          </DataGridTemplateColumn>
+        </DataGrid.Columns>
+      </DataGrid>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="静态行用 Grid 声明。动态行使用 DataGridRow 样式，RowTemplate 中放置一个 DataGridCellsPresenter。模板列用 CellTemplate 定义默认内容，用 CellTemplateSelector 按行字段选择模板。CellEditingTemplate 和 CellEditingTemplateSelector 定义编辑器。可用 TextBox、CheckBox、ToggleButton、SpinBox 或 Slider，显式双向绑定一个字段。动态行设置 SelectionMode 为 Multiple 后可同时选中多行。行装饰可以绑定 IsSelected、IsMouseOver 和 IsEditing。" TextWrapping="Wrap"/>
+      <TextBlock Text="在 1.2 中，单选用 SelectedItem 绑定可空行对象，多选用 SelectedItems 绑定可修改的选择集合。对同一份数据独立排序或筛选时，把 ItemsSource 绑定到 CollectionView。" TextWrapping="Wrap"/>
+      <TextBlock Text="示例使用 Tasks 集合。Name 列采用 OneWay 绑定。Kind 为 Done 或 Active 时，状态列使用对应颜色，其余任务显示默认模板。Owner 字段必须可写，编辑器才能把修改提交给行模型。" TextWrapping="Wrap"/>
+      <TextBlock Text="动态行使用 DataGridRow 样式，RowTemplate 中放置一个 DataGridCellsPresenter。模板列用 CellTemplate 定义默认内容，用 CellTemplateSelector 按行字段选择模板。CellEditingTemplate 和 CellEditingTemplateSelector 定义编辑器。可用 TextBox、CheckBox、ToggleButton、SpinBox 或 Slider，显式双向绑定一个字段。动态行设置 SelectionMode 为 Multiple 后可同时选中多行。行装饰可以绑定 IsSelected、IsMouseOver 和 IsEditing。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="ItemsSource" Text="数据行来源。"/>

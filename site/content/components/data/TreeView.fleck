@@ -1,8 +1,17 @@
 <Window xmlns="urn:sunfleck:v1" Title="树形列表">
   <StackPanel>
-    <TextBlock Id="summary" Text="以可展开节点呈现层级结构。"/>
-    <StackPanel Id="demo">
-      <TreeView Height="118"><TreeItem Text="文档" Value="1"><TreeItem Text="组件"/><TreeItem Text="快速开始"/></TreeItem></TreeView>
+    <TextBlock Id="summary" Text="展开任务查看子项。层级模板通过 Children 读取下一级，静态目录可以直接嵌套 TreeItem。"/>
+    <StackPanel Id="demo" Spacing="10">
+      <TreeView Height="178" ItemsSource="{Binding Tasks}">
+        <TreeView.ItemTemplate>
+          <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+            <Grid ColumnDefinitions="*,82">
+              <TextBlock Text="{Binding Name}"/>
+              <TextBlock Grid.Column="1" Text="{Binding Owner}" Foreground="#426780"/>
+            </Grid>
+          </HierarchicalDataTemplate>
+        </TreeView.ItemTemplate>
+      </TreeView>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
       <TextBlock Text="静态树使用嵌套 TreeItem。动态树在 TreeView.ItemTemplate 内放置 HierarchicalDataTemplate，通过 ItemsSource 绑定子集合，并在模板中定义标题布局。" TextWrapping="Wrap"/>

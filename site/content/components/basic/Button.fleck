@@ -1,22 +1,19 @@
 <Window xmlns="urn:sunfleck:v1" Title="按钮">
   <StackPanel>
     <TextBlock Id="summary" Text="触发保存、提交等离散操作，也可承载自定义内容。"/>
-    <StackPanel Id="demo">
-      <StackPanel Spacing="10">
-        <WrapPanel Spacing="12" Height="36">
-          <Button Id="demo-button" Content="确认" Width="104" Height="36"/>
-          <Switch Id="demo-disabled" Text="禁用按钮" Width="126" Height="36"/>
-        </WrapPanel>
-        <TextBlock Id="demo-button-result" Text="等待点击确认" Height="28"/>
+    <StackPanel Id="demo" Spacing="10">
+      <StackPanel Spacing="12" VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Button Id="demo-button" Content="确认" CommandParameter="已确认" TextAlignment="Center" Width="104" Height="40" CornerRadius="12" HorizontalAlignment="Center"/>
+        <TextBlock Id="demo-button-result" Text="等待点击确认" Foreground="#506A7E" FontSize="14" TextAlignment="Center"/>
       </StackPanel>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
       <TextBlock Text="自定义按钮外观时，可用 TemplateBinding 读取 IsPressed、IsMouseOver 和 IsKeyboardFocusWithin。模板内的 Border 也可读取按钮的 CornerRadius。" TextWrapping="Wrap"/>
-      <TextBlock Text="优先用 Content 提供明确的动词。处理耗时任务时将 CommandMode 设为 Async，并在模型中导出对应的异步命令。" TextWrapping="Wrap"/>
+      <TextBlock Text="本例用 CommandParameter=&quot;已确认&quot; 传递点击后显示的文字。需要选中行时使用 CommandParameter=&quot;{Binding Selected}&quot;，由 CanExecute 控制按钮是否可用。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Content" Text="按钮文字或内容。声明 ContentTemplate 后，也可以单向绑定模型。"/>
-      <TextBlock Id="Command" Text="绑定到宿主模型导出的命令。"/>
+      <TextBlock Id="Command" Text="绑定到 ICommand、C++ 成员函数或宿主导出的命令。"/>
       <TextBlock Id="CommandMode" Text="Sync 同步执行，Async 走异步执行器。"/>
     </StackPanel>
   </StackPanel>

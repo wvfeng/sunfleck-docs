@@ -9,6 +9,7 @@ import tempfile
 import xml.etree.ElementTree as xml
 from pathlib import Path
 from api_zh import DESCRIPTIONS, TYPES
+from playground import FAMILIES, OWNERS, EXAMPLES, settings
 
 ROOT = Path(__file__).resolve().parents[1]
 FLECK = "{urn:sunfleck:v1}"
@@ -91,13 +92,13 @@ def tab_strip(tabs):
 
 def section(body, tabs, title, description, group):
     body.append(label(group, FontSize=14, Height=28, Foreground="#0D7896", FontWeight="SemiBold"))
-    body.append(label(title, FontSize=38, FontWeight="Bold", Foreground="#112F45"))
-    body.append(label(description, FontSize=16, Foreground="#506A7E"))
+    body.append(label(title, Id="selectable-page-heading", Height="Auto", FontSize=34, FontWeight="Bold", Foreground="#112F45"))
+    body.append(label(description, Height="Auto", FontSize=16, Foreground="#506A7E"))
     body.append(tab_strip(tabs))
 
 
 def selectable_text(node, indices):
-    if node.get("Id") == "example-preview" or node.tag in ("Button", "ListView"):
+    if node.get("Id", "").startswith("example-preview") or node.tag in ("Button", "ListView"):
         return
     if node.tag == "TextBlock":
         if not node.get("Id"):
@@ -107,25 +108,64 @@ def selectable_text(node, indices):
         selectable_text(child, indices)
 
 
-def component_page(name, source, schema, category, base_attributes, parent):
+def example_card(key, title, demo, panel=None, model=False):
+    snippet = copy.deepcopy(demo)
+    xml.indent(snippet, space="  ")
+    box = element("Border", Id="example-preview-" + key, Padding=18, MinHeight=106)
+    if model:
+        box.set("DataContext", "{Binding ExampleModel}")
+    box.append(demo)
+    preview = box
+    if panel is not None:
+        preview = element("DockPanel", Id="preview-layout", Spacing=0)
+        controls = element("Border", Id="settings", Dock="Right", Padding=14, Background="#F7FAFC")
+        controls.append(panel)
+        preview.extend((controls, box))
+    return component("ExampleCard", {"KEY": key, "LABEL": title, "SOURCE": markup(snippet)}, Preview=preview)
+
+
+def family_tabs(name):
+    owner = OWNERS.get(name, name)
+    strip = element("WrapPanel", Spacing=6, Height="Auto" if owner in ("DockHost", "ContentControl") else 36)
+    for member in [owner, *FAMILIES[owner]]:
+        item = component("Tab", {"KEY": member, "LABEL": member})
+        item.set("Width", str(max(88, 22 + len(member) * 9)))
+        item[0].set("Id", "open-" + member)
+        if member == name:
+            item.set("Background", "#CDEAF3")
+        strip.append(item)
+    return strip
+
+
+def component_page(name, source, schema, category, base_attributes, parent, options):
     title = source.attrib["Title"]
     summary, demo, guide, descriptions = source.find("StackPanel")
     assert [item.get("Id") for item in (summary, demo, guide, descriptions)] == ["summary", "demo", "guide", "api"]
-    body = element("StackPanel", Spacing=18)
+    body = element("StackPanel", Spacing=12)
     section(body, [("example", "示例"), ("api", "API"), ("guide", "指南")],
             f"{name} {title}", summary.attrib["Text"], category)
 
+    owner = OWNERS.get(name, name)
+    if owner in FAMILIES:
+        body.insert(3, family_tabs(name))
+        if name != owner:
+            body[0].set("Text", category + "  /  " + owner)
     live_demo = copy.deepcopy(demo)
     live_demo.attrib.pop("Id")
     if len(live_demo) == 1:
         live_demo = live_demo[0]
-    snippet = copy.deepcopy(live_demo)
-    xml.indent(snippet, space="  ")
-    example = component("ExampleCard", {}, Demo=live_demo,
-                        Source=code_block("demo", "Fleck 示例", markup(snippet)))
-    example.set("Id", "panel-example")
-    if "Model" in source.attrib:
-        example.find(".//Border[@Id='example-preview']").set("DataContext", "{Binding ExampleModel}")
+    example = element("StackPanel", Id="panel-example", Spacing=16)
+    panel, records = settings(name, live_demo, element, label)
+    options.extend(records)
+    example.append(example_card("demo", "实时预览", live_demo, panel, "Model" in source.attrib))
+    if any("Binding Tasks" in value for node in live_demo.iter() for value in node.attrib.values()):
+        example.append(label("数据源   Tasks 为任务集合。每一行提供 Name、Owner、Status 和 Kind，树节点另有 Children 子集合。",
+                             Height="Auto", Foreground="#536A81", FontSize=14))
+    for i, case in enumerate(EXAMPLES.findall(name)):
+        if len(case) != 1:
+            raise ValueError(f"{name}: a case requires one Fleck root")
+        example.append(label(case.attrib["Description"], Height="Auto", Foreground="#486477", FontSize=15))
+        example.append(example_card(f"case{i}", case.attrib["Title"], copy.deepcopy(case[0])))
     body.append(example)
 
     props = {row.attrib["Id"]: row.attrib["Text"] for row in descriptions}
@@ -153,11 +193,17 @@ def component_page(name, source, schema, category, base_attributes, parent):
     common = component("ApiList", {"PANEL": "panel-api-common", "LIST": "api-common-rows",
                                    "ROWS": "{Binding InheritedRows}", "HEIGHT": "296"})
     common.set("Visibility", "Collapsed")
-    api.append(label("{Binding PropertyDetail}", FontSize=14, MinHeight=26))
+    api.append(label("{Binding PropertyDetail}", FontSize=14, MinHeight=44, IsTextSelectionEnabled="true"))
     api.extend((specific, common))
     children = schema.get("children", [])
     if children and all(isinstance(value, str) for value in children):
-        api.append(label("允许的子元素为 " + "、".join(children)))
+        allowed = label("允许的子元素为 " + "、".join(children), IsTextSelectionEnabled="true")
+        if len(children) > 12:
+            more = element("Expander", Header=f"允许的子元素（{len(children)}）")
+            more.append(allowed)
+            api.append(more)
+        else:
+            api.append(allowed)
     body.append(api)
     guide.set("Id", "panel-guide")
     guide.set("Visibility", "Collapsed")
@@ -186,10 +232,17 @@ def tutorials():
                                 IsEnabled="true" if links[key] else "false"))
         for mode in panel.findall("StackPanel"):
             for index, source in reversed(list(enumerate(mode))):
-                if source.tag == "TextBox" and source.get("AcceptsReturn") == "true":
+                if source.tag == "Slot":
+                    filename = source.attrib["Name"]
+                    path = ROOT / "tutorials" / mode.attrib["Id"] / filename
+                    text = path.read_text(encoding="utf-8").rstrip()
+                elif source.tag == "TextBox" and source.get("AcceptsReturn") == "true":
                     filename = source.attrib["Id"].partition("-")[2]
-                    mode.remove(source)
-                    mode.insert(index, code_block(f"{mode.attrib['Id']}-{index}", filename, source.attrib["Text"]))
+                    text = source.attrib["Text"]
+                else:
+                    continue
+                mode.remove(source)
+                mode.insert(index, code_block(f"{mode.attrib['Id']}-{index}", filename, text))
         body.append(panel)
     return body, links
 
@@ -201,16 +254,12 @@ def catalog(schema):
               if all(item.get(key) == value for item in attributes)}
     layout = {**visual, **{key: attributes[0][key] for key in ("Spacing", "Padding")}}
     overview = read(ROOT / "content/overview.fleck").find("StackPanel")
-    slot = overview.find("Slot")
-    overview.remove(slot)
+    options = []
     quick, links = tutorials()
     pages = [("overview", "组件总览", "开始", overview, [], "", None),
              ("quick", "快速开始", "开始", quick, [], "", None)]
     covered = set()
     for directory, category in CATEGORIES.items():
-        box = element("StackPanel", Spacing=8)
-        box.append(label(category, FontSize=22, FontWeight="SemiBold", Foreground="#112F45"))
-        entries = element("WrapPanel", Spacing=8)
         for source in sorted((ROOT / "content/components" / directory).glob("*.fleck")):
             name = source.stem
             if name in covered or name not in builtins:
@@ -221,16 +270,35 @@ def catalog(schema):
             base = layout if has_layout else visual
             parent = "LayoutElement" if has_layout else "VisualElement"
             pages.append((name, f"{name} {page.attrib['Title']}", category,
-                          *component_page(name, page, builtins[name], category, base, parent),
+                          *component_page(name, page, builtins[name], category, base, parent, options),
                           source if "Model" in page.attrib else None))
-            entries.append(element("Button", Id=f"catalog-{name}", Text=f"{name} {page.attrib['Title']}", Width=174, Height=36))
-        box.append(entries)
-        overview.append(box)
+    for case in EXAMPLES:
+        if case.tag not in covered:
+            raise ValueError(f"Unknown example owner: {case.tag}")
+    titles = {page[0]: page[1] for page in pages}
+    for group in overview.findall("Slot"):
+        group.tag = "WrapPanel"
+        group.set("Spacing", "14")
+        for tile in group:
+            route = tile.attrib.pop("Name")
+            tile.tag = "Border"
+            tile.attrib.update(Width="292", Height="158", Padding="14", CornerRadius="10",
+                               BorderBrush="#DBE6F0", BorderThickness="1", Background="#FFFFFF")
+            stack = element("DockPanel", Spacing=10)
+            stack.append(element("Hyperlink", Id="catalog-" + route, Dock="Top", Text=titles[route],
+                                 FontSize=14, FontWeight="SemiBold", Height=24))
+            surface = element("Border", Background="#F5F8FC", CornerRadius=6, Padding=10)
+            demo = tile[0]
+            tile.remove(demo)
+            demo.set("VerticalAlignment", "Center")
+            surface.append(demo)
+            stack.append(surface)
+            tile.append(stack)
     if builtins.keys() - covered:
         raise ValueError(f"Missing component pages: {sorted(builtins.keys() - covered)}")
     missing = read(ROOT / "content/not-found.fleck").find("StackPanel")
     pages.append(("not-found", "页面不存在", "", missing, [], "", None))
-    return pages, links, [api_row(value, "VisualElement") for value in visual.values()], [
+    return pages, links, options, [api_row(value, "VisualElement") for value in visual.values()], [
         api_row(layout[key], "LayoutElement") for key in ("Spacing", "Padding")]
 
 
@@ -278,11 +346,18 @@ def build(fleckc, output, node=None):
             local_template.write_bytes(button_template.read_bytes())
             button_template = local_template
         subprocess.run([*command, "--schema", schema_file.name], cwd=folder, check=True)
-        pages, links, visual, layout = catalog(json.loads(schema_file.read_text(encoding="utf-8")))
+        pages, links, options, visual, layout = catalog(json.loads(schema_file.read_text(encoding="utf-8")))
         shell = (ROOT / "shell.fleck").read_text(encoding="utf-8")
         generated = [f"constexpr auto shell = {cpp_text(shell)};",
                      f"constexpr std::string_view navigation_button = {cpp_text(button_template.read_text(encoding='utf-8'))};",
                      *cpp_rows("visual_properties", visual), *cpp_rows("layout_properties", layout)]
+        generated.append("constexpr Setting settings[] = {")
+        for name, target, key, prop, kind, values, index in options:
+            literals = ", ".join(map(cpp_text, values))
+            native = "UI_PROPERTY_" + prop if prop else "std::nullopt"
+            generated.append(f'    {{"{name}", "{target}", "{key}", {native}, UI_VALUE_{kind}, '
+                             f'{{{literals}}}, {index}}},')
+        generated.append("};")
         model_headers = []
         model_includes = set()
         for route, _, _, _, rows, _parent, _source in pages:
@@ -305,7 +380,8 @@ def build(fleckc, output, node=None):
             ids = [node.attrib["Id"] for node in body.iter() if "Id" in node.attrib]
             if len(ids) != len(set(ids)) or any(not re.fullmatch(r"[\w.-]+", value) for value in ids):
                 raise ValueError(f"{route}: invalid or duplicate Id")
-            components = (route, title, group, source, " ".join(ids))
+            keywords = " ".join(item[1] for item in pages if OWNERS.get(item[0]) == route)
+            components = (route, title, group, source, " ".join(ids), OWNERS.get(route, ""), keywords)
             row_data = f"properties_{route}" if rows else "{}"
             generated.append("    {" + ", ".join(map(cpp_text, components)) + f", {row_data}, {cpp_text(parent)}, {factory}" + "},")
         generated.append("};")

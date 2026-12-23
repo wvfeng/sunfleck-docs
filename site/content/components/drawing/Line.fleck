@@ -1,13 +1,17 @@
 <Window xmlns="urn:sunfleck:v1" Title="线段">
   <StackPanel>
-    <TextBlock Id="summary" Text="按局部坐标绘制两点之间的线段。"/>
+    <TextBlock Id="summary" Text="从起点 (X1, Y1) 画到终点 (X2, Y2)。左上角是原点，向右为 X 正方向，向下为 Y 正方向。"/>
     <StackPanel Id="demo">
-      <Line Width="150" Height="70" Stroke="#176D8D" StrokeThickness="3"/>
+      <Line Width="240" Height="96" VerticalAlignment="Center" X1="8" Y1="88" X2="232" Y2="8" Stroke="#176D8D" StrokeThickness="3"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="线段连接布局区域的左上角和右下角。需要指定任意端点时使用 Path。" TextWrapping="Wrap"/>
+      <TextBlock Text="端点使用局部逻辑像素。默认从 (0, 0) 连到 (Width, Height)。宽高限定绘制区域，超出部分会被裁切。在线段边缘预留半个线宽，确保两端完整。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
+      <TextBlock Id="X1" Text="起点距离左边缘的横向距离。"/>
+      <TextBlock Id="Y1" Text="起点距离上边缘的纵向距离。"/>
+      <TextBlock Id="X2" Text="终点横坐标，未指定时取实际宽度。"/>
+      <TextBlock Id="Y2" Text="终点纵坐标，未指定时取实际高度。"/>
       <TextBlock Id="Stroke" Text="线段颜色或画刷。"/>
       <TextBlock Id="StrokeThickness" Text="逻辑像素线宽。"/>
     </StackPanel>

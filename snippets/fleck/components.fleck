@@ -9,7 +9,7 @@
     <Grid ColumnDefinitions="230,*" Spacing="16">
       <StackPanel Width="230" Weight="0" Spacing="8">
         <TextBlock Text="设置"/>
-        <CheckBox Text="启用自动保存" Value="1"/>
+        <CheckBox Text="启用自动保存" Value="true"/>
         <Switch Text="深色主题"/>
         <Slider Id="scale" Value="60"/>
         <ProgressBar Value="60"/>

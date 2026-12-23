@@ -1,9 +1,21 @@
 <Window xmlns="urn:sunfleck:v1" Title="项目容器">
   <StackPanel>
-    <TextBlock Id="summary" Text="重复呈现应用集合或一组普通项目。"/>
-    <StackPanel Id="demo">
-      <ItemsControl Height="105" Spacing="10">
-        <ItemsControl.ItemsPanel><WrapPanel/></ItemsControl.ItemsPanel><TextBlock Text="构建"/><TextBlock Text="校验"/><TextBlock Text="发布"/></ItemsControl>
+    <TextBlock Id="summary" Text="按任务状态选择模板。已完成的任务使用绿色背景，其他任务回退到默认模板。"/>
+    <StackPanel Id="demo" Spacing="10">
+      <ItemsControl ItemsSource="{Binding Tasks}" Spacing="10" Height="176">
+        <ItemsControl.ItemsPanel><WrapPanel/></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplateSelector Path="Kind">
+          <DataTemplate Key="Done"><Border Width="123" Height="76" Padding="10" CornerRadius="8" Background="#DCF4E9">
+            <StackPanel Spacing="4"><TextBlock Text="{Binding Name}" FontWeight="SemiBold"/><TextBlock Text="{Binding Status}" Foreground="#087354"/></StackPanel>
+          </Border></DataTemplate>
+        </ItemsControl.ItemTemplateSelector>
+        <ItemsControl.ItemTemplate><DataTemplate>
+          <Border Width="123" Height="76" Padding="10" CornerRadius="8" Background="#EAF0FF"><StackPanel Spacing="4">
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding Status}" Foreground="#324FAA"/>
+          </StackPanel></Border>
+        </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
       <TextBlock Text="用 ControlTemplate 定义项目区域的外框和标题。模板中必须放置一个空的 ItemsPresenter，项目布局仍由 ItemsPanel 决定。" TextWrapping="Wrap"/>

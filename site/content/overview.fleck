@@ -1,11 +1,40 @@
 <Window xmlns="urn:sunfleck:v1" Title="组件总览">
-  <StackPanel Spacing="14">
-    <TextBlock Text="Sunfleck 组件" FontSize="38" FontWeight="Bold" Foreground="#112F45" Height="Auto"/>
-    <TextBlock Text="按用途浏览内置组件，查看可操作的示例、Fleck 写法与 API。" FontSize="16" Foreground="#536D80" TextWrapping="Wrap"/>
-    <WrapPanel Spacing="10">
-      <Button Id="open-Button" Text="查看 Button 示例" Width="164" Height="40"/>
-      <Button Id="open-quick" Text="创建第一个项目" Width="164" Height="40"/>
-    </WrapPanel>
-    <Slot Name="Categories"/>
+  <StackPanel Spacing="12">
+    <TextBlock Text="组件总览" FontSize="36" FontWeight="Bold" Foreground="#112F45"/>
+    <TextBlock Text="直接试用控件。点击组件名称，调整属性、查看示例或复制 Fleck。" FontSize="16" Foreground="#536D80" Height="Auto" TextWrapping="Wrap"/>
+    <TextBlock Text="操作与输入" Height="34" FontSize="21" FontWeight="SemiBold" Foreground="#112F45" Margin="0,8,0,0"/>
+    <Slot>
+      <Tile Name="Button"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
+        <Button Id="gallery-save" Content="保存" TextAlignment="Center" Width="90" Height="36"/>
+        <Hyperlink Id="gallery-cancel" Text="撤销" Width="64" Height="36"/>
+      </StackPanel></Tile>
+      <Tile Name="TextBox"><TextBox Height="38" PlaceholderText="搜索文件" IsClearButtonEnabled="true"/></Tile>
+      <Tile Name="Switch"><StackPanel Spacing="4"><Switch Text="桌面通知" Value="true"/><Switch Text="免打扰模式"/></StackPanel></Tile>
+      <Tile Name="CheckBox"><StackPanel Orientation="Horizontal" Spacing="14"><CheckBox Text="设计" Width="96" Value="true"/><CheckBox Text="开发" Width="96"/></StackPanel></Tile>
+      <Tile Name="ComboBox"><ComboBox Height="36" Value="0"><ListItem Text="简体中文"/><ListItem Text="English"/><ListItem Text="日本語"/></ComboBox></Tile>
+      <Tile Name="Slider"><Slider Value="64" Height="36"/></Tile>
+    </Slot>
+    <TextBlock Text="数据与导航" Height="34" FontSize="21" FontWeight="SemiBold" Foreground="#112F45" Margin="0,10,0,0"/>
+    <Slot>
+      <Tile Name="ListView"><ListView Height="84" Value="1"><ListItem Text="设计资源"/><ListItem Text="开发文档"/></ListView></Tile>
+      <Tile Name="TreeView"><TreeView Height="76"><TreeItem Text="项目" Value="1"><TreeItem Text="main.fleck"/></TreeItem></TreeView></Tile>
+      <Tile Name="TabView"><TabView Height="76"><TabItem Text="概览"><TextBlock Text="本周完成 8 项任务"/></TabItem><TabItem Text="动态"><TextBlock Text="刚刚更新了文档"/></TabItem></TabView></Tile>
+      <Tile Name="ItemsControl"><ItemsControl Spacing="6"><ItemsControl.ItemsPanel><StackPanel Orientation="Horizontal"/></ItemsControl.ItemsPanel>
+        <Border Width="72" Background="#DDE9FF" CornerRadius="6" Padding="8"><TextBlock Text="计划" TextAlignment="Center"/></Border>
+        <Border Width="72" Background="#E1F5F1" CornerRadius="6" Padding="8"><TextBlock Text="构建" TextAlignment="Center"/></Border>
+        <Border Width="72" Background="#FFF0DA" CornerRadius="6" Padding="8"><TextBlock Text="发布" TextAlignment="Center"/></Border>
+      </ItemsControl></Tile>
+      <Tile Name="DataGrid"><DataGrid Height="76" ItemsSource="{Binding Tasks}"><DataGrid.Columns>
+        <DataGridTextColumn Header="任务" Width="136" Binding="{Binding Name, Mode=OneWay}"/>
+        <DataGridTextColumn Header="状态" Width="90" Binding="{Binding Status, Mode=OneWay}"/>
+      </DataGrid.Columns></DataGrid></Tile>
+      <Tile Name="Expander"><Expander Header="查看构建详情" IsExpanded="true"><TextBlock Text="编译成功 · 18 秒"/></Expander></Tile>
+    </Slot>
+    <TextBlock Text="状态与反馈" Height="34" FontSize="21" FontWeight="SemiBold" Foreground="#112F45" Margin="0,10,0,0"/>
+    <Slot>
+      <Tile Name="ProgressBar"><StackPanel Spacing="8"><TextBlock Text="正在上传 · 68%" Height="22" FontSize="14"/><ProgressBar Value="68"/></StackPanel></Tile>
+      <Tile Name="Spinner"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10"><Spinner Width="28" Height="28"/><TextBlock Text="正在加载" Width="84" VerticalAlignment="Center"/></StackPanel></Tile>
+      <Tile Name="InfoBar"><InfoBar Text="所有更改已保存"/></Tile>
+    </Slot>
   </StackPanel>
 </Window>

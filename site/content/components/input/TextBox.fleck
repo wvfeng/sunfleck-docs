@@ -1,10 +1,8 @@
 <Window xmlns="urn:sunfleck:v1" Title="文本输入">
   <StackPanel>
     <TextBlock Id="summary" Text="支持单行搜索、多行编辑、占位提示和一键清除。"/>
-    <StackPanel Id="demo">
-      <TextBox Width="260" Height="36" PlaceholderText="搜索组件" IsClearButtonEnabled="true"/>
-      <TextBox Id="component-query" Width="260" Height="36" PlaceholderText="搜索组件" IsClearButtonEnabled="true" Text="Sunfleck"/>
-      <TextBox Width="260" Height="96" AcceptsReturn="true" TextWrapping="Wrap" Text="第一行&#10;可以继续输入第二行。"/>
+    <StackPanel Id="demo" Spacing="10">
+      <TextBox Id="component-query" Width="260" Height="38" PlaceholderText="搜索组件" IsClearButtonEnabled="true" Text="Sunfleck" VerticalAlignment="Center" HorizontalAlignment="Center"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
       <TextBlock Text="PlaceholderText 只在空框里提示。启用 IsClearButtonEnabled 后，点击右侧按钮可清空文字并继续输入。单行框可绑定 Command，在按下回车时提交查询。" TextWrapping="Wrap"/>

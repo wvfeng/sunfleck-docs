@@ -1,0 +1,5 @@
+<Window xmlns="urn:sunfleck:v1" Title="Hello Sunfleck" Width="480" Height="280">
+  <StackPanel Padding="20">
+    <TextBlock Text="Hello Sunfleck"/>
+  </StackPanel>
+</Window>

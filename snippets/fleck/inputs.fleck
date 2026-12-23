@@ -2,11 +2,11 @@
   <Grid ColumnDefinitions="*,*" Padding="12" Spacing="16">
     <StackPanel Spacing="8">
       <Label Text="Button / ToggleButton"/>
-      <ToolBar Spacing="6"><Button Content="保存"/><Button Text="图标"/><ToggleButton Text="置顶" Value="1"/></ToolBar>
+      <ToolBar Spacing="6"><Button Content="保存"/><Button Text="图标"/><ToggleButton Text="置顶" Value="true"/></ToolBar>
       <Hyperlink Text="Hyperlink：业务回调控制跳转"/>
-      <CheckBox Text="CheckBox：启用通知" Value="1"/>
-      <Switch Text="Switch：自动同步" Value="1"/>
-      <Flex><RadioButton Text="方案 A" Value="1"/><RadioButton Text="方案 B"/></Flex>
+      <CheckBox Text="CheckBox：启用通知" Value="true"/>
+      <Switch Text="Switch：自动同步" Value="true"/>
+      <Flex><RadioButton Text="方案 A" Value="true"/><RadioButton Text="方案 B"/></Flex>
       <Label Text="SpinBox / Slider / ProgressBar"/>
       <SpinBox Value="12"/>
       <Slider Value="60"/>

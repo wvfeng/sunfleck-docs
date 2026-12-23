@@ -1,3 +1,5 @@
+#include <deque>
+
 namespace docs {
 struct ExampleModel {
     virtual ~ExampleModel() = default;
@@ -25,10 +27,18 @@ std::unique_ptr<ExampleModel> make_example(sunfleck::App& app)
 namespace docs {
 struct ApiProperty { std::array<const char*, 5> fields; };
 struct Page {
-    std::string_view id, title, group, content, ids;
+    std::string_view id, title, group, content, ids, owner, keywords;
     std::span<const ApiProperty> properties;
     std::string_view parent_type;
     std::unique_ptr<ExampleModel> (*make_example)(sunfleck::App&);
+};
+struct Setting {
+    std::string_view route;
+    const char *target, *name;
+    std::optional<ui_property> property;
+    ui_value_kind kind;
+    std::array<const char*, 4> values;
+    uint32_t initial;
 };
 #include "pages.inc"
 
@@ -50,86 +60,110 @@ struct ApiModels {
 
     sunfleck::App application{UI_SOFTWARE, true};
     ui_app* owner = application.nativeHandle();
+    // Page bindings retain the addresses of their models and text sources.
+    using Model = sunfleck::PropertyModel;
+    std::deque<sunfleck::TextSource> texts;
+    std::deque<Model> models;
     std::map<const ApiProperty*, ui_model*> rows;
     std::map<const Page*, CachedPage> pages;
     ui_model* visual = nullptr;
     ui_model* layout = nullptr;
 
-    ui_result collection(ui_model*& model, std::span<const ApiProperty> own,
-                         std::span<const ApiProperty> inherited = {})
+    ui_text_source* field(Model& item, const char* name, const char* text)
+    {
+        auto& value = texts.emplace_back(application.createTextSource(text));
+        item.textSource(name, value);
+        return value.nativeHandle();
+    }
+
+    Model& list()
+    {
+        auto& items = models.emplace_back(application);
+        items.enableTextCollection();
+        return items;
+    }
+
+    ui_model* collection(std::span<const ApiProperty> own, std::span<const ApiProperty> inherited = {})
     {
         std::vector<const char*> labels;
         std::vector<ui_model*> contexts;
         for (const auto group : {inherited, own}) {
             for (const auto& row : group) {
                 if (!rows.contains(&row)) {
-                    ui_model* item = nullptr;
-                    if (const auto status = ui_model_create(owner, &item); status != UI_OK) { return status; }
+                    auto& item = models.emplace_back(application);
                     constexpr const char* names[] = {"Name", "Type", "Default", "Description"};
                     for (size_t i = 0; i < std::size(names); ++i) {
-                        const ui_model_property property{sizeof(property), 1, names[i], UI_VALUE_STRING,
-                            [](void* context, ui_binding_value* value) {
-                                value->kind = UI_VALUE_STRING;
-                                value->string = *static_cast<const char* const*>(context);
-                                return UI_OK;
-                            }, nullptr, const_cast<const char**>(&row.fields[i])};
-                        if (const auto status = ui_model_add_property(item, &property); status != UI_OK) { return status; }
+                        item.property(names[i], [text = row.fields[i]] { return std::string_view(text); });
                     }
-                    rows.emplace(&row, item);
+                    rows.emplace(&row, item.nativeHandle());
                 }
                 labels.push_back(row.fields[0]);
                 contexts.push_back(rows.at(&row));
             }
         }
-        ui_model* list = nullptr;
-        if (const auto status = ui_model_create(owner, &list); status != UI_OK) { return status; }
-        if (const auto status = ui_model_enable_text_collection(list); status != UI_OK) { return status; }
-        if (!labels.empty()) {
-            if (const auto status = ui_collection_splice_models(list, 0, 0, labels.data(), contexts.data(),
-                static_cast<uint32_t>(labels.size())); status != UI_OK) { return status; }
-        }
-        model = list;
-        return UI_OK;
+        auto& items = list();
+        if (!labels.empty()) { items.spliceModels(0, 0, labels, contexts); }
+        return items.nativeHandle();
     }
 
-    ui_result for_page(const Page& page, PageModel& model)
+    // Each playground has its own editable rows.
+    ui_model* sample_tasks(bool tree)
     {
-        if (page.parent_type.empty()) { return UI_OK; }
-        if (const auto found = pages.find(&page); found != pages.end()) { model = found->second.model; return UI_OK; }
-        if (!visual) {
-            if (const auto status = collection(visual, visual_properties); status != UI_OK) { return status; }
-        }
-        if (page.parent_type == "LayoutElement" && !layout) {
-            if (const auto status = collection(layout, layout_properties, visual_properties); status != UI_OK) { return status; }
-        }
-        ui_model* own = nullptr;
-        if (const auto status = collection(own, page.properties); status != UI_OK) { return status; }
-        if (const auto status = ui_model_create(owner, &model.data); status != UI_OK) { return status; }
-        const auto add_context = [&](const char* path, ui_model* context) {
-            const ui_model_property property{sizeof(property), 1, path, UI_VALUE_MODEL,
-                [](void* context, ui_binding_value* value) {
-                    value->kind = UI_VALUE_MODEL;
-                    value->model = static_cast<ui_model*>(context);
-                    return UI_OK;
-                }, nullptr, context};
-            return ui_model_add_property(model.data, &property);
+        struct Task { const char *name, *status, *kind, *person, *child; };
+        constexpr Task tasks[] = {
+            {"界面设计", "已完成", "Done", "林悦", "整理颜色与字号"},
+            {"组件开发", "进行中", "Active", "李明", "实现列表模板"},
+            {"交互测试", "待开始", "Pending", "周晴", "验证键盘操作"},
+            {"文档发布", "待开始", "Pending", "陈安", "校对示例代码"}
         };
-        if (const auto status = add_context("ComponentRows", own); status != UI_OK) { return status; }
-        if (const auto status = add_context("InheritedRows", page.parent_type == "LayoutElement" ? layout : visual);
-            status != UI_OK) { return status; }
-        if (const auto status = ui_text_source_create(owner, "", &model.detail); status != UI_OK) { return status; }
-        if (const auto status = ui_model_add_text_source(model.data, "PropertyDetail", model.detail); status != UI_OK) { return status; }
-        if (page.id == "Image") {
-            if (const auto status = ui_text_source_create(owner, sample_key, &model.image); status != UI_OK) { return status; }
-            if (const auto status = ui_model_add_text_source(model.data, "SampleImage", model.image); status != UI_OK) { return status; }
+        auto& items = list();
+        uint32_t index = 0;
+        for (const auto& task : tasks) {
+            auto& row = models.emplace_back(application);
+            field(row, "Name", task.name);
+            field(row, "Status", task.status);
+            field(row, "Kind", task.kind);
+            field(row, "Owner", task.person);
+            if (tree) {
+                auto& leaf = models.emplace_back(application);
+                field(leaf, "Name", task.child);
+                field(leaf, "Owner", task.person);
+                leaf.property("Children", [empty = list().nativeHandle()] { return empty; });
+                auto& children = list();
+                children.spliceModels(0, 0, std::array{task.child}, std::array{leaf.nativeHandle()});
+                row.property("Children", [children = children.nativeHandle()] { return children; });
+            }
+            items.spliceModels(index++, 0, std::array{task.name}, std::array{row.nativeHandle()});
         }
+        return items.nativeHandle();
+    }
+
+    PageModel for_page(const Page& page)
+    {
+        if (page.parent_type.empty() && page.id != "overview") { return {}; }
+        if (const auto found = pages.find(&page); found != pages.end()) { return found->second.model; }
+        if (!visual) { visual = collection(visual_properties); }
+        if (page.parent_type == "LayoutElement" && !layout) {
+            layout = collection(layout_properties, visual_properties);
+        }
+        auto& context = models.emplace_back(application);
+        auto bind = [&](const char* name, ui_model* data) {
+            context.property(name, [data] { return data; });
+        };
+        bind("ComponentRows", collection(page.properties));
+        bind("InheritedRows", page.parent_type == "LayoutElement" ? layout : visual);
+        PageModel model{context.nativeHandle(), field(context, "PropertyDetail", "")};
+        if (page.content.find("{Binding Tasks}") != std::string_view::npos) {
+            bind("Tasks", sample_tasks(page.id == "TreeView"));
+        }
+        if (page.id == "Image") { model.image = field(context, "SampleImage", sample_key); }
         std::unique_ptr<ExampleModel> example;
         if (page.make_example) {
             example = page.make_example(application);
-            if (const auto status = add_context("ExampleModel", example->data); status != UI_OK) { return status; }
+            bind("ExampleModel", example->data);
         }
         pages.emplace(&page, CachedPage{model, std::move(example)});
-        return UI_OK;
+        return model;
     }
 };
 
@@ -160,15 +194,6 @@ void visible(ui_node* node, bool show)
         ui_binding_value value{UI_VALUE_ENUM};
         value.integer = show ? UI_VISIBLE : UI_COLLAPSED;
         ui_node_set_property(node, UI_PROPERTY_VISIBILITY, &value);
-    }
-}
-
-void enabled(ui_node* node, bool enable)
-{
-    if (node) {
-        ui_binding_value value{UI_VALUE_BOOL};
-        value.integer = enable;
-        ui_node_set_property(node, UI_PROPERTY_IS_ENABLED, &value);
     }
 }
 
@@ -211,7 +236,7 @@ std::string navigation(const Page& selected)
     std::string_view group;
     unsigned group_index = 0;
     for (const auto& page : pages) {
-        if (page.group.empty()) { continue; }
+        if (page.group.empty() || !page.owner.empty()) { continue; }
         if (group != page.group) {
             if (!group.empty()) { markup += "</StackPanel>"; }
             group = page.group;
@@ -220,7 +245,7 @@ std::string navigation(const Page& selected)
                 "\" Height=\"28\" FontSize=\"13\" FontWeight=\"SemiBold\" Foreground=\"#45677D\"/>";
         }
         markup += "<Border Id=\"nav-row-" + std::string(page.id) + "\" MinHeight=\"34\" CornerRadius=\"5\"";
-        if (&selected == &page) { markup += " Background=\"#DCF1F7\""; }
+        if (&selected == &page || selected.owner == page.id) { markup += " Background=\"#DCF1F7\""; }
         const auto caption = escape(page.title);
         markup += "><Button Id=\"nav-" + std::string(page.id) + "\" Template=\"docs:NavigationButton\" Content=\"" +
             caption + "\"><ContentControl Content=\"" + caption +
@@ -233,6 +258,14 @@ std::string navigation(const Page& selected)
 void layout()
 {
     const bool narrow = logical_width < 760;
+    if (auto* heading = find("selectable-page-heading")) {
+        ui_binding_value size{UI_VALUE_DOUBLE};
+        size.number = narrow ? 26 : 34;
+        ui_node_set_property(heading, UI_PROPERTY_FONT_SIZE, &size);
+    }
+    if (auto* panel = find("settings")) {
+        ui_node_set_dock(panel, logical_width < 990 ? UI_DOCK_BOTTOM : UI_DOCK_RIGHT);
+    }
     visible(find("site-menu"), narrow);
     visible(find("site-sidebar"), !narrow || menu);
     visible(find("site-main"), !narrow || !menu);
@@ -247,13 +280,13 @@ void filter_navigation()
     unsigned index = 0;
     bool any = false;
     for (const auto& page : pages) {
-        if (page.group.empty()) { continue; }
+        if (page.group.empty() || !page.owner.empty()) { continue; }
         if (page.group != group) {
             if (!group.empty()) { visible(find("group-" + std::to_string(index++)), any); }
             any = false;
             group = page.group;
         }
-        const bool match = lower(std::string(page.title)).find(query) != std::string::npos ||
+        const bool match = lower(std::string(page.title) + " " + std::string(page.keywords)).find(query) != std::string::npos ||
             std::string(page.group).find(query) != std::string::npos;
         visible(find("nav-row-" + std::string(page.id)), match);
         any = any || match;
@@ -324,12 +357,82 @@ void queue_action(ui_node* node, void* context)
     activations.emplace_back(id, value);
 }
 
+void apply_setting(const Setting& item, uint32_t index)
+{
+    if (index >= item.values.size() || !item.values[index]) { return; }
+    auto* target = find(item.target);
+    const auto* literal = item.values[index];
+    ui_binding_value value{};
+    double storage[6]{};
+    ui_result result;
+    const std::string_view name(item.name);
+    if (name == "Severity") {
+        result = ui_info_bar_set_severity(target, static_cast<ui_info_severity>(index));
+    } else if (name == "Data") {
+        result = ui_path_set_data(target, literal);
+    } else if (item.property == UI_PROPERTY_VALUE && item.kind == UI_VALUE_BOOL) {
+        // Fleck uses true/false here, while the native Value property stores 0/1.
+        result = ui_node_set_value(target, index);
+    } else if (item.kind == UI_VALUE_ENUM) {
+        result = ui_node_set_orientation(target, std::string_view(literal) == "Horizontal" ? UI_HORIZONTAL : UI_VERTICAL);
+    } else {
+        result = ui_value_parse(item.kind, literal, &value, storage, 6);
+        if (result == UI_OK) {
+            if (item.property) {
+                result = ui_node_set_property(target, *item.property, &value);
+            } else if (name == "OverlayOpacity") {
+                result = ui_dialog_set_overlay_opacity(target, value.number);
+            } else if (name == "StrokeThickness") {
+                result = ui_shape_set_stroke_thickness(target, value.number);
+            } else {
+                const auto axis = name == "X1" ? UI_LINE_X1 : name == "Y1" ? UI_LINE_Y1 :
+                                  name == "X2" ? UI_LINE_X2 : UI_LINE_Y2;
+                result = ui_line_set_coordinate(target, axis, value.number);
+            }
+        }
+    }
+    if (result != UI_OK) {
+        std::fprintf(stderr, "Preview %s.%s: %d\n", item.target, item.name, result);
+        return;
+    }
+    // The generator emits Id first. Scope edits to that opening tag, even in a composite example.
+    auto* code = find("code-demo");
+    auto source = node_text(code);
+    auto start = source.find(std::string("Id=\"") + item.target + "\"");
+    const std::string attr = std::string(" ") + item.name + "=\"";
+    auto pos = source.find(attr, start);
+    if (pos == std::string::npos || pos >= source.find('>', start)) { return; }
+    pos += attr.size();
+    source.replace(pos, source.find('"', pos) - pos, literal);
+    ui_node_set_text(code, source.c_str());
+}
+
 void handle_action(const std::string& id, uint32_t value)
 {
     const std::string_view key(id);
     if (key.starts_with("nav-") || key.starts_with("open-") || key.starts_with("catalog-")) {
         pending_action = "navigate";
         action_value = id.substr(id.find('-') + 1);
+    } else if (key.starts_with("setting-") || key == "settings-reset") {
+        for (const auto& item : settings) {
+            if (item.route != current->id) { continue; }
+            if (key == "settings-reset") {
+                ui_node_set_value(find(std::string("setting-") + item.name), item.initial);
+                apply_setting(item, item.initial);
+            } else if (key.substr(8) == item.name) {
+                apply_setting(item, value);
+            }
+        }
+    } else if (key.starts_with("fold-")) {
+        auto* button = find(id);
+        auto* block = find("source-" + id.substr(5));
+        ui_binding_value state{};
+        if (!block || ui_node_get_property(block, UI_PROPERTY_VISIBILITY, &state) != UI_OK) { return; }
+        const bool show = state.integer != UI_VISIBLE;
+        visible(block, show);
+        ui_node_set_text(button, show ? "收起代码" : "查看代码");
+    } else if (key == "gallery-save" || key == "gallery-cancel") {
+        ui_node_set_text(find("gallery-save"), key == "gallery-save" ? "已保存" : "保存");
     } else if (key.starts_with("copy-")) {
         pending_action = "copy";
         action_value = node_text(find("code-" + id.substr(5)));
@@ -367,15 +470,25 @@ void handle_action(const std::string& id, uint32_t value)
         pending_action = "external";
         action_value = "https://beian.miit.gov.cn/";
     } else if (id == "demo-button") {
-        ui_node_set_text(find("demo-button-result"), "已确认");
-    } else if (id == "demo-disabled") {
-        enabled(find("demo-button"), value == 0);
-    } else if (id == "demo-open" || id == "demo-close") {
-        auto* popup = find("demo-popup");
+        ui_binding_value parameter{};
+        if (ui_node_get_property(find(id), UI_PROPERTY_COMMAND_PARAMETER, &parameter) == UI_OK &&
+            parameter.kind == UI_VALUE_STRING && parameter.string) {
+            ui_node_set_text(find("demo-button-result"), parameter.string);
+        }
+    } else if (key == "context-pin" || key == "context-copy" || key == "context-hide") {
+        if (key == "context-copy") {
+            pending_action = "copy";
+            action_value = "assets/plan.fleck";
+        }
+        ui_node_set_text(find("context-status"), key == "context-pin" ? "已固定到顶部" :
+                         key == "context-hide" ? "已移出最近列表" : "已请求复制路径");
+        ui_node_set_value(find("context-menu"), 0);
+    } else if (id == "demo-open" || id == "demo-close" || id == "more-open" || id == "more-close") {
+        auto* popup = find(id.substr(0, 5) + "popup");
         uint32_t state = 0;
         if (popup) {
             ui_node_get_value(popup, &state);
-            ui_node_set_value(popup, id == "demo-open" && !state);
+            ui_node_set_value(popup, key.ends_with("-open") && !state);
         }
     }
 }
@@ -419,7 +532,7 @@ int open(std::string_view route) try
         if (!sample_pixels.empty()) {
             result = ui_app_register_image_rgba(next, sample_key, sample_pixels.data(), sample_width, sample_height);
         }
-        if (result == UI_OK) { result = next_models->for_page(*selected, model); }
+        if (result == UI_OK) { model = next_models->for_page(*selected); }
         if (result == UI_OK) {
             ui_app_set_builtin_theme(next, UI_BUILTIN_RADIX, 0, 0);
             const ui_fleck_resource_entry appearance{
@@ -438,8 +551,8 @@ int open(std::string_view route) try
         }
     } else {
         ui_host_select_view(app, 0);
-        result = api_models->for_page(*selected, model);
-        if (result == UI_OK) { result = ui_app_refresh_fleck(app, source.data(), source.size(), model.data, &diagnostic); }
+        model = api_models->for_page(*selected);
+        result = ui_app_refresh_fleck(app, source.data(), source.size(), model.data, &diagnostic);
     }
     if (result != UI_OK) {
         if (diagnostic.message[0]) { std::fprintf(stderr, "%s: %s\n", selected->id.data(), diagnostic.message); }
@@ -454,7 +567,7 @@ int open(std::string_view route) try
     bind("site-quick", "open-quick");
     bind("site-registration", "site-registration");
     for (const auto& page : pages) {
-        if (!page.group.empty()) {
+        if (!page.group.empty() && page.owner.empty()) {
             const auto id = "nav-" + std::string(page.id);
             bind(id, id);
         }
@@ -468,7 +581,9 @@ int open(std::string_view route) try
         if (key.starts_with("copy-") || key.starts_with("open-") || key.starts_with("catalog-") ||
             (key.starts_with("tab-") && !key.starts_with("tab-frame-")) || key.starts_with("sdk-") ||
             key == "site-fleck" || key == "demo-button" || key == "demo-open" ||
-            key == "demo-close" || key == "demo-disabled" || key == "demo-image-toggle" ||
+            key == "demo-close" || key == "more-open" || key == "more-close" || key == "demo-image-toggle" || key.starts_with("fold-") ||
+            key == "context-pin" || key == "context-copy" || key == "context-hide" ||
+            key.starts_with("setting-") || key == "settings-reset" || key.starts_with("gallery-") ||
             key == "api-component-rows" || key == "api-common-rows") {
             const std::string id(key);
             bind(id, id);

@@ -1,31 +1,21 @@
 # C# 接入
 
-绑定面向 .NET 10 和 C# 14，支持 Windows x64、Linux X11、macOS ARM64 和 Headless。托管项目使用 P/Invoke 和 UTF-8 封送，无第三方 NuGet 依赖。[窗口刷新和热重载](devtools.md#fleck-刷新与原生重建)
+SDK 面向 .NET 10 和 C# 14，支持 Windows x64、Linux X11、macOS ARM64 和无窗口测试。应用可以直接引用 CommunityToolkit.Mvvm。SDK 通过标准通知接口和 `ICommand` 适配模型，Toolkit 专有的异步行为由应用按需注册。
 
 ## 构建与运行
 
-最小业务示例见 [同步／异步计数器](../../core/tests/development/fixtures/legacy-demos/counter/README.md)。`App.RunFleckFile(path, model, watch: true)` 加载页面、打开窗口并运行到关闭；相对路径使用当前工作目录。默认监听保存并事务刷新页面，临时读文件失败会重试，解析失败保留旧页面。可用 `GetFleckRefreshStatus()` 读取刷新诊断；初次加载失败仍抛出异常。`.NET Hot Reload` 后由绑定程序集的更新回调通知该模型刷新。`watch: false` 则只加载一次并运行。
+从 [1.2 强类型绑定入门](mvvm.md) 或 [最小工程](../site/tutorials/csharp-fleck) 开始。以下命令从 docs 根目录运行。
 
-准备与目标架构匹配的 .NET 10 SDK 和原生构建工具。Windows 使用 Visual Studio x64 开发者终端。[原生构建依赖](../../core/docs/building.md)
-
-```sh
-cmake --preset debug -DUI_BUILD_CSHARP=ON
-cmake --build --preset debug
-ctest --preset debug -LE interactive
+```powershell
+$env:SunfleckSdkRoot = (Resolve-Path ../sdk/local/windows-x64).Path
+dotnet run --project site/tutorials/csharp-fleck -c Release
+dotnet run --project ../samples/mvvm-csharp -c Release -- --test
+dotnet run --project ../samples/toolkit -c Release -- --test
 ```
 
-Linux 默认用 Xvfb 执行 X11 测试，可直接运行 `ctest --preset debug`；启用 GLES3、容器及 Release 配置见 [构建与测试](../../core/docs/building.md)。
+项目默认输出到各自的 `bin/Release/net10.0/`。切换平台时将 `SunfleckSdkRoot` 指向匹配的 SDK。在 macOS 使用 Metal 时，在图形会话的主线程运行窗口和事件循环。需要从源码构建 SDK 时参见[原生构建依赖](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/building.md)。
 
-macOS 构建可使用系统自带的 Make。使用 `Renderer.Metal` 时，在图形会话的主线程运行窗口和事件循环。[macOS 构建](../../core/docs/building.md#macos) · [安装式 SDK 消费](../../core/docs/sdk.md#macos-安装与复验)
-
-| 示例 | Windows 产物（相对于 `out/debug`） |
-|---|---|
-| 计数器代码版 | `examples/simple/csharp/code/CounterCode.exe` |
-| 计数器 Fleck 版 | `examples/simple/csharp/fleck/CounterFleck.exe` |
-| 展厅代码版 | `examples/showcase/csharp/code/ShowcaseCode.exe` |
-| 展厅 Fleck 版 | `examples/showcase/csharp/fleck/ShowcaseFleck.exe` |
-
-Linux 使用相同目录，应用启动文件不带 `.exe`；也可运行 `dotnet CounterCode.dll`。自定义目录中的 .NET 运行时可通过 `DOTNET_ROOT` 指定。展厅两版包含六页，场景和源码入口统一见 [示例索引](../../samples/README.md)。
+[异步计数器](https://github.com/wvfeng/sunfleck-samples/tree/v1.2.0/counter/csharp/fleck) 把业务模型和调试宿主分开。使用 `--watch-fleck <路径>` 可在保存时更新现有窗口。普通动态页面也可使用 `App.RunFleckFile(path, model, watch: true)`，相对路径从工作目录解析。初次加载失败会抛出异常，刷新失败会保留旧页并可通过 `GetFleckRefreshStatus()` 查看诊断。参见[窗口刷新和热重载](devtools.md#fleck-刷新与原生重建)。
 
 ## 生命周期与回调
 
@@ -65,7 +55,8 @@ secondary.RequestClose();
 
 | 需求 | 托管入口 | 详细契约 |
 |---|---|---|
-| 加载 XML / 二进制页面 | `LoadFleck` / `LoadFleckResource`，传 PropertyModel 或显式源导出 FleckDataContext | [页面绑定](fleck.md) |
+| 加载 XML / 二进制页面 | `LoadFleck` / `LoadFleckResource`，传入实体并持有返回的 PropertyModel，或显式提供 FleckDataContext | [页面绑定](fleck.md) |
+| 生成可观察属性和命令 | 应用使用 `[ObservableProperty]`、`[RelayCommand]`，启动时调用 `app.RegisterFleckBindings()` | [最小工程](../site/tutorials/csharp-fleck) |
 | 接入标准属性通知 | `CreatePropertyModel(viewModel)`，支持 INotifyPropertyChanged | [属性绑定](bindings.md) |
 | 后台命令与中途通知 | `App.CreateAsyncCommand(async token => ...)`，用 `await app.InvokeAsync(...)` 更新原模型，Fleck 声明 CommandMode="Async" | [异步命令](bindings.md#async-命令与中途通知) |
 | 获取工作区、注册或查找项目 | `CreateDock(host)`、`Register` / `Find` | [Dock](docking.md) |
@@ -75,11 +66,11 @@ secondary.RequestClose();
 
 FleckException 提供错误位置与原生状态码。Closing 事件设置 Cancel 可取消关闭；绘制委托返回 false 继续回退到模板或内置绘制。DrawContext 仅在回调期间、原 UI 线程有效。
 
-[计数器代码](../../samples/counter/csharp/code/Program.cs) · [Fleck 计数器](../../samples/counter/csharp/fleck/Program.cs)
+[计数器代码](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/counter/csharp/code/Program.cs) · [Fleck 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/counter/csharp/fleck/Program.cs)
 
 ## 部署
 
-保留构建输出中的应用启动文件、应用程序集、`.deps.json`、`.runtimeconfig.json`、`Sunfleck.dll` 及对应平台的原生库。Windows 使用 `sunfleck_native.dll`，Linux 使用 `libsunfleck_native.so`，macOS 使用 `libsunfleck_native.dylib`。Fleck 示例还需同目录的 `.flkb`，并安装相同架构的 .NET 10 Runtime。
+保留构建输出中的应用启动文件、应用程序集、`.deps.json`、`.runtimeconfig.json`、`Sunfleck.dll` 及对应平台的原生库。Windows 使用 `sunfleck_native.dll`，Linux 使用 `libsunfleck_native.so`，macOS 使用 `libsunfleck_native.dylib`。Fleck 示例还需保留项目复制到输出目录的 `.fleck` 或 `.flkb`，并安装相同架构的 .NET 10 Runtime。
 
 原生库使用 Release 构建；Windows 目标机需要匹配的 MSVC 运行库，Linux 需提供所选后端及 FreeType 的运行依赖。GPU 模式、ANGLE DLL 和回退规则统一见 [渲染与部署](rendering.md)。
 

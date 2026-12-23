@@ -1,11 +1,14 @@
 <Border xmlns="urn:sunfleck:v1" BorderBrush="#DCE7EE" BorderThickness="1" CornerRadius="10">
   <StackPanel Spacing="0">
-    <Border Background="#F7FAFC" BorderBrush="#DCE7EE" BorderThickness="0,0,0,1" Padding="12">
-      <TextBlock Text="实时预览" FontWeight="SemiBold" Foreground="#264659" Height="28"/>
+    <DockPanel Padding="10" Spacing="8" Height="50">
+      <Button Dock="Right" Id="copy-KEY" Text="复制" TextAlignment="Center" Width="58" Height="30"/>
+      <Hyperlink Dock="Right" Id="fold-KEY" Text="查看代码" Width="84" Height="30"/>
+      <TextBlock Text="LABEL" FontWeight="SemiBold" Foreground="#264659" VerticalAlignment="Center" TextWrapping="Wrap"/>
+    </DockPanel>
+    <Separator Height="1"/>
+    <Slot Name="Preview"/>
+    <Border Id="source-KEY" Background="#F4F7FA" BorderBrush="#DFE8EE" BorderThickness="0,1,0,0" Padding="14" Visibility="Collapsed">
+      <TextBlock Id="code-KEY" Text="SOURCE" FontFamily="monospace" FontSize="13" Foreground="#163C50" TextWrapping="Wrap"/>
     </Border>
-    <Border Id="example-preview" Padding="20" Background="#FFFFFF">
-      <Slot Name="Demo"/>
-    </Border>
-    <Slot Name="Source"/>
   </StackPanel>
 </Border>

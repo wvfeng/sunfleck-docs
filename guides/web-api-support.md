@@ -1,10 +1,10 @@
 # Web API 支持清单与消费契约
 
-以下接口运行于单浏览器主线程，渲染使用 WebGL2 或 Canvas 2D。Windows Edge、Chrome 和 macOS Safari 的系统输入法、读屏和拖放覆盖范围见对应验收记录。[Windows 浏览器验收](../../core/docs/validation.md#m9-linuxweb-平台专项) · [Safari 验收](../../core/docs/validation.md#macos-safari-交互)
+以下接口运行于单浏览器主线程，渲染使用 WebGL2 或 Canvas 2D。Windows Edge、Chrome 和 macOS Safari 的系统输入法、读屏和拖放覆盖范围见对应验收记录。[Windows 浏览器验收](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/validation.md#m9-linuxweb-平台专项) · [Safari 验收](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/validation.md#macos-safari-交互)
 
 ## 支持索引
 
-逐项 C ABI 清单见 [生成索引](../../core/docs/web-api-inventory.json)，包含每个公开入口的状态、C++ 包装文件和 C# P/Invoke 声明位置。没有出现浏览器兼容承诺的入口统一标为 `not-in-web-acceptance`，不能因它能链接就标为已支持；C# interop 文件存在也不表示回调已适配。索引通过 `python tools/web/api-inventory.py --check` 检查漂移。
+逐项 C ABI 清单见 [生成索引](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/web-api-inventory.json)，包含每个公开入口的状态、C++ 包装文件和 C# P/Invoke 声明位置。没有出现浏览器兼容承诺的入口统一标为 `not-in-web-acceptance`，不能因它能链接就标为已支持；C# interop 文件存在也不表示回调已适配。索引通过 `python tools/web/api-inventory.py --check` 检查漂移。
 
 | 范围 | C / C++ 入口 | C# 入口 | Web 行为与验证 |
 |---|---|---|---|
@@ -25,7 +25,7 @@
 | 文档阅读 | `ui_document_*`、`UI_DOCUMENT_VIEW`；`ui.hpp` | `Node.LoadDocument`、选择/滚动/事件、`DocumentFonts` | C++ Wasm 文档站验证长文、搜索、标题定位、复制、字体与双渲染器；C# 桌面接口有定向测试，托管 Web 文档组件未单独验收。见 [文档站](documentation-site.md) |
 | 关闭与释放 | `ui_app_request_close/destroy`、令牌释放 | `RequestClose/Dispose` | 宿主先停止输入/调度，关闭后迟到完成不得触碰 App；pagehide persisted 只暂停 |
 
-以上实现入口：[C ABI](../../core/include/sunfleck/ui.h)、[C++ 包装](../../core/include/sunfleck/ui.hpp)、[Dock 包装](../../core/include/sunfleck/dock.hpp)、[C# HostedSurface](../../core/bindings/csharp/HostedSurface.cs)、[静态回调](../../core/bindings/csharp/BrowserCallbacks.cs)、[属性回调](../../core/bindings/csharp/BrowserProperties.cs)、[异步执行器](../../core/bindings/csharp/BrowserAsyncCommands.cs)。
+以上实现入口：[C ABI](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/include/sunfleck/ui.h)、[C++ 包装](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/include/sunfleck/ui.hpp)、[Dock 包装](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/include/sunfleck/dock.hpp)、[C# HostedSurface](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/bindings/csharp/HostedSurface.cs)、[静态回调](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/bindings/csharp/BrowserCallbacks.cs)、[属性回调](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/bindings/csharp/BrowserProperties.cs)、[异步执行器](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/bindings/csharp/BrowserAsyncCommands.cs)。
 
 ## 桌面 API 的替代与限制
 
@@ -49,4 +49,4 @@ App/节点、绘制和模型操作遵守 UI 线程及禁止重入约束；节点
 
 能力查询当前位集合为 Text、Scroll、DockViews、Semantics、ExternalCommands、DrawCommands，不表示完整输入法、全控件可访问性、文件服务或任意后台线程支持。错误应由 C 返回值或 C# 异常通道处理；C ABI 回调不得抛出异常。
 
-必须一起部署同一候选的 Wasm、JS、托管程序集、页面、字体和资源清单。Hosted ABI/JSON 仍不提供跨版本任意混搭保证。应用生产部署、字体许可和资源预算见 [应用交付](../../core/docs/web-delivery.md)。
+必须一起部署同一候选的 Wasm、JS、托管程序集、页面、字体和资源清单。Hosted ABI/JSON 仍不提供跨版本任意混搭保证。应用生产部署、字体许可和资源预算见 [应用交付](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/web-delivery.md)。

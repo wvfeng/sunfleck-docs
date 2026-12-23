@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.25)
-project(SunfleckDocumentation VERSION 1.1.0 LANGUAGES C CXX)
+project(SunfleckDocumentation VERSION 1.2.0 LANGUAGES C CXX)
 
 if(NOT EMSCRIPTEN)
   message(FATAL_ERROR "Configure with the Emscripten toolchain.")
 endif()
-find_package(Sunfleck 1.1.0 CONFIG REQUIRED)
+find_package(Sunfleck ${PROJECT_VERSION} EXACT CONFIG REQUIRED)
 find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 if(NOT Sunfleck_WEB_ASSETS)
   message(FATAL_ERROR "Set Sunfleck_DIR to the installed Wasm SDK CMake package.")
@@ -42,13 +42,14 @@ endforeach()
 file(GLOB_RECURSE pages CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/content/*.fleck"
   "${CMAKE_CURRENT_SOURCE_DIR}/components/*.fleck")
 file(GLOB_RECURSE model_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/content/components/*.cpp")
+file(GLOB tutorials CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tutorials/*/*.*")
 set(site_inputs "${CMAKE_CURRENT_BINARY_DIR}/site-inputs.txt")
 file(GENERATE OUTPUT "${site_inputs}" CONTENT "${pages}\n${model_sources}\n")
 set(generated_pages "${CMAKE_CURRENT_BINARY_DIR}/pages.inc")
 set(generated_models "${CMAKE_CURRENT_BINARY_DIR}/example-models.inc")
 add_custom_command(OUTPUT "${generated_pages}" "${generated_models}"
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/pages.py" "${fleckc}" "${generated_pages}" ${fleckc_runner}
-  DEPENDS "${site_inputs}" ${pages} ${model_sources} shell.fleck sdk-links.json tools/pages.py tools/api_zh.py ${fleckc_dependencies} VERBATIM)
+  DEPENDS "${site_inputs}" ${tutorials} ${pages} ${model_sources} shell.fleck sdk-links.json tools/pages.py tools/playground.py content/examples.xml tools/api_zh.py ${fleckc_dependencies} VERBATIM)
 add_custom_target(check_pages DEPENDS "${generated_pages}" "${generated_models}")
 
 add_executable(documentation main.cpp "${generated_pages}" "${generated_models}")
