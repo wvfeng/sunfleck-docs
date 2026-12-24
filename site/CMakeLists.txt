@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(SunfleckDocumentation VERSION 1.2.0 LANGUAGES C CXX)
+project(SunfleckDocumentation VERSION 1.2.1 LANGUAGES C CXX)
 
 if(NOT EMSCRIPTEN)
   message(FATAL_ERROR "Configure with the Emscripten toolchain.")

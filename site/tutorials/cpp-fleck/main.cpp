@@ -1,8 +1,19 @@
 #include <sunfleck/fleck_page.hpp>
 
-struct Counter {
+class Counter : public sunfleck::ObservableObject {
+public:
     sunfleck::ObservableProperty<int> count{0};
-    void increment() { count = count.value() + 1; }
+    int step = 1;
+    std::string caption() const { return "Count: " + std::to_string(count.value()); }
+    sunfleck::mvvm::RelayCommand<int> increment{
+        [this](int n) { count = count.value() + n; },
+        [this](int n) { return n > 0 && n <= 10 - count.value(); }
+    };
+
+    Counter() {
+        dependsOn("caption", count);
+        increment.dependsOn(count);
+    }
 };
 
 #include "hello.hpp"

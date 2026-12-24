@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 project(HelloSunfleck LANGUAGES C CXX)
-find_package(Sunfleck 1.2.0 CONFIG REQUIRED)
+find_package(Sunfleck 1.2.1 CONFIG REQUIRED)
 sunfleck_compile_page(hello_page INPUT main.fleck OUTPUT hello.c
   FORMAT c SYMBOL hello BINDINGS hello.hpp)
 add_executable(HelloSunfleck main.cpp hello.c hello.hpp)

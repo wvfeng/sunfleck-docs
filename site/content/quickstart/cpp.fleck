@@ -3,10 +3,12 @@
     <TextBlock Text="新建空目录，准备 C++20 工具链、CMake 3.25+ 与 Ninja。将 C++ SDK 解压到本地目录。" TextWrapping="Wrap"/>
     <StackPanel Id="cpp-fleck" Visibility="Visible" Spacing="14">
       <TextBlock Text="C++ · Fleck 页面" FontSize="20" FontWeight="SemiBold" Height="34"/>
-      <TextBlock Text="使用 1.2.0 SDK 在构建时生成 C++ 绑定。点击 +1，ObservableProperty 自动刷新计数。" TextWrapping="Wrap"/>
+      <TextBlock Text="C++ MVVM · 1.2.1 SDK 在构建时生成绑定。点击 +1，命令接收整数 step，计数达到 10 后按钮自动禁用。" TextWrapping="Wrap"/>
       <Slot Name="CMakeLists.txt"/>
       <Slot Name="main.fleck"/>
       <Slot Name="main.cpp"/>
+      <TextBlock Text="count 是可观察属性。dependsOn 把它分别关联到 caption 和 increment，值改变后刷新标题并重新判断按钮能否执行。" TextWrapping="Wrap"/>
+      <TextBlock Text="CommandParameter 直接写字面量时传入字符串。需要整数时请像本例一样绑定模型的整数字段。批量修改属性可用 sunfleck::batchUpdate。" TextWrapping="Wrap"/>
       <TextBlock Text="构建并运行" FontSize="20" FontWeight="Bold"/>
       <TextBox AcceptsReturn="true" Id="source-终端" Text="cmake -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=&quot;&lt;SDK目录&gt;&quot;&#10;cmake --build out&#10;cmake -E chdir out ./HelloSunfleck"/>
       <TextBlock Text="把 &lt;SDK目录&gt; 替换为对应语言 SDK 的解压位置，运行后会打开带有 Hello Sunfleck 的窗口。" TextWrapping="Wrap"/>
@@ -16,6 +18,8 @@
       <TextBlock Text="添加项目文件和入口代码，由宿主直接创建和配置控件。" TextWrapping="Wrap"/>
       <Slot Name="CMakeLists.txt"/>
       <Slot Name="main.cpp"/>
+      <TextBlock Text="count 是可观察属性。dependsOn 把它分别关联到 caption 和 increment，值改变后刷新标题并重新判断按钮能否执行。" TextWrapping="Wrap"/>
+      <TextBlock Text="CommandParameter 直接写字面量时传入字符串。需要整数时请像本例一样绑定模型的整数字段。批量修改属性可用 sunfleck::batchUpdate。" TextWrapping="Wrap"/>
       <TextBlock Text="构建并运行" FontSize="20" FontWeight="Bold"/>
       <TextBox AcceptsReturn="true" Id="source-终端" Text="cmake -S . -B out -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=&quot;&lt;SDK目录&gt;&quot;&#10;cmake --build out&#10;cmake -E chdir out ./HelloSunfleck"/>
       <TextBlock Text="把 &lt;SDK目录&gt; 替换为对应语言 SDK 的解压位置，运行后会打开带有 Hello Sunfleck 的窗口。" TextWrapping="Wrap"/>

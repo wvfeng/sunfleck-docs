@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 project(HelloSunfleck LANGUAGES C CXX)
-find_package(Sunfleck 1.2.0 CONFIG REQUIRED)
+find_package(Sunfleck 1.2.1 CONFIG REQUIRED)
 add_executable(HelloSunfleck main.c)
 target_link_libraries(HelloSunfleck PRIVATE Sunfleck::sunfleck)
 set_property(TARGET HelloSunfleck PROPERTY LINKER_LANGUAGE CXX)

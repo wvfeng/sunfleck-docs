@@ -1,6 +1,6 @@
 <Window xmlns="urn:sunfleck:v1" Model="Counter" Title="Hello Sunfleck" Width="360" Height="180">
   <StackPanel Padding="20" Spacing="8">
-    <TextBlock Text="{Binding count, StringFormat='Count: {0}'}"/>
-    <Button Content="+1" Command="{Binding increment}"/>
+    <TextBlock Text="{Binding caption}"/>
+    <Button Content="+1" Command="{Binding increment}" CommandParameter="{Binding step}"/>
   </StackPanel>
 </Window>

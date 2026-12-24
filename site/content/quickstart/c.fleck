@@ -3,7 +3,7 @@
     <TextBlock Text="新建空目录，准备 C11/C++ 工具链、CMake 3.25+ 与 Ninja。将 C SDK 解压到本地目录。" TextWrapping="Wrap"/>
     <StackPanel Id="c-fleck" Visibility="Visible" Spacing="14">
       <TextBlock Text="C · Fleck 页面" FontSize="20" FontWeight="SemiBold" Height="34"/>
-      <TextBlock Text="使用 1.2.0 SDK 在构建时把 main.fleck 编译成 C 资源。入口直接调用生成的 load_hello。" TextWrapping="Wrap"/>
+      <TextBlock Text="使用 1.2.1 SDK 在构建时把 main.fleck 编译成 C 资源。入口直接调用生成的 load_hello。" TextWrapping="Wrap"/>
       <Slot Name="CMakeLists.txt"/>
       <Slot Name="main.fleck"/>
       <Slot Name="main.c"/>

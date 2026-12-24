@@ -3,7 +3,7 @@
     <TextBlock Text="新建空目录，安装 .NET 10 SDK，并将 C# SDK 解压到本地目录。" TextWrapping="Wrap"/>
     <StackPanel Id="csharp-fleck" Visibility="Visible" Spacing="14">
       <TextBlock Text="C# · Fleck 页面" FontSize="20" FontWeight="SemiBold" Height="34"/>
-      <TextBlock Text="使用 1.2.0 SDK 和 CommunityToolkit.Mvvm。Toolkit 生成 Count 和 IncrementCommand，Sunfleck 检查页面绑定并生成访问代码。" TextWrapping="Wrap"/>
+      <TextBlock Text="使用 1.2.1 SDK 和 CommunityToolkit.Mvvm。Toolkit 生成 Count 和 IncrementCommand，Sunfleck 检查页面绑定并生成访问代码。" TextWrapping="Wrap"/>
       <Slot Name="HelloSunfleck.csproj"/>
       <Slot Name="main.fleck"/>
       <Slot Name="Program.cs"/>

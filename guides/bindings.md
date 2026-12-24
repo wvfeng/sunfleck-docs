@@ -411,11 +411,13 @@ app.RegisterAsyncCommandAdapter<IAsyncRelayCommand>(
 
 任务在 UI 线程发起，由命令决定并发策略。调用命令的 `Cancel()` 请求取消，方法应观察 `CancellationToken`。替换或释放适配器时也会请求取消。未取消的任务异常经应用回调传播。异步代码在窗口关闭后只应做清理。显式切换到后台后，访问控件前要使用 `app.InvokeAsync`。
 
-C++ 的 `RelayCommand` 接收执行函数和可选条件。可通过 `dependsOn(property)` 或 `dependsOn(model, "name")` 建立通知依赖，其他条件变化时调用 `notifyCanExecuteChanged()`。给 `AsyncRelayCommand` 按钮声明 `CommandMode="Async"`，引擎每次只运行一个任务。工作函数接收 `const CommandParameter&` 和 `CancellationToken`，可以调用 `token.throwIfCancelled()` 响应 `cancel()`。模型指针只在 UI 线程借用，异步参数请传字符串或数值等独立值。见 [C++ 命令与选择测试](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/tests/observable_collection.cpp)。
+C++ 1.2.1 使用 `sunfleck::mvvm::RelayCommand<T>` 接收标量或绑定行。可直接绑定异步命令的 `IsRunning`、`Error` 和 `CancelCommand`。见 [C++ MVVM 使用指南](cpp-mvvm.md)。
+
+C++ 的 `RelayCommand` 接收执行函数和可选条件。可通过 `dependsOn(property)` 或 `dependsOn(model, "name")` 建立通知依赖，其他条件变化时调用 `notifyCanExecuteChanged()`。给 `AsyncRelayCommand` 按钮声明 `CommandMode="Async"`，引擎每次只运行一个任务。工作函数接收 `const CommandParameter&` 和 `CancellationToken`，可以调用 `token.throwIfCancelled()` 响应 `cancel()`。模型指针只在 UI 线程借用，异步参数请传字符串或数值等独立值。见 [C++ 命令与选择测试](https://github.com/wvfeng/sunfleck-core/blob/v1.2.1/tests/observable_collection.cpp)。
 
 ### 视图与验证
 
-同一个集合可创建多个 `CollectionView<T>`。源集合结构变更会刷新视图。在 UI 线程设置筛选、稳定排序和分组，修改行内的筛选键或排序键后显式刷新。分组按键排序，并提供每组的起始位置和数量。重排保留仍可见行的身份与选择，移出视图的选中行会取消选择。分组信息可用于自行绘制分组标题。
+同一个集合可创建多个 `CollectionView<T>`。在 UI 线程设置筛选、稳定排序和分组。C++ 视图自动订阅行通知，独立可观察字段用 `view.observe(&Row::rank, &Row::category)` 声明，普通字段改动后调用源集合的 `notify(index)`。C# 修改行内筛选键或排序键后显式刷新。分组按键排序，并提供每组的起始位置和数量。重排保留仍可见行的身份与选择，移出视图的选中行会取消选择。分组信息可用于自行绘制分组标题。
 
 ```csharp
 using (view.DeferRefresh())
@@ -428,7 +430,7 @@ using (view.DeferRefresh())
 
 C# 通过 `Groups` 读取分组，视图用完后调用 `Dispose()` 退订。C++ 使用 `view.deferRefresh([&] { ... })` 包裹 `setFilter`、`setSort`、`setGroupBy`，通过 `groups()` 读取分组。C++ 比较器返回前一项是否排在后一项之前。源集合的生命周期应覆盖视图和选择对象。
 
-C# 的 `INotifyDataErrorInfo.ErrorsChanged` 会更新对应属性的错误。Toolkit 模型可继承 `ObservableValidator` 并同时标注 `[ObservableProperty, NotifyDataErrorInfo, Required]`。C++ 在 `sunfleck::ObservableValidator` 子类中调用 `setError("name", message)`，传空字符串清除。控件沿用 `ValidationStates`，可通过 `GetValidation(PropertyTarget.Text)` 或 C++ 的 `validation` 读取结果。输入限制和业务验证可分别处理。
+C# 的 `INotifyDataErrorInfo.ErrorsChanged` 会更新对应属性的错误。Toolkit 模型可继承 `ObservableValidator` 并同时标注 `[ObservableProperty, NotifyDataErrorInfo, Required]`。C++ 在 `sunfleck::ObservableValidator` 子类中通过 `addRule("name", name, rule)` 注册自动验证规则，提交前可调用 `validateAll()`。手动错误使用 `setError("name", message)`，传空字符串清除。控件沿用 `ValidationStates`，可通过 `GetValidation(PropertyTarget.Text)` 或 C++ 的 `validation` 读取结果。输入限制和业务验证可分别处理。
 
 信任并还原项目后，语言服务通过 Roslyn 获取 Toolkit 生成的符号。F12 可从 Fleck 跳到原字段或方法，在绑定路径上查找引用可查看同一项目中相同模型作用域的匹配项。未保存的 Fleck 和编辑器同步的 C# 文本优先于磁盘内容。项目无法加载时，生成成员的信息可能不完整。
 
