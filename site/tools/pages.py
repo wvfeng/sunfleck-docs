@@ -169,7 +169,7 @@ def component_page(name, source, schema, category, base_attributes, parent, opti
     body.append(example)
 
     props = {row.attrib["Id"]: row.attrib["Text"] for row in descriptions}
-    attributes = {attr["name"]: attr for attr in schema["attributes"] if attr["name"] != "Icon"}
+    attributes = {attr["name"]: attr for attr in schema["attributes"] if attr["name"] != "Icon" or name in ("Button", "ToggleButton")}
     for prop in schema.get("propertyElements", []):
         attributes[prop["name"]] = prop
     if props.keys() - attributes.keys():

@@ -16,6 +16,12 @@ TYPES = {
 }
 
 DESCRIPTIONS = {
+    "AccessibleName": "提供辅助技术使用的本地化名称，纯图标命令应明确指定。",
+    "Icon": "设置命令图标，图标与文字默认整体居中。可使用内置名称 Save 或 Refresh。",
+    "Appearance": "选择命令外观。主操作使用 Primary，弱化操作可用 Subtle，破坏性操作可用 Danger。",
+    "Overflow": "命令栏中的收纳策略。Auto 随可用空间收纳，Always 始终在菜单中，Never 留在主栏。",
+    "ToolTip": "鼠标悬停时显示的单行说明。",
+    "IsEqualWidth": "是否等宽排列。页签默认等宽，命令栏默认按内容宽度排列。",
     "ItemContainerStyle": "为生成的容器指定默认样式，支持动态资源、Trigger、MultiTrigger 和 DataTrigger。",
     "ItemContainerStyleSelector": "按 Path 字段或项目标签匹配 StyleCase 的 Value。SDK 回调可覆盖匹配规则，未命中时使用默认容器样式。",
     "ItemsPanel": "ItemsControl 支持 StackPanel 和 WrapPanel。ListView 支持纵向 StackPanel 和指定 Columns 的 UniformGrid。",

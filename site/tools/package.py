@@ -28,7 +28,7 @@ def package(site, output, ports):
     required = ['index.html', 'sunfleck.js', 'sunfleck.wasm', 'sunfleck.data', 'main.js',
                 'host.js', 'renderer.js', 'text-input.js', 'blue-marble.jpg',
                 'licenses/OFL-CJK.txt', 'licenses/OFL-Mono.txt', 'licenses/SheenBidi-LICENSE.txt',
-                'licenses/Sunfleck-LICENSE.txt', 'licenses/FreeType.txt',
+                'licenses/Microsoft-Fluent-System-Icons-LICENSE.txt', 'licenses/Sunfleck-LICENSE.txt', 'licenses/FreeType.txt',
                 'licenses/HarfBuzz.txt', 'licenses/Emscripten.txt']
     for name in required:
         if not (site / name).is_file():

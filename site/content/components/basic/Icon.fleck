@@ -1,0 +1,14 @@
+<Window xmlns="urn:sunfleck:v1" Title="图标">
+  <StackPanel>
+    <TextBlock Id="summary" Text="使用内置 Microsoft Fluent System Icons 显示矢量图形。"/>
+    <StackPanel Id="demo">
+      <Icon Source="Settings" AccessibleName="设置" Width="32" Height="32" HorizontalAlignment="Center"/>
+    </StackPanel>
+    <StackPanel Id="guide">
+      <TextBlock Text="内置名称区分大小写。图标会随主题和 DPI 绘制。纯图标命令可直接使用 Button.Icon，并为按钮指定本地化的 AccessibleName。" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Id="api">
+      <TextBlock Id="Source" Text="图标名称，例如 Save、Settings 或 Refresh。"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -411,9 +411,9 @@ app.RegisterAsyncCommandAdapter<IAsyncRelayCommand>(
 
 任务在 UI 线程发起，由命令决定并发策略。调用命令的 `Cancel()` 请求取消，方法应观察 `CancellationToken`。替换或释放适配器时也会请求取消。未取消的任务异常经应用回调传播。异步代码在窗口关闭后只应做清理。显式切换到后台后，访问控件前要使用 `app.InvokeAsync`。
 
-C++ 1.2.1 使用 `sunfleck::mvvm::RelayCommand<T>` 接收标量或绑定行。可直接绑定异步命令的 `IsRunning`、`Error` 和 `CancelCommand`。见 [C++ MVVM 使用指南](cpp-mvvm.md)。
+C++ 1.3.0 使用 `sunfleck::mvvm::RelayCommand<T>` 接收标量或绑定行。可直接绑定异步命令的 `IsRunning`、`Error` 和 `CancelCommand`。见 [C++ MVVM 使用指南](cpp-mvvm.md)。
 
-C++ 的 `RelayCommand` 接收执行函数和可选条件。可通过 `dependsOn(property)` 或 `dependsOn(model, "name")` 建立通知依赖，其他条件变化时调用 `notifyCanExecuteChanged()`。给 `AsyncRelayCommand` 按钮声明 `CommandMode="Async"`，引擎每次只运行一个任务。工作函数接收 `const CommandParameter&` 和 `CancellationToken`，可以调用 `token.throwIfCancelled()` 响应 `cancel()`。模型指针只在 UI 线程借用，异步参数请传字符串或数值等独立值。见 [C++ 命令与选择测试](https://github.com/wvfeng/sunfleck-core/blob/v1.2.1/tests/observable_collection.cpp)。
+C++ 的 `RelayCommand` 接收执行函数和可选条件。可通过 `dependsOn(property)` 或 `dependsOn(model, "name")` 建立通知依赖，其他条件变化时调用 `notifyCanExecuteChanged()`。给 `AsyncRelayCommand` 按钮声明 `CommandMode="Async"`，引擎每次只运行一个任务。工作函数接收 `const CommandParameter&` 和 `CancellationToken`，可以调用 `token.throwIfCancelled()` 响应 `cancel()`。模型指针只在 UI 线程借用，异步参数请传字符串或数值等独立值。见 [C++ 命令与选择测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.0/tests/observable_collection.cpp)。
 
 ### 视图与验证
 

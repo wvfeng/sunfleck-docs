@@ -1,0 +1,15 @@
+<Window xmlns="urn:sunfleck:v1" Title="命令栏">
+  <StackPanel>
+    <TextBlock Id="summary" Text="按内容排列命令，在空间不足时将部分操作收入菜单。"/>
+    <StackPanel Id="demo">
+      <CommandBar Spacing="8" Text="更多操作" AccessibleName="文件操作"><Button Icon="Save" Content="保存" Appearance="Primary" Overflow="Never"/><Button Icon="Refresh" Content="刷新"/><Button Icon="Delete" Content="删除" Appearance="Danger" Overflow="Always"/></CommandBar>
+    </StackPanel>
+    <StackPanel Id="guide">
+      <TextBlock Text="优先保留常用命令，低频操作可设为 Always。按钮默认按内容排列，设为等宽时取主栏候选项中的最大宽度。用方向键移动焦点，Esc 关闭菜单。" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Id="api">
+      <TextBlock Id="IsEqualWidth" Text="是否使用相同的命令宽度，默认为 false。"/>
+      <TextBlock Id="Text" Text="更多操作按钮的本地化名称。"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

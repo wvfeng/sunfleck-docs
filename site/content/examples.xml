@@ -1,4 +1,10 @@
 <Examples>
+  <Button Title="图标与命令" Description="图标和文字默认一起居中。隐藏文字时，为命令保留可访问名称。">
+    <WrapPanel Spacing="8">
+      <Button Icon="Save" Appearance="Primary" Content="保存"/>
+      <Button Icon="Refresh" Appearance="Subtle" AccessibleName="刷新" ToolTip="刷新"/>
+    </WrapPanel>
+  </Button>
   <Button Title="主操作与次操作" Description="保存使用 SfAction，取消使用 SfQuietAction。两个样式都来自 SDK 的标准资源字典。">
     <StackPanel Spacing="10">
       <StackPanel.Resources><ResourceDictionary Source="sunfleck:Standard"/></StackPanel.Resources>
