@@ -125,6 +125,29 @@ async function checkControlExamples(page, output, renderer) {
   await visit('TreeItem');
   await click(page, '展开');
   await checkCode('IsExpanded="false"');
+  await visit('Expander');
+  const checkDetails = async direction => {
+    const snapshot = await nodes(page);
+    const header = snapshot.find(node => node.name === '构建详情');
+    const body = snapshot.find(node => node.name === '已完成编译与测试。');
+    assert.ok(header?.expanded && body, 'Expander shows its content');
+    if (direction === 'Down') assert.ok(body.y >= header.y + header.height);
+    if (direction === 'Up') assert.ok(body.y + body.height <= header.y);
+    if (direction === 'Left') assert.ok(body.x + body.width <= header.x);
+    if (direction === 'Right') assert.ok(body.x >= header.x + header.width);
+  };
+  await checkDetails('Down');
+  await click(page, '构建详情');
+  await waitForText(page, '已完成编译与测试。', false);
+  await click(page, '构建详情');
+  await waitForText(page, '已完成编译与测试。');
+  for (const [caption, direction] of [['向上', 'Up'], ['向左', 'Left'], ['向右', 'Right']]) {
+    await configure('展开方向', caption);
+    await checkDetails(direction);
+  }
+  await checkCode('ExpandDirection="Right"');
+  await click(page, '恢复默认');
+  await checkDetails('Down');
   await visit('ComboBox');
   await configure('选中索引', '2');
   await checkCode('SelectedIndex="2"');

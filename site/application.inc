@@ -373,6 +373,11 @@ void apply_setting(const Setting& item, uint32_t index)
     } else if (item.property == UI_PROPERTY_VALUE && item.kind == UI_VALUE_BOOL) {
         // The state aliases share Value. Choices are false, true and optionally null.
         result = ui_node_set_value(target, index);
+    } else if (item.property == UI_PROPERTY_EXPAND_DIRECTION) {
+        // The choices follow ui_expand_direction: Down, Up, Left, Right.
+        value.kind = UI_VALUE_ENUM;
+        value.integer = index;
+        result = ui_node_set_property(target, *item.property, &value);
     } else if (item.kind == UI_VALUE_ENUM) {
         result = ui_node_set_orientation(target, std::string_view(literal) == "Horizontal" ? UI_HORIZONTAL : UI_VERTICAL);
     } else {

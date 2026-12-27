@@ -26,6 +26,7 @@ PROPERTIES = {
     "IsEnabled": ("可用", "IS_ENABLED", "BOOL"),
     "IsChecked": ("选中", "VALUE", "BOOL"),
     "IsExpanded": ("展开", "VALUE", "BOOL"),
+    "ExpandDirection": ("展开方向", "EXPAND_DIRECTION", "ENUM"),
     "SelectedIndex": ("选中索引", "VALUE", "INT"),
     "Minimum": ("最小值", "MINIMUM", "INT"),
     "Maximum": ("最大值", "MAXIMUM", "INT"),
@@ -76,7 +77,7 @@ SETTINGS = {
     "TabView": "IsEnabled SelectedIndex:0,1 Height:132,176,210",
     "NavigationView": "IsEnabled SelectedIndex:0,1",
     "DataGrid": "IsEnabled Height:156,220,280",
-    "Expander": "IsEnabled",
+    "Expander": "IsEnabled ExpandDirection:Down,Up,Left,Right",
     "DocumentView": "Height:100,130,200",
     "DockPanel": "Spacing:4,8,16 Height:112,160,210",
     "Canvas": "Height:96,112,164",
@@ -99,6 +100,7 @@ PATHS = {
 CAPTIONS = {**{data: caption for caption, data in PATHS.items()},
             "false": "未选中", "true": "已选中", "null": "半选",
             "Information": "信息", "Success": "成功", "Warning": "警告", "Error": "错误",
+            "Down": "向下", "Up": "向上", "Left": "向左", "Right": "向右",
             "Horizontal": "横向", "Vertical": "纵向", "#17334D": "深蓝", "#087995": "湖蓝",
             "#B54708": "琥珀", "#E3F3F6": "浅青", "#E8ECFF": "淡紫", "#FEF0D8": "杏色"}
 

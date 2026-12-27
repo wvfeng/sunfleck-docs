@@ -9,12 +9,13 @@
       </Expander>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
+      <TextBlock Text="折叠时，箭头向右指向标题。展开后，箭头指向正文，默认向下。可在示例中切换展开方向，再单击标题观察变化。选择向右展开时，两种状态下箭头都向右。" TextWrapping="Wrap"/>
       <TextBlock Text="标题始终可见。将 IsExpanded 绑定到模型可以保存展开状态。ContentTemplate 定义正文内容。Template 可定制正文外观，折叠时会保留正文节点。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Header" Text="显示在展开按钮旁的标题。"/>
-      <TextBlock Id="IsExpanded" Text="是否显示详细内容。"/>
-      <TextBlock Id="ExpandDirection" Text="内容相对于标题展开的方向。"/>
+      <TextBlock Id="IsExpanded" Text="是否显示正文。折叠时箭头向右指向标题，展开时指向正文。"/>
+      <TextBlock Id="ExpandDirection" Text="正文相对于标题的位置，也决定展开后的箭头方向。可选 Down（默认）、Up、Left、Right。"/>
     </StackPanel>
   </StackPanel>
 </Window>

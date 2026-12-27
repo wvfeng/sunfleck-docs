@@ -153,7 +153,9 @@ cmake --build --preset debug --target fleck_preview fleckc
 
 ### 展开和收起内容
 
-`Expander` 默认收起，正文沿 `Down` 方向展开。可将 `ExpandDirection` 设置为 `Up`、`Left` 或 `Right`。点击标题或在标题获得焦点后按空格键切换状态。正文在收起时不占布局空间，也不能接收输入。
+`Expander` 默认收起，箭头向右指向标题。展开后，箭头指向正文。`ExpandDirection` 默认为 `Down`（向下），也可设置为 `Up`、`Left` 或 `Right`。选择 `Right` 时，标题和正文都在箭头右侧，因此两种状态下箭头都向右。
+
+点击标题或在标题获得焦点后按空格键切换状态。正文在收起时不占布局空间，也不能接收输入。
 
 ```xml
 <Expander Header="高级选项" ExpandDirection="Down" IsExpanded="false">
