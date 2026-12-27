@@ -26,4 +26,6 @@ node tests/deployment.cjs http://127.0.0.1:8791/nested/guide/
 node tests/development/check-doc-links.js
 ```
 
+子目录部署回归会验证加载动画、并行下载进度、旧版缓存、强制刷新、延迟图片、分片完整性和失败重试。检查网络请求时，应看到带内容摘要的模块地址和二进制分片。未输入子集外文字时，不应出现 `fallback-` 请求。更新发布时，确认 CDN 对首页重新取源，并按[加载与更新](../site/README.md#加载与更新)配置缓存。
+
 浏览器用例读取 `SUNFLECK_BROWSER_TEST_MODULES`。可将它设为包含 playwright-core 的依赖目录，例如安装过依赖的 `tests/web`。

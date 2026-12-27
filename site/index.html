@@ -7,11 +7,120 @@
   <link rel="icon" href="data:,">
   <title>Sunfleck 组件文档</title>
   <style>
-    html,body { margin:0;width:100%;height:100%;overflow:hidden;background:#fafafa; }
-    canvas { display:block;width:100%;height:100%;touch-action:none;outline:none; }
-    #status { position:fixed;inset:40% 12% auto;font:16px/1.7 system-ui;color:#394659;white-space:pre-wrap; }
-    #status:empty { display:none; }
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#fff; }
+    body { font:16px/1.6 system-ui, "Microsoft YaHei", sans-serif; }
+    canvas { display:block; width:100%; height:100%; touch-action:none; outline:none; }
+    #status { position:fixed; inset:40% 12% auto; color:#394659; white-space:pre-wrap; }
+    #status:empty, body:not([data-ready="true"]) #status, body[data-ready="true"] #loading { display:none; }
+    #loading {
+      --page:#fff; --ink:#0b516b; --text:#45677d; --accent:#4355bd;
+      --track:#e6edf4; --paper:#e4f5f7; --on-accent:#fff;
+      position:fixed; inset:0; display:grid; place-items:center; overflow:auto;
+      padding:24px 20px; background:var(--page); color:var(--text); text-align:center;
+    }
+    .loader { width:min(100%, 18rem); }
+    .mark { display:block; width:4.75rem; height:auto; margin:0 auto; color:var(--ink); }
+    .sun { color:var(--accent); animation:rise 2.4s ease-in-out infinite; }
+    h1 { margin:12px 0 24px; color:var(--ink); font-size:clamp(1.2rem, 6vw, 1.5rem); font-weight:600; }
+    .track { height:5px; overflow:hidden; border-radius:6px; background:var(--track); }
+    .bar { height:100%; border-radius:inherit; background:var(--accent); transition:width .2s ease-out; }
+    .track:not([aria-valuenow]) .bar { width:38%; animation:sweep 1.5s ease-in-out infinite; }
+    .details { display:flex; justify-content:space-between; gap:12px; margin-top:10px; font-size:.875rem; text-align:left; }
+    #stage { overflow-wrap:anywhere; }
+    #percent { color:var(--accent); font-variant-numeric:tabular-nums; }
+    #failure p { margin:0 0 18px; }
+    #failure button {
+      padding:9px 22px; border:1px solid transparent; border-radius:8px; font:inherit;
+      font-weight:600; color:var(--on-accent); background:var(--accent); cursor:pointer;
+    }
+    #failure button:hover { filter:brightness(1.1); }
+    #failure button:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
+    #loading.failed .sun { animation:none; }
+    @keyframes rise { 50% { transform:translateY(-3px); } }
+    @keyframes sweep { from { transform:translateX(-100%); } to { transform:translateX(265%); } }
+    @media (prefers-color-scheme:dark) {
+      #loading {
+        --page:#101921; --ink:#bae5f0; --text:#b2c7d7; --accent:#a6b4ff;
+        --track:#2c4050; --paper:#183849; --on-accent:#151e45;
+      }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .sun, .track:not([aria-valuenow]) .bar { animation:none; }
+      .track:not([aria-valuenow]) .bar { margin:auto; }
+      .bar { transition:none; }
+    }
   </style>
+  <noscript><style>#pending { display:none; } .sun { animation:none; }</style></noscript>
 </head>
-<body><canvas aria-label="Sunfleck 文档网站" tabindex="0"></canvas><div id="status" role="status">正在加载 Sunfleck 文档…</div><noscript>阅读文档需要启用 JavaScript 与 WebAssembly。</noscript><script type="module" src="./main.js"></script></body>
+<body>
+  <canvas aria-label="Sunfleck 文档网站" tabindex="0"></canvas>
+  <div id="status" role="status"></div>
+  <div id="loading">
+    <div class="loader">
+      <svg class="mark" width="80" height="68" viewBox="0 0 80 68" fill="none" stroke="currentColor"
+           stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <g class="sun">
+          <circle cx="40" cy="31" r="10" fill="currentColor"/>
+          <path d="M40 7v6 M23 14l4 4 M57 14l-4 4 M16 25l6 1.5 M64 25l-6 1.5"/>
+        </g>
+        <path fill="var(--paper)" d="M7 29Q25 28 40 38Q55 28 73 29V54Q55 53 40 63Q25 53 7 54Z"/>
+        <path d="M40 38v25 M16 38q8 0 15 4 M64 38q-8 0-15 4 M16 46q8 0 15 4 M64 46q-8 0-15 4"/>
+      </svg>
+      <h1>Sunfleck 组件文档</h1>
+      <div id="pending">
+        <div class="track" role="progressbar" aria-labelledby="stage"><div class="bar"></div></div>
+        <div class="details">
+          <span id="stage" role="status">正在加载文档…</span>
+          <span id="percent" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div id="failure" hidden>
+        <p role="alert">文档加载失败，请检查网络后重试。</p>
+        <button type="button">重新加载</button>
+      </div>
+      <noscript>阅读文档需要启用 JavaScript 与 WebAssembly。</noscript>
+    </div>
+  </div>
+  <script type="module">
+    const loading = document.getElementById('loading');
+    const pending = document.getElementById('pending');
+    const stage = document.getElementById('stage');
+    const percent = document.getElementById('percent');
+    const track = pending.querySelector('.track');
+    const bar = track.firstElementChild;
+    const failure = document.getElementById('failure');
+    const retry = failure.querySelector('button');
+
+    window.docLoading = {
+      progress(loaded, total, label) {
+        if (!failure.hidden) return;
+        if (label && stage.textContent !== label) stage.textContent = label;
+        if (!Number.isFinite(loaded) || !Number.isFinite(total) || total <= 0) {
+          track.removeAttribute('aria-valuenow');
+          bar.style.removeProperty('width');
+          percent.textContent = '';
+          return;
+        }
+        const value = Math.floor(100 * Math.max(0, Math.min(1, loaded / total)));
+        track.setAttribute('aria-valuenow', value);
+        percent.textContent = bar.style.width = value + '%';
+      },
+      fail(error) {
+        if (!failure.hidden) return;
+        document.getElementById('status').textContent = String(error);
+        pending.hidden = true;
+        loading.classList.add('failed');
+        failure.hidden = false;
+        retry.focus({ preventScroll:true });
+      }
+    };
+
+    retry.addEventListener('click', () => {
+      const url = new URL(location.href);
+      url.searchParams.set('_retry', Math.random().toString(36).slice(2));
+      location.replace(url.href);
+    });
+    import('./main.js').catch(error => window.docLoading.fail(error));
+  </script>
+</body>
 </html>

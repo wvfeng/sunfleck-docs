@@ -1,5 +1,115 @@
 import createModule from './sunfleck.js';
 import { attachHost, loadHostedFont } from './host.js';
+import assets from './assets.js';
+
+const loading = window.docLoading;
+const assetUrl = path => new URL('../../' + path, import.meta.url);
+
+async function readPart(part, progress) {
+  // Track the high water mark per request so retrying a damaged chunk doesn't
+  // count its bytes twice or make the progress bar jump backwards.
+  let reported = 0;
+  for (let attempt = 0; ; ++attempt) {
+    const url = assetUrl(part.path);
+    if (attempt) url.searchParams.set('_retry', Math.random().toString(36).slice(2));
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    try {
+      const response = await fetch(url, { signal: controller.signal, cache: attempt ? 'reload' : 'default' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}: ${part.path}`);
+      const reader = response.body.getReader();
+      const bytes = new Uint8Array(part.bytes);
+      let offset = 0;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        bytes.set(value, offset);
+        offset += value.length;
+        if (offset > reported) {
+          progress?.(offset - reported);
+          reported = offset;
+        }
+      }
+      if (offset !== part.bytes) throw new Error(`Incomplete download: ${part.path}`);
+      if (globalThis.crypto?.subtle) {
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+        if (Array.from(hash, n => n.toString(16).padStart(2, '0')).join('') !== part.sha256) {
+          throw new Error(`Asset mismatch: ${part.path}`);
+        }
+      }
+      return bytes;
+    } catch (error) {
+      controller.abort();
+      if (attempt) throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+}
+
+async function unpack(payload, progress) {
+  if (!globalThis.DecompressionStream) throw new Error('请使用支持 gzip 解压的新版浏览器。');
+  const chunks = new Array(payload.parts.length);
+  let next = 0;
+  async function worker() {
+    while (next < chunks.length) {
+      const index = next++;
+      chunks[index] = await readPart(payload.parts[index], progress);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, chunks.length) }, worker));
+  const stream = new Blob(chunks).stream().pipeThrough(new DecompressionStream('gzip'));
+  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  if (bytes.length !== payload.bytes) throw new Error('解压后的资源大小不符。');
+  return bytes;
+}
+
+function installFont(role, bytes) {
+  const pointer = module._sf_alloc(bytes.length);
+  if (!pointer) throw new Error('Out of memory');
+  try {
+    module.HEAPU8.set(bytes, pointer);
+    check(module._sf_font(role, pointer, bytes.length), 'font');
+  } finally {
+    module._sf_free(pointer);
+  }
+}
+
+let fullFont;
+const covered = new Set(assets.characters);
+function ensureInputFont(text) {
+  if (fullFont) return;
+  for (const char of text) {
+    if (char <= ' ' || covered.has(char)) continue;
+    fullFont = unpack(assets.payloads.fallback).then(async bytes => {
+      installFont(0, bytes);
+      await loadHostedFont(bytes);
+      host?.paint();
+    }).catch(error => {
+      fullFont = undefined;
+      console.warn('无法加载补充字体', error);
+    });
+    break;
+  }
+}
+
+async function startRuntime() {
+  const { wasm, font, mono } = assets.payloads;
+  const total = [wasm, font, mono].flatMap(p => p.parts).reduce((n, part) => n + part.bytes, 0);
+  let loaded = 0;
+  const progress = delta => loading.progress(loaded += delta, total, '正在下载文档和字体');
+  progress(0);
+  const runtime = unpack(wasm, progress).then(wasmBinary => createModule({ wasmBinary }));
+  const uiFont = unpack(font, progress).then(async bytes => {
+    await loadHostedFont(bytes);
+    return bytes;
+  });
+  const [instance, normal, code] = await Promise.all([runtime, uiFont, unpack(mono, progress)]);
+  loading.progress(total, total, '正在绘制页面');
+  module = instance;
+  installFont(0, normal);
+  installFont(1, code);
+}
 
 const canvas = document.querySelector('canvas');
 const status = document.querySelector('#status');
@@ -36,12 +146,25 @@ function updatePage() {
   host?.paint();
 }
 
-function navigate() {
+let imageReady;
+function ensureImage() {
+  imageReady ??= loadSampleImage().catch(error => {
+    imageReady = undefined;
+    throw error;
+  });
+  return imageReady;
+}
+
+async function navigate() {
+  const target = route();
   try {
-    check(withText(route(), id => module._sf_navigate(id)), 'navigation');
+    if (target === 'Image') await ensureImage();
+    if (target !== route()) return;
+    check(withText(target, id => module._sf_navigate(id)), 'navigation');
     updatePage();
   } catch (error) {
-    status.textContent = '暂时无法打开页面。请结束当前操作后重试。';
+    if (target !== route()) return;
+    status.textContent = '暂时无法打开页面，请重试。';
     console.error(error);
   }
 }
@@ -66,7 +189,7 @@ function drain() {
 }
 
 async function loadSampleImage() {
-  const response = await fetch('./blue-marble.jpg');
+  const response = await fetch(assetUrl(assets.image));
   if (!response.ok) throw new Error(`HTTP ${response.status}: blue-marble.jpg`);
   const bitmap = await createImageBitmap(await response.blob());
   let pixels;
@@ -93,25 +216,8 @@ async function loadSampleImage() {
 }
 
 try {
-  const response = await fetch('./sunfleck.data');
-  if (!response.ok) throw new Error(`HTTP ${response.status}: sunfleck.data`);
-  let packageBytes = await response.arrayBuffer();
-  module = await createModule({ getPreloadedPackage: () => {
-    const bytes = packageBytes;
-    packageBytes = null;
-    return bytes;
-  } });
-  await loadHostedFont(module.FS.readFile('/sunfleck/font.ttf'));
-  const mono = module.FS.readFile('/sunfleck/mono.ttf');
-  const font = module._sf_alloc(mono.length);
-  if (!font) throw new Error('Out of memory');
-  try {
-    module.HEAPU8.set(mono, font);
-    check(module._sf_font(font, mono.length), 'mono font');
-  } finally {
-    module._sf_free(font);
-  }
-  await loadSampleImage();
+  await startRuntime();
+  if (route() === 'Image') await ensureImage();
   check(withText(route(), id => module._sf_start(id)), 'start');
   host = attachHost(document.querySelector('canvas'), {
     wasmModule: module,
@@ -140,8 +246,10 @@ try {
       if (state?.error) throw new Error(`Text read failed: ${state.error}`);
       return state;
     },
-    updateText: (session, revision, text, first, last, backward) =>
-      withText(text, (pointer, size) => module._sf_text_update(session, revision, pointer, size, first, last, backward)),
+    updateText: (session, revision, text, first, last, backward) => {
+      ensureInputFont(text);
+      return withText(text, (pointer, size) => module._sf_text_update(session, revision, pointer, size, first, last, backward));
+    },
     previewText: (session, revision, text, first, last, backward, cs, ce) =>
       withText(text, (pointer, size) => module._sf_text_preview(session, revision, pointer, size, first, last, backward, cs, ce)),
     hitText: (session, revision, x, y) => module._sf_text_hit(session, revision, x, y),
@@ -184,6 +292,6 @@ try {
   updatePage();
   document.body.dataset.ready = 'true';
 } catch (error) {
-  status.textContent = '文档加载失败。请刷新重试。\n' + String(error);
+  loading.fail(error);
   console.error(error);
 }

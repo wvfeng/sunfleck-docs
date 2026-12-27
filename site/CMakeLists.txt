@@ -59,32 +59,48 @@ add_custom_command(OUTPUT "${generated_pages}" "${generated_models}"
   DEPENDS "${site_inputs}" ${tutorials} ${pages} ${model_sources} shell.fleck sdk-links.json tools/pages.py tools/playground.py content/examples.xml tools/api_zh.py ${fleckc_dependencies} VERBATIM)
 add_custom_target(check_pages DEPENDS "${generated_pages}" "${generated_models}")
 
-add_executable(documentation main.cpp "${generated_pages}" "${generated_models}")
-target_link_libraries(documentation PRIVATE Sunfleck::sunfleck)
-target_include_directories(documentation PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+add_executable(doc_runtime main.cpp "${generated_pages}" "${generated_models}")
+target_link_libraries(doc_runtime PRIVATE Sunfleck::sunfleck)
+target_include_directories(doc_runtime PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
 set(web "${CMAKE_CURRENT_BINARY_DIR}/web")
-set_target_properties(documentation PROPERTIES OUTPUT_NAME sunfleck SUFFIX .js
-  RUNTIME_OUTPUT_DIRECTORY "${web}")
-target_link_options(documentation PRIVATE --no-entry
+set(runtime "${CMAKE_CURRENT_BINARY_DIR}/runtime")
+set_target_properties(doc_runtime PROPERTIES OUTPUT_NAME sunfleck SUFFIX .js
+  RUNTIME_OUTPUT_DIRECTORY "${runtime}")
+target_link_options(doc_runtime PRIVATE --no-entry
   -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web -sALLOW_MEMORY_GROWTH=1
   -sSTACK_SIZE=524288 -sSTACK_OVERFLOW_CHECK=1
-  "-sEXPORTED_RUNTIME_METHODS=['HEAPU8','FS','UTF8ToString']"
-  "--preload-file=${SUNFLECK_DOC_FONT}@/sunfleck/font.ttf"
-  "--preload-file=${SUNFLECK_DOC_MONO}@/sunfleck/mono.ttf")
-set_property(TARGET documentation APPEND PROPERTY LINK_DEPENDS "${SUNFLECK_DOC_FONT}" "${SUNFLECK_DOC_MONO}")
+  "-sEXPORTED_RUNTIME_METHODS=['HEAPU8','UTF8ToString']")
 
-foreach(asset IN ITEMS index.html main.js)
-  configure_file("${asset}" "${web}/${asset}" COPYONLY)
-endforeach()
+# Keep Python packages isolated from the SDK. An existing matching installation
+# (including an offline PYTHONPATH) needs no download.
+set(font_deps "${CMAKE_CURRENT_BINARY_DIR}/font-deps")
+set(font_requirements "${CMAKE_CURRENT_SOURCE_DIR}/tools/requirements-fonts.txt")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${font_requirements}")
+execute_process(COMMAND "${Python3_EXECUTABLE}" -c
+  "import sys; sys.path.insert(0, sys.argv[1]); import fontTools; assert 'fonttools==' + fontTools.__version__ == open(sys.argv[2]).read().strip().lower()"
+  "${font_deps}" "${font_requirements}" RESULT_VARIABLE missing_fonts ERROR_QUIET)
+if(missing_fonts)
+  execute_process(COMMAND "${Python3_EXECUTABLE}" -m pip install --disable-pip-version-check
+    --target "${font_deps}" --upgrade --no-deps --only-binary=:all: --platform any -r "${font_requirements}"
+    COMMAND_ERROR_IS_FATAL ANY)
+endif()
+set(font_outputs "${runtime}/font.otf" "${runtime}/mono.ttf" "${runtime}/coverage.json")
+add_custom_command(OUTPUT ${font_outputs}
+  COMMAND "${CMAKE_COMMAND}" -E env --modify "PYTHONPATH=path_list_prepend:${font_deps}" --
+    "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/subset_fonts.py"
+    --pages "${generated_pages}" --cjk "${SUNFLECK_DOC_FONT}" --mono "${SUNFLECK_DOC_MONO}" --output-dir "${runtime}"
+  DEPENDS tools/subset_fonts.py "${font_requirements}" "${generated_pages}" application.inc main.cpp main.js
+    ${model_sources} "${SUNFLECK_DOC_FONT}" "${SUNFLECK_DOC_MONO}" VERBATIM)
+
 if(COMMAND sunfleck_enable_web_inspector)
-  sunfleck_enable_web_inspector(documentation "${web}")
+  sunfleck_enable_web_inspector(doc_runtime "${web}")
 elseif(CMAKE_BUILD_TYPE STREQUAL "Debug")
   message(FATAL_ERROR "Install a Wasm SDK with sunfleck_enable_web_inspector for Debug builds.")
 endif()
-configure_file(assets/images/blue-marble.jpg "${web}/blue-marble.jpg" COPYONLY)
-foreach(asset IN ITEMS host.js renderer.js text-input.js)
-  configure_file("${Sunfleck_WEB_ASSETS}/${asset}" "${web}/${asset}" COPYONLY)
-endforeach()
+add_custom_target(documentation ALL
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/bundle.py"
+    "${runtime}" "${web}" "${Sunfleck_WEB_ASSETS}" "${SUNFLECK_DOC_FONT}" "$<CONFIG>"
+  DEPENDS doc_runtime ${font_outputs} VERBATIM)
 foreach(license IN ITEMS Microsoft-Fluent-System-Icons-LICENSE.txt SheenBidi-LICENSE.txt Sunfleck-LICENSE.txt)
   configure_file("${Sunfleck_WEB_ASSETS}/${license}" "${web}/licenses/${license}" COPYONLY)
 endforeach()

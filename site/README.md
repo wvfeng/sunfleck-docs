@@ -23,11 +23,23 @@ $env:PATH = "$sdk/bin;$(Split-Path $python);$env:PATH"
 
 可在站点打开 [Icon](http://127.0.0.1:8790/#/Icon)、[Button](http://127.0.0.1:8790/#/Button) 和 [CommandBar](http://127.0.0.1:8790/#/CommandBar) 验证图文命令及溢出菜单。分发站点时请保留 `licenses/Microsoft-Fluent-System-Icons-LICENSE.txt`，打包检查会核对该文件是否存在。
 
+## 加载与更新
+
+首次加载时会显示动画和下载进度。Wasm、中文界面字体和等宽字体并行下载，每个压缩分片最多 512 KiB。浏览器按顺序合并每组分片，通过 `DecompressionStream` 解压，请使用支持该接口的现代浏览器。失败的分片会带随机参数重试一次，仍然失败时可点击「重新加载」并保留当前页面地址。图片在访问 Image 示例时请求，输入子集以外的文字时才下载完整中文字体。
+
+构建时用 fontTools 生成字体子集。Python 环境缺少固定版本时，CMake 使用 `python -m pip` 将它安装到构建目录内。离线构建见[字体准备和复核](assets/fonts/README.md#构建和校验)。
+
+`index.html` 引用按内容摘要命名的模块目录。脚本、Wasm、字体或图片发生变化后，入口会引用新目录，未变的分片仍可复用。部署时先上传 `assets/` 再切换入口，保留旧页面仍需要的资源。首次从旧站升级时清除 CDN 的首页和 `/index.html` 缓存。请保留 `licenses/`，不要把构建中间目录 `out/runtime` 上传到站点。
+
+- 根路径和 `index.html` 不缓存，`resources.json` 使用前重新验证。只有带摘要的 `assets/` 适合长期缓存。
+- `.bin` 分片按原始字节发送，使用 `application/octet-stream`。不要手工标成 `Content-Encoding: gzip`，单片并非独立的 gzip 文件。脚本和 HTML 的 `.gz` 副本仍按正常 HTTP 压缩规则发送。参见 [Nginx 示例](deploy/nginx.conf)。
+- `resources.json` 记录入口、各资源解压后的大小、分片文件及 SHA-256。计算首屏二进制下载量时，累加 `payloads` 中 `wasm`、`font`、`mono` 的 `parts[].bytes`。完整分发包还包含后备字体和许可文件。
+
 ## EdgeOne Makers 部署
 
 关联 `sunfleck-docs` 仓库后，将 Makers 的根目录设为 `site`，框架预设选「其他」或「自定义」。[edgeone.json](edgeone.json) 指定安装命令 `true`、编译命令 `npm run build` 和输出目录 `out/makers/site/web`。如果控制台要求填写这些字段，使用相同的值。
 
-构建命令在 Linux x86_64 上运行，需要 Bash、curl、tar、Node.js 和 Python 3.9+。运行前需确保 GitHub 上已有对应标签和 `Sunfleck-SDK-web-wasm32.tar.gz`。脚本下载 Core `v1.3.1` 的 Wasm SDK，并安装指定版本的 CMake、Ninja、Emscripten 和字体。Emscripten 由 CMake 解包，使用 Makers 提供的 Node.js。构建时，文档站和 Node.js 版 `fleckc` 都链接 SDK 中已编译的 Core 库。`fleckc` 只编译同一标签下的工具入口 `tools/fleckc.cpp`，然后校验各个文档页面。站点输出包含 HTML、JavaScript、Wasm、字体数据和许可证。[Core v1.3.1 Release](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.3.1)
+构建命令在 Linux x86_64 上运行，需要 Bash、curl、tar、Node.js 和带 pip 的 Python 3.9+。运行前需确保 GitHub 上已有对应标签和 `Sunfleck-SDK-web-wasm32.tar.gz`。脚本下载 Core `v1.3.1` 的 Wasm SDK，并安装指定版本的 CMake、Ninja、Emscripten 和字体。Emscripten 由 CMake 解包，使用 Makers 提供的 Node.js。构建时，文档站和 Node.js 版 `fleckc` 都链接 SDK 中已编译的 Core 库。`fleckc` 只编译同一标签下的工具入口 `tools/fleckc.cpp`，然后校验各个文档页面。站点输出包含 HTML、JavaScript、Wasm、字体数据和许可证。[Core v1.3.1 Release](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.3.1)
 
 ## 示例维护
 

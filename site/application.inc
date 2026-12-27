@@ -627,7 +627,8 @@ EMSCRIPTEN_KEEPALIVE int sf_sample_image(const uint8_t* rgba, unsigned width, un
     }
     docs::sample_width = width;
     docs::sample_height = height;
-    return UI_OK;
+    // The example image is fetched on first navigation, often after startup.
+    return app ? ui_app_register_image_rgba(app, docs::sample_key, rgba, width, height) : UI_OK;
 }
 EMSCRIPTEN_KEEPALIVE int sf_start(const char* route)
 {
@@ -653,5 +654,8 @@ EMSCRIPTEN_KEEPALIVE int sf_tick()
     return ui_app_poll(app, 0);
 }
 EMSCRIPTEN_KEEPALIVE void sf_search_focus() { ui_node_focus(docs::find("site-search")); }
-EMSCRIPTEN_KEEPALIVE int sf_font(const void* bytes, unsigned size) { return ui_document_set_font(1, bytes, size); }
+EMSCRIPTEN_KEEPALIVE int sf_font(unsigned role, const void* bytes, unsigned size)
+{
+    return ui_document_set_font(role, bytes, size);
+}
 }
