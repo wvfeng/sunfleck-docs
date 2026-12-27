@@ -43,6 +43,8 @@ Style 可以通过 Trigger 或 MultiTrigger 的 Condition 比较控件的 IsEnab
 
 `ui_property_describe(kind, property, descriptor)` 返回名称、类型、按控件确定的默认值、可绑定/双向标志及测量/排列/绘制/输入依赖。调用方先设置 `struct_size=sizeof(ui_property_descriptor)` 和 `version=1`；错误的版本、大小或控件/属性组合返回 `UI_ERROR_INVALID_ARGUMENT`，不改写输出。
 
+原生属性的直接访问能力与绑定能力分开判断。例如，`InfoBar.Severity`、`Dialog.OverlayOpacity`、`TextBlock.IsTextSelectionEnabled` 和图形画笔提供原生属性入口，能否绑定则取决于 `ui_property_describe` 的 `UI_PROPERTY_BINDABLE` 标志。C# 使用生成的属性直接读写时不需要为它创建绑定。
+
 `ui_node_set_property` / `ui_node_get_property` 与已有 setter/getter 使用相同节点状态和验证。Text/Content 是字符串，Value/Weight 是整数，尺寸为 Length，Spacing/Padding 为 double，IsEnabled 是布尔，Command 是所属 App 的借用句柄。绑定仍在绑定层执行原有文本格式化及数值适配；通用 setter 不隐式转换错误类型。
 
 `ui_node_clear_property` 移除该槽位的局部值及绑定，并显露较低优先级的值，没有其他层时恢复元数据默认值。它与 `ui_node_clear_binding` 不同：后者保留当前值作为局部快照。清除单个属性仍须满足 Min/Max 等现有约束；失败不会移除旧绑定或修改值。HorizontalAlignment 清除时也恢复旧 Button 的默认内容宽度行为。
@@ -92,7 +94,7 @@ Spacing/Padding 模型路径导出 double 或整数，Weight 导出整数，MinW
 
 现有属性的可绑定性与双向标志由原生描述生成到 Fleck schema。字体属性见 [字体与文本](fonts.md)；关键帧与播放控制见 [属性动画](animation.md)。
 
-完整树资源保留 `Width="Auto"`、`IsEnabled="true"` 或空 Text 等显式默认值声明。XML 与新编译资源的来源信息一致。不兼容版本及无握手 Builder 被明确拒绝，重建方式见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/sdk-migration.md)。
+完整树资源保留 `Width="Auto"`、`IsEnabled="true"` 或空 Text 等显式默认值声明。XML 与新编译资源的来源信息一致。不兼容版本及无握手 Builder 被明确拒绝，重建方式见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/docs/sdk-migration.md)。
 
 调试快照的内建属性新增 `valueSource`，IsEnabled 新增 `effectiveValue`；VS Code 属性提示展示这些信息。真实 IDE 宿主验收与源码/自动化测试分别记录。
 

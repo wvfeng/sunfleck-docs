@@ -12,6 +12,38 @@ Sunfleck 提供 Fluent 2、Material 3、Radix Themes、Apple Liquid Glass 和 Su
 
 Apple Liquid Glass 对窗口内已绘制背景进行模糊采样和半透明着色，叠加高光、边缘光及轻阴影。它不采样桌面、不调用 Apple 系统材质。软件、D3D11 与 GLES3 消费相同的抗锯齿绘制命令。
 
+## 检查控件尺寸和状态
+
+未指定 `Height` 时，部分控件在布局中会占满一行，图形仍保持主题的默认大小。显式指定高度后，`CheckBox`、`RadioButton`、`Switch`、`Slider`、`ProgressBar` 和 `Spinner` 随实际可用尺寸缩放。以 36 DIP 为基准行高，改为 72 DIP 可将复选框从 18 DIP 放大到 36 DIP。图形仍受可用宽度限制。文字大小由 `FontSize` 单独控制。
+
+```xml
+<Window xmlns="urn:sunfleck:v1" Width="540" Height="410">
+  <StackPanel Spacing="8">
+    <CheckBox Text="保存" IsChecked="true" Height="36"/>
+    <CheckBox Text="部分同步" IsChecked="null" Height="72" IsEnabled="false"/>
+    <Flex>
+      <Switch Text="通知" IsChecked="true" Height="54"/>
+      <Switch Text="通知" IsChecked="true" Height="54" IsEnabled="false"/>
+    </Flex>
+    <Slider Height="54" Minimum="10" Maximum="200" Value="85"/>
+    <ProgressBar Height="54" Minimum="10" Maximum="200" Value="85"/>
+  </StackPanel>
+</Window>
+```
+
+切换明暗主题时，可对照右侧的禁用开关，观察轨道和手柄的颜色。滑块在五套主题中均有可见手柄，进度条只显示填充比例。默认箭头、清除叉和停靠区按钮随显示器 DPI 重绘。
+
+`InfoBar` 默认跟随主题选择状态色。可用 `info.success`、`info.warning` 和 `info.error` 资源覆盖对应颜色。例如，在局部容器中设置成功提示的强调色。
+
+```xml
+<StackPanel>
+  <StackPanel.Resources>
+    <Resource Key="info.success" Value="#157755"/>
+  </StackPanel.Resources>
+  <InfoBar Severity="Success" Text="设置已保存"/>
+</StackPanel>
+```
+
 ## 标准样式与控件模板
 
 桌面和 Web SDK 内置两套标准资源字典。把 `sunfleck:Standard` 或 `sunfleck:Standard.Dark` 加入页面资源即可使用。字典只提供显式样式，不会更改未指定样式的控件。内置主题仍负责窗口背景、字体度量和原生控件的绘制。深色页面请同时开启内置主题的深色模式。
@@ -112,7 +144,7 @@ Apple Liquid Glass 对窗口内已绘制背景进行模糊采样和半透明着�
 
 ### 1. 资源覆盖
 
-从 [资源示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.2.0/examples/resources/theme.fleck) 开始：
+从 [资源示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.3.1/examples/resources/theme.fleck) 开始：
 
 ```xml
 <Theme Version="1" Base="Material3" Dark="true" Compact="false">
@@ -212,7 +244,7 @@ R 为父级该角的有效半径，d 为父子外缘沿直边的距离，已包�
 
 ### 2. Fleck 部件模板
 
-参考 [模板示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.2.0/examples/templates/theme.fleck)。模板仅作用于 Dock 装饰，不创建业务 Node：
+参考 [模板示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.3.1/examples/templates/theme.fleck)。模板仅作用于 Dock 装饰，不创建业务 Node：
 
 ```xml
 <DockTemplate Part="Title">
@@ -237,7 +269,7 @@ WindowTitle 和三个 Window 控制部件的模板用于绘制；窗口按钮的
 
 ### 3. 代码绘制回调
 
-[C/C++ 示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.2.0/examples/callback/accent_tabs.h) 和 [C# 示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.2.0/examples/callback/AccentTabs.cs) 注册 AccentTabs，再加载 [引用回调的主题](https://github.com/wvfeng/sunfleck-themes/blob/v1.2.0/examples/callback/theme.fleck)：
+[C/C++ 示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.3.1/examples/callback/accent_tabs.h) 和 [C# 示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.3.1/examples/callback/AccentTabs.cs) 注册 AccentTabs，再加载 [引用回调的主题](https://github.com/wvfeng/sunfleck-themes/blob/v1.3.1/examples/callback/theme.fleck)：
 
 ```c
 ui_app_register_dock_skin(app, "AccentTabs", accent_tabs, NULL);
@@ -258,15 +290,15 @@ app.LoadTheme(File.ReadAllText("theme.fleck"));
 
 ### 编译主题
 
-在仓库根目录执行，以下为 Windows Debug 产物；Linux 将工具路径改为 `./out/debug/fleckc`：
+将桌面 SDK 的 `bin` 目录加入 PATH，在 Sunfleck Themes 仓库根目录执行以下命令。
 
 ```powershell
-.\out\debug\fleckc.exe --format binary docs/snippets/themes/templates/theme.fleck out/debug/theme.flkb
-.\out\debug\fleckc.exe --format c --symbol load_theme docs/snippets/themes/templates/theme.fleck out/debug/theme.c
-.\out\debug\fleckc.exe --format cpp --symbol load_theme docs/snippets/themes/templates/theme.fleck out/debug/theme.hpp
+fleckc --format binary examples/templates/theme.fleck theme.flkb
+fleckc --format c --symbol load_theme examples/templates/theme.fleck theme.c
+fleckc --format cpp --symbol load_theme examples/templates/theme.fleck theme.hpp
 ```
 
-生成的 C 函数或 C++ inline 函数签名均为 `ui_result load_theme(ui_app*, ui_fleck_diagnostic*)`；C++ 封装应用可传入 `app.nativeHandle()`。编译主题使用 `FLKTH` v1 包装，由主题 API 加载；页面资源统一使用 `FLECK` v10；旧版本的迁移要求见 [布局属性](layout-properties.md)，两类资源分别使用对应加载入口。
+生成的 C 函数或 C++ inline 函数签名均为 `ui_result load_theme(ui_app*, ui_fleck_diagnostic*)`；C++ 封装应用可传入 `app.nativeHandle()`。编译主题使用 `FLKTH` v1 包装，由主题 API 加载；页面资源统一使用 `FLECK` v16；旧版本的迁移要求见 [布局属性](layout-properties.md)，两类资源分别使用对应加载入口。
 
 
 

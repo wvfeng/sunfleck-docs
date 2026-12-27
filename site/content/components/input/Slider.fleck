@@ -1,14 +1,15 @@
 <Window xmlns="urn:sunfleck:v1" Title="滑块">
   <StackPanel>
-    <TextBlock Id="summary" Text="用拖动或键盘操作调整连续值。"/>
+    <TextBlock Id="summary" Text="拖动滑块或按方向键调整整数值。"/>
     <StackPanel Id="demo">
-      <Slider Width="240" Value="45"/>
+      <Slider Width="240" Height="36" Minimum="10" Maximum="200" SmallChange="5" Value="45"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="当前取值范围为 0–100，业务范围可在读写模型时转换。" TextWrapping="Wrap"/>
+      <TextBlock Text="示例从 10 到 200，按方向键每次调整 5。把高度从 36 调到 72，手柄与轨道也随之放大。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
-      <TextBlock Id="Value" Text="0 到 100 的数值。"/>
+      <TextBlock Id="Value" Text="当前值，在 Minimum 与 Maximum 之间。默认双向绑定。"/>
+      <TextBlock Id="SmallChange" Text="按方向键进行一次小幅调整时增减的值。"/>
     </StackPanel>
   </StackPanel>
 </Window>

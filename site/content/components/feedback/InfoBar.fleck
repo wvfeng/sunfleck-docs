@@ -5,6 +5,7 @@
       <InfoBar Severity="Success" Text="设置已保存" VerticalAlignment="Center" Height="Auto"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
+      <TextBlock Text="提示条随主题切换明暗配色。可用 info.success、info.warning、info.error 资源分别覆盖成功、警告和错误的强调色。" TextWrapping="Wrap"/>
       <TextBlock Text="Severity 决定图标和颜色。普通说明用 Information，操作完成用 Success，需要注意时用 Warning，操作失败用 Error。需要强调色条或自定义内容时，可在加载标准资源后使用带 SfNotice 样式的 ContentControl。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">

@@ -1,15 +1,25 @@
 <Window xmlns="urn:sunfleck:v1" Title="复选框">
   <StackPanel>
-    <TextBlock Id="summary" Text="表示可独立切换的是非选项。"/>
+    <TextBlock Id="summary" Text="复选框可以显示未选中、已选中和半选三种状态。横杠表示部分选中。"/>
     <StackPanel Id="demo">
-      <CheckBox Text="保存本地设置" Value="true"/>
+      <CheckBox Text="保存本地设置" IsThreeState="true" IsChecked="true" Height="36"/>
+      <CheckBox Text="启动时打开" IsChecked="false"/>
+      <CheckBox Text="同步文件夹（部分选中）" IsThreeState="true" IsChecked="null"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="并列的复选框可各自选择。" TextWrapping="Wrap"/>
+      <TextBlock Text="配置区控制第一项。把高度从 36 调到 72，方框和对号会一起放大一倍。宽度决定整行可用空间，字号单独控制文字大小。" TextWrapping="Wrap"/>
+      <TextBlock Text="未指定高度时，方框默认边长为 18 DIP。指定高度后，边长取实际高度的一半，并受可用宽度限制。" TextWrapping="Wrap"/>
+      <TextBlock Text="C# 和 C++ 的 CheckBox 继承 ToggleButton。普通布尔绑定在选中与未选中之间切换。要保存半选状态，可用 Value 双向绑定整数字段，依次写入 0、1、2，C# 也可将 IsChecked 绑定到 bool?。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
-      <TextBlock Id="Value" Text="true 选中，false 未选中。"/>
+      <TextBlock Id="IsChecked" Text="false 未选中，true 已选中，null 半选。默认双向绑定。"/>
+      <TextBlock Id="IsThreeState" Text="开启后，点击或按空格键依次切换未选中、已选中和半选。默认关闭。"/>
+      <TextBlock Id="Value" Text="0 未选中，1 已选中，2 半选。与 IsChecked 共用状态，同一元素只设置其中一个属性。"/>
       <TextBlock Id="Text" Text="选项说明。"/>
+      <TextBlock Id="Icon" Text="自定义选中标记。半选仍显示横杠。"/>
+      <TextBlock Id="Appearance" Text="选择方框的外观，例如 Secondary、Transparent 或 Danger。"/>
+      <TextBlock Id="Padding" Text="方框和标签所在行的左右留白。"/>
+      <TextBlock Id="Overflow" Text="仅在支持命令收纳的宿主中生效。"/>
     </StackPanel>
   </StackPanel>
 </Window>

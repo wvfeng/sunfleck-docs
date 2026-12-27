@@ -12,15 +12,17 @@ cmake --build out/wasm-sdk-build
 cmake --install out/wasm-sdk-build --prefix out/wasm-sdk
 ```
 
-然后将安装目录传给文档项目的 `-SdkRoot`，同时用 `-FleckCompiler` 指向匹配的桌面 SDK 工具。[安装式 SDK](https://github.com/wvfeng/sunfleck-core/blob/v1.3.0/docs/sdk.md)
+然后将安装目录传给文档项目的 `-SdkRoot`，同时用 `-FleckCompiler` 指向匹配的桌面 SDK 工具。[安装式 SDK](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/docs/sdk.md)
 
 ## 验证
 
-构建目标 `check_pages` 使用 SDK schema 核对组件覆盖，并编译每个 Fleck 页面。页面运行后可用 Edge 与 playwright-core 检查实际浏览器交互和子目录部署。
+构建目标 `check_pages` 使用 SDK schema 核对组件覆盖，并编译每个 Fleck 页面。站点会从匹配的 `share/sunfleck/types/csharp.json` 读取属性声明类型，API 面板可区分共享基类和具体控件。若使用单独的 `fleckc` 且没有该目录，组件属性显示当前标签名。完整的浏览器回归会检查 `CheckBox.IsChecked` 的声明类型为 `ToggleButton`，请用配套 SDK 或框架源码构建。
+
+预览站点运行后，用 Edge 与 playwright-core 检查 Canvas 2D 与 WebGL 2 下的交互。测试会核对复选框的三态和放大高度，检查滑块、数字步进框与进度条的数值范围是否同步到浏览器辅助功能树。执行子目录部署测试前，先将 `sunfleck-docs.zip` 解压到第二个静态站点的 `nested/guide/` 目录。
 
 ```powershell
-node tests/documentation/browser.cjs http://127.0.0.1:8790/ out/documentation/evidence
-node tests/documentation/deployment.cjs http://127.0.0.1:8791/nested/guide/
+node tests/browser.cjs http://127.0.0.1:8790/ out/documentation/evidence
+node tests/deployment.cjs http://127.0.0.1:8791/nested/guide/
 node tests/development/check-doc-links.js
 ```
 

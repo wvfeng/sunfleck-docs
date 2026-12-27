@@ -2,13 +2,14 @@
   <StackPanel>
     <TextBlock Id="summary" Text="在工具栏或面板中切换并显示当前选中状态。"/>
     <StackPanel Id="demo">
-      <ToggleButton Text="锁定面板" Width="140" Value="true"/>
+      <ToggleButton Text="锁定面板" Width="140" IsChecked="true"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="把状态绑定到应用的布尔值，界面可在再次激活时恢复。" TextWrapping="Wrap"/>
+      <TextBlock Text="单击在选中和未选中之间切换。多项设置混合时可主动设置 IsChecked 为 null，配置区可预览三种状态。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
-      <TextBlock Id="Value" Text="true 选中，false 未选中。"/>
+      <TextBlock Id="IsChecked" Text="true 选中，false 未选中，null 表示混合状态。默认双向绑定。"/>
+      <TextBlock Id="Value" Text="与 IsChecked 共用状态，0 未选中，1 选中，2 混合。同一元素只设置其中一个属性。"/>
       <TextBlock Id="Text" Text="可辨认的操作名称。"/>
     </StackPanel>
   </StackPanel>

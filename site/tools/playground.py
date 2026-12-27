@@ -24,6 +24,12 @@ PROPERTIES = {
     "Y2": ("终点 Y", None, "DOUBLE"),
     "Data": ("路径", None, "STRING"),
     "IsEnabled": ("可用", "IS_ENABLED", "BOOL"),
+    "IsChecked": ("选中", "VALUE", "BOOL"),
+    "IsExpanded": ("展开", "VALUE", "BOOL"),
+    "SelectedIndex": ("选中索引", "VALUE", "INT"),
+    "Minimum": ("最小值", "MINIMUM", "INT"),
+    "Maximum": ("最大值", "MAXIMUM", "INT"),
+    "SmallChange": ("步长", "SMALL_CHANGE", "INT"),
     "IsClearButtonEnabled": ("清除按钮", "IS_CLEAR_BUTTON_ENABLED", "BOOL"),
     "AcceptsReturn": ("允许换行", "ACCEPTS_RETURN", "BOOL"),
     "Width": ("宽度", "WIDTH", "LENGTH"),
@@ -43,16 +49,16 @@ PROPERTIES = {
 SETTINGS = {
     "Button": "IsEnabled Width:104,144,200 Height:32,40,48 CornerRadius:4,12,20",
     "TextBox": "IsEnabled IsClearButtonEnabled PlaceholderText:搜索组件,输入项目名称,按回车提交 Width:180,220,260",
-    "ComboBox": "IsEnabled Value:0,1,2 Width:160,210,260",
+    "ComboBox": "IsEnabled SelectedIndex:0,1,2 Width:160,210,260",
     "PasswordBox": "IsEnabled Width:180,220,260 Height:32,36,46",
-    "CheckBox": "IsEnabled Value FontSize:14,16,20",
-    "Switch": "IsEnabled Value",
-    "RadioButton": "IsEnabled FontSize:14,16,20",
-    "ToggleButton": "IsEnabled Value Width:108,140,196",
-    "Slider": "IsEnabled Value:15,45,85 Width:160,200,240",
-    "SpinBox": "IsEnabled Value:1,12,36 Width:120,150,200",
-    "ProgressBar": "Value:25,62,100 Width:160,220,260",
-    "Spinner": "Width:24,32,48 Height:24,32,48",
+    "CheckBox": "IsEnabled IsChecked:false,true,null Height:36,72,108 FontSize:14,16,20",
+    "Switch": "IsEnabled IsChecked Height:36,54,72",
+    "RadioButton": "IsEnabled IsChecked Height:36,54,72 FontSize:14,16,20",
+    "ToggleButton": "IsEnabled IsChecked:false,true,null Width:108,140,196",
+    "Slider": "IsEnabled Minimum:0,5,10 Maximum:100,200,400 SmallChange:1,5,10 Value:15,45,85 Height:36,54,72 Width:160,200,240",
+    "SpinBox": "IsEnabled Minimum:0,1 Maximum:48,96,120 SmallChange:1,3,6 Value:1,13,25 Width:120,150,200",
+    "ProgressBar": "Minimum:0,10,20 Maximum:100,200,400 Value:25,62,100 Width:160,220,260 Height:36,54,72",
+    "Spinner": "IsEnabled Width:24,32,48,72 Height:24,32,48,72",
     "InfoBar": "Severity:Information,Success,Warning,Error Text:正在同步更改,设置已保存,请检查网络连接 FontSize:14,16,18",
     "Dialog": "OverlayOpacity:0,0.25,0.5,1",
     "TextBlock": "FontSize:14,20,28 Foreground:#17334D,#087995,#B54708",
@@ -66,8 +72,9 @@ SETTINGS = {
     "ListView": "IsEnabled Height:112,188,232",
     "ItemsControl": "Spacing:4,10,18",
     "TreeView": "IsEnabled Height:130,178,224",
-    "TabView": "IsEnabled Value:0,1 Height:132,176,210",
-    "NavigationView": "IsEnabled Value:0,1",
+    "TreeItem": "IsExpanded",
+    "TabView": "IsEnabled SelectedIndex:0,1 Height:132,176,210",
+    "NavigationView": "IsEnabled SelectedIndex:0,1",
     "DataGrid": "IsEnabled Height:156,220,280",
     "Expander": "IsEnabled",
     "DocumentView": "Height:100,130,200",
@@ -90,6 +97,7 @@ PATHS = {
     "闭合图形": "M 8 80 L 120 8 L 232 80 Z",
 }
 CAPTIONS = {**{data: caption for caption, data in PATHS.items()},
+            "false": "未选中", "true": "已选中", "null": "半选",
             "Information": "信息", "Success": "成功", "Warning": "警告", "Error": "错误",
             "Horizontal": "横向", "Vertical": "纵向", "#17334D": "深蓝", "#087995": "湖蓝",
             "#B54708": "琥珀", "#E3F3F6": "浅青", "#E8ECFF": "淡紫", "#FEF0D8": "杏色"}
@@ -107,8 +115,6 @@ def settings(name, demo, element, label):
     for spec in SETTINGS[name].split():
         key, _, choices = spec.partition(":")
         caption, prop, kind = PROPERTIES[key]
-        if key == "Value" and not choices:
-            kind = "BOOL"
         values = choices.split(",") if choices else ["false", "true"]
         if key == "Data":
             values = [PATHS[value] for value in values]
@@ -118,12 +124,12 @@ def settings(name, demo, element, label):
         index = values.index(initial)
         target.set(key, initial)
         ident_control = "setting-" + key
-        if kind == "BOOL":
-            control = element("Switch", Id=ident_control, Text=caption, Height=32, Value=initial)
+        if kind == "BOOL" and not choices:
+            control = element("Switch", Id=ident_control, Text=caption, Height=32, IsChecked=initial)
         else:
             control = element("Grid", ColumnDefinitions="72,*", Height=36)
             control.append(label(caption, FontSize=14, VerticalAlignment="Center", Foreground="#435D72"))
-            combo = element("ComboBox", Id=ident_control, Value=index, **{"Grid.Column": 1})
+            combo = element("ComboBox", Id=ident_control, SelectedIndex=index, **{"Grid.Column": 1})
             for value in values:
                 combo.append(element("ListItem", Text=CAPTIONS.get(value, value)))
             control.append(combo)

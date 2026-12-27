@@ -371,7 +371,7 @@ void apply_setting(const Setting& item, uint32_t index)
     } else if (name == "Data") {
         result = ui_path_set_data(target, literal);
     } else if (item.property == UI_PROPERTY_VALUE && item.kind == UI_VALUE_BOOL) {
-        // Fleck uses true/false here, while the native Value property stores 0/1.
+        // The state aliases share Value. Choices are false, true and optionally null.
         result = ui_node_set_value(target, index);
     } else if (item.kind == UI_VALUE_ENUM) {
         result = ui_node_set_orientation(target, std::string_view(literal) == "Horizontal" ? UI_HORIZONTAL : UI_VERTICAL);

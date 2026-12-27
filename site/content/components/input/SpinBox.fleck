@@ -2,13 +2,14 @@
   <StackPanel>
     <TextBlock Id="summary" Text="用增减按钮调整整数值。"/>
     <StackPanel Id="demo">
-      <SpinBox Width="150" Height="36" VerticalAlignment="Center" Value="12"/>
+      <SpinBox Width="150" Height="36" VerticalAlignment="Center" Minimum="1" Maximum="48" SmallChange="3" Value="13"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="单击左侧减号或右侧加号，每次调整 1。也可聚焦后用方向键调整。数值范围为 0 到 100。" TextWrapping="Wrap"/>
+      <TextBlock Text="本例允许 1 到 48，初始值 13。单击加号变为 16，单击减号变为 10。也可聚焦后用方向键调整。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
-      <TextBlock Id="Value" Text="0 到 100 的数值。"/>
+      <TextBlock Id="Value" Text="当前整数值。默认双向绑定。"/>
+      <TextBlock Id="SmallChange" Text="点击加减按钮时每次调整的步长。"/>
     </StackPanel>
   </StackPanel>
 </Window>

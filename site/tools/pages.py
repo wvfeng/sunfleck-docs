@@ -1,10 +1,10 @@
 """Compose the project's Fleck pages and check them against the installed SDK."""
+import argparse
 import copy
 from itertools import count
 import json
 import re
 import subprocess
-import sys
 import tempfile
 import xml.etree.ElementTree as xml
 from pathlib import Path
@@ -137,7 +137,7 @@ def family_tabs(name):
     return strip
 
 
-def component_page(name, source, schema, category, base_attributes, parent, options):
+def component_page(name, source, schema, category, base_attributes, parent, options, owners):
     title = source.attrib["Title"]
     summary, demo, guide, descriptions = source.find("StackPanel")
     assert [item.get("Id") for item in (summary, demo, guide, descriptions)] == ["summary", "demo", "guide", "api"]
@@ -169,7 +169,7 @@ def component_page(name, source, schema, category, base_attributes, parent, opti
     body.append(example)
 
     props = {row.attrib["Id"]: row.attrib["Text"] for row in descriptions}
-    attributes = {attr["name"]: attr for attr in schema["attributes"] if attr["name"] != "Icon" or name in ("Button", "ToggleButton")}
+    attributes = {attr["name"]: attr for attr in schema["attributes"] if attr["name"] != "Icon" or name in ("Button", "ToggleButton", "CheckBox")}
     for prop in schema.get("propertyElements", []):
         attributes[prop["name"]] = prop
     if props.keys() - attributes.keys():
@@ -181,7 +181,7 @@ def component_page(name, source, schema, category, base_attributes, parent, opti
     api.append(tab_strip([("api-component", "组件属性"), ("api-common", "通用属性")]))
     template_fields = [field["name"] for field in schema.get("propertyElements", [])]
     primary = ["ItemsSource", *template_fields] if template_fields and "ItemsSource" in attributes else template_fields
-    rows = [api_row(attributes[attr], name, props.get(attr))
+    rows = [api_row(attributes[attr], owners.get((name, attr), name), props.get(attr))
             for attr in dict.fromkeys((*primary, *props, *attributes))
             if attr not in base_attributes or attributes[attr] != base_attributes[attr]]
     if rows:
@@ -247,7 +247,17 @@ def tutorials():
     return body, links
 
 
-def catalog(schema):
+def property_owners(path):
+    """Resolve API declaration owners from the matching SDK's generated type catalog."""
+    if not path:
+        return {}
+    types = json.loads(Path(path).read_text(encoding="utf-8"))["types"]
+    return {(item["name"], prop["name"]): prop["declaringType"].rsplit(".", 1)[-1]
+            for item in types if not item["group"] for prop in item["properties"]}
+
+
+def catalog(schema, types=None):
+    owners = property_owners(types)
     builtins = {item["name"]: item for item in schema["elements"]}
     attributes = [{attr["name"]: attr for attr in item["attributes"]} for item in builtins.values()]
     visual = {key: value for key, value in attributes[0].items()
@@ -266,11 +276,13 @@ def catalog(schema):
                 raise ValueError(f"Invalid component page {source}")
             covered.add(name)
             page = read(source)
-            has_layout = any(attr["name"] == "Padding" for attr in builtins[name]["attributes"])
+            # Button exposes Spacing directly. Padding is inherited from ButtonBase.
+            has_layout = owners.get((name, "Spacing")) == "LayoutElement" if owners else (
+                name != "Button" and any(attr["name"] == "Spacing" for attr in builtins[name]["attributes"]))
             base = layout if has_layout else visual
             parent = "LayoutElement" if has_layout else "VisualElement"
             pages.append((name, f"{name} {page.attrib['Title']}", category,
-                          *component_page(name, page, builtins[name], category, base, parent, options),
+                          *component_page(name, page, builtins[name], category, base, parent, options, owners),
                           source if "Model" in page.attrib else None))
     for case in EXAMPLES:
         if case.tag not in covered:
@@ -332,7 +344,7 @@ def compile_model(command, folder, route, source):
     return include, header.read_text(encoding="utf-8"), factory
 
 
-def build(fleckc, output, node=None):
+def build(fleckc, output, node=None, types=None):
     output = output.resolve()
     with tempfile.TemporaryDirectory(dir=output.parent) as scratch:
         folder = Path(scratch)
@@ -346,7 +358,7 @@ def build(fleckc, output, node=None):
             local_template.write_bytes(button_template.read_bytes())
             button_template = local_template
         subprocess.run([*command, "--schema", schema_file.name], cwd=folder, check=True)
-        pages, links, options, visual, layout = catalog(json.loads(schema_file.read_text(encoding="utf-8")))
+        pages, links, options, visual, layout = catalog(json.loads(schema_file.read_text(encoding="utf-8")), types)
         shell = (ROOT / "shell.fleck").read_text(encoding="utf-8")
         generated = [f"constexpr auto shell = {cpp_text(shell)};",
                      f"constexpr std::string_view navigation_button = {cpp_text(button_template.read_text(encoding='utf-8'))};",
@@ -395,4 +407,10 @@ def build(fleckc, output, node=None):
 
 
 if __name__ == "__main__":
-    build(str(Path(sys.argv[1]).resolve()), Path(sys.argv[2]), *sys.argv[3:])
+    parser = argparse.ArgumentParser()
+    parser.add_argument("fleckc", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("node", nargs="?")
+    parser.add_argument("--types", type=Path)
+    args = parser.parse_args()
+    build(str(args.fleckc.resolve()), args.output, args.node, args.types)

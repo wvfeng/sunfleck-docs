@@ -2,13 +2,14 @@
   <StackPanel>
     <TextBlock Id="summary" Text="从同一组互斥选项中选择一项。"/>
     <StackPanel Id="demo">
-      <StackPanel Spacing="8"><RadioButton Text="标准模式" Value="true"/><RadioButton Text="紧凑模式"/></StackPanel>
+      <StackPanel Spacing="8"><RadioButton Text="标准模式" IsChecked="true" Height="36"/><RadioButton Text="紧凑模式"/></StackPanel>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="把同组单选框放在同一父容器内。" TextWrapping="Wrap"/>
+      <TextBlock Text="同一父容器内的选项互斥。用户选择新项时，双向绑定会将原选项写回 false、新选项写回 true。分组时请使用不同的父容器。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
-      <TextBlock Id="Value" Text="true 选中，false 未选中。"/>
+      <TextBlock Id="IsChecked" Text="true 选中，false 未选中。只支持两态。"/>
+      <TextBlock Id="Value" Text="与 IsChecked 共用状态，两者只设置其一。"/>
       <TextBlock Id="Text" Text="选项名称。"/>
     </StackPanel>
   </StackPanel>

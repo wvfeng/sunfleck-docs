@@ -95,12 +95,12 @@ cmake --build --preset debug --target fleck_preview fleckc
 | `Label` | 表单标签 | `<Label Text="名称"/>` |
 | `Image` | 显示由应用加载的 RGB 或 RGBA 图片 | `Image`，通过 C/C++/C# 设置图片 |
 | `Separator` | 水平或垂直分隔线 | `<Separator Orientation="Vertical"/>` |
-| `ProgressBar` | 显示 0 到 100 的进度 | `<ProgressBar Value="60"/>` |
+| `ProgressBar` | 显示范围内的任务进度 | `<ProgressBar Minimum="0" Maximum="200" Value="120"/>` |
 | `Spinner` | 表示正在进行的工作 | `<Spinner/>` |
 | `InfoBar` | 显示提示或状态信息 | `<InfoBar Text="已保存"/>` |
 | `DocumentView` | 文档排版、选区、链接、代码与表格 | `<DocumentView Id="article"/>`，通过 `ui_document_load` 加载数据 |
 
-`TextBlock`、`Label` 和 `InfoBar` 的文字可以绑定到字符串属性；`ProgressBar` 的 `Value` 是数值属性，范围为 0 到 100。
+`TextBlock`、`Label` 和 `InfoBar` 的文字可以绑定到字符串属性。`ProgressBar` 按 `Minimum` 到 `Maximum` 之间的比例绘制进度，默认范围为 0 到 100。
 
 `Image` 的图片由应用解码后通过 `ui_node_set_image` 或 `ui_node_set_image_rgba` 提供。`DocumentView` 接收结构化文档 JSON。数据与事件 API 见 [DocumentView](document-view.md)。
 
@@ -109,18 +109,30 @@ cmake --build --preset debug --target fleck_preview fleckc
 | 组件 | 用途 | 重要属性 |
 | --- | --- | --- |
 | `Button` | 执行命令或普通点击操作 | `Content`、`Command`、`CommandMode` |
-| `Button` | 以图标表达的按钮 | `Command`、`Value` |
-| `ToggleButton` | 可切换的按钮 | `Text`、`Value` |
+| `Button` | 以图标表达的按钮 | `Icon`、`AccessibleName`、`ToolTip`、`Command` |
+| `ToggleButton` | 可切换的按钮 | `Text`、`IsChecked`、`Value` |
 | `Expander` | 标题可操作、正文可折叠的容器 | `Header`、`Content`、`IsExpanded`、`ExpandDirection` |
 | `Hyperlink` | 激活链接或导航 | `Text`、`Command` |
-| `CheckBox` | 多选开关 | `Text`、`Value` |
-| `RadioButton` | 同一父容器中的单选项 | `Text`、`Value` |
-| `Switch` | 开关式布尔选项 | `Text`、`Value` |
-| `Slider` | 连续数值选择 | `Value`，范围 0 到 100 |
-| `SpinBox` | 步进数值选择 | `Value`，范围 0 到 100；没有 Min/Max/Step 属性 |
+| `CheckBox` | 复选框，半选时显示横杠 | `Text`、`IsChecked`、`IsThreeState`、`Value`、`Height` |
+| `RadioButton` | 同一父容器中的单选项 | `Text`、`IsChecked`、`Height` |
+| `Switch` | 开关式布尔选项 | `Text`、`IsChecked`、`Height` |
+| `Slider` | 拖动或按方向键选取整数 | `Minimum`、`Maximum`、`SmallChange`、`Value` |
+| `SpinBox` | 按指定步长调整整数 | `Minimum`、`Maximum`、`SmallChange`、`Value` |
 | `TextBox` | 单行或多行文本编辑 | `Text`、`AcceptsReturn`、`TextWrapping`、`PlaceholderText`、`IsClearButtonEnabled`、`Command`、`IsEnabled` |
 | `PasswordBox` | 密码文本编辑 | `Text`、`IsEnabled` |
-| `ComboBox` | 从子项中选择一项 | `Value`；子节点必须是 `ListItem` |
+| `ComboBox` | 从子项中选择一项 | `SelectedIndex`、`SelectedItem`、`ItemsSource`。静态子节点为 `ListItem` |
+
+`Slider`、`SpinBox` 和 `ProgressBar` 默认使用 0 到 100 的范围。`Minimum` 和 `Maximum` 使用 0 到 2147483647 之间的整数，省略 `Value` 时从 `Minimum` 开始。`SmallChange` 为正整数，只用于滑块和数字步进框。写入的 `Value` 应在上下限内。
+
+```xml
+<StackPanel>
+  <Slider Minimum="10" Maximum="200" SmallChange="5" Value="85"/>
+  <SpinBox Minimum="1" Maximum="48" SmallChange="3" Value="13"/>
+  <ProgressBar Minimum="0" Maximum="200" Value="136"/>
+</StackPanel>
+```
+
+同一个 `RadioButton` 组使用同一个父容器。用户改选时，原选项和新选项的双向绑定分别写回 `false` 和 `true`。`CheckBox` 和 `ToggleButton` 可用 `IsChecked="null"` 显示半选，只有 `CheckBox` 提供 `IsThreeState` 供用户循环切换三态。普通 `Button` 和 `Hyperlink` 用 `Command` 处理激活，若要显示选中状态，使用 `ToggleButton`。
 
 按钮和交互控件可以绑定命令：
 
@@ -170,7 +182,23 @@ cmake --build --preset debug --target fleck_preview fleckc
 
 这些规则在 Fleck 解析阶段检查。比如把 `TextBlock` 直接放进 `ListView` 会得到明确的子节点错误，而不是等到绘制时静默失败。
 
-列表、下拉框、页签和导航的 `Value` 是从 0 开始的子项索引。`TreeItem Value="1"` 表示展开，叶节点不会显示展开箭头。
+列表、下拉框、页签和导航用 `SelectedIndex` 指定从 0 开始的索引。绑定对象集合时可用 `SelectedItem` 双向同步当前对象。索引适合固定顺序的选项，需要跟踪某个对象时优先绑定对象本身。`TreeItem IsExpanded="true"` 展开子节点，叶节点不显示展开箭头。
+
+```xml
+<StackPanel>
+  <ComboBox SelectedIndex="1">
+    <ListItem Text="按名称"/>
+    <ListItem Text="按日期"/>
+  </ComboBox>
+  <TreeView>
+    <TreeItem Text="文档" IsExpanded="true">
+      <TreeItem Text="快速入门"/>
+    </TreeItem>
+  </TreeView>
+</StackPanel>
+```
+
+`SelectedIndex`、`TreeItem.IsExpanded` 和选择类控件的 `IsChecked` 都复用各自的 `Value`。同一元素上只写一个名称，已有使用 `Value` 的页面可以继续使用。
 `DataGrid` 的静态行由 `Grid` 声明，列内可以放 `TextBlock`、`Border` 或 `TextBox`。绑定 `ItemsSource` 后，可用 `DataGridTemplateColumn.CellTemplate` 定义单元格内容。自定义 `RowTemplate` 时保留一个 `DataGridCellsPresenter`，让各行按列对齐。
 
 小型状态标记可用 `Border` 包裹 `TextBlock`，例如 `<Border Padding="4" CornerRadius="6" Background="#332688B0"><TextBlock Text="已发布"/></Border>`。
@@ -239,10 +267,10 @@ Popup、Dialog 和 ContextMenu 用 `Value="1"` 表示打开，默认关闭；应
 
 ## 从真实示例开始
 
-- [C Fleck 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/counter/c/fleck/counter.fleck)：`StackPanel`、`TextBlock` 和 `Button`。
-- [C++ Showcase Fleck 页面](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/showcase/cpp/fleck/showcase.fleck)：综合控件和绑定页面。
-- [C# Showcase Fleck 页面](https://github.com/wvfeng/sunfleck-samples/blob/v1.2.0/showcase/csharp/fleck/showcase.fleck)：相同页面接入 C# 模型。
-- [Dock 工作区](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/tests/fixtures/dock/workspace.fleck)：`DockHost`、`DockSplit`、`DockGroup` 和 Dock 项目。
+- [C Fleck 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.1/counter/c/fleck/counter.fleck)：`StackPanel`、`TextBlock` 和 `Button`。
+- [C++ Showcase Fleck 页面](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.1/showcase/cpp/fleck/showcase.fleck)：综合控件和绑定页面。
+- [C# Showcase Fleck 页面](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.1/showcase/csharp/fleck/showcase.fleck)：相同页面接入 C# 模型。
+- [Dock 工作区](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/tests/fixtures/dock/workspace.fleck)：`DockHost`、`DockSplit`、`DockGroup` 和 Dock 项目。
 
 使用源码消费模式时，CMake 会调用 `fleckc` 生成 C/C++ 入口或 `.flkb` 资源；C# 应用则在发布目录中携带生成的资源。页面验证和预览命令见 [Fleck 页面与绑定](fleck.md)。
 
@@ -283,7 +311,18 @@ Popup、Dialog 和 ContextMenu 用 `Value="1"` 表示打开，默认关闭；应
 
 框架从同一份原生 schema 生成三种语言的内建类型：C 的 `sunfleck/elements.h`（例如 `ui_TextBox`）、C++ 的 `sunfleck/elements.hpp`（例如 `sunfleck::elements::TextBox`）、C# 的 `Elements.cs`（例如 `Sunfleck.Elements.TextBox`）。文档根和主题标签也有对应声明。独立项目用 `fleck.project.json` 指定 `language`（c/cpp/csharp）和 `sdk` 路径；语言服务读取该 SDK 的 `fleck.types.json`，将标签和属性定位到本语言公开声明。SDK 语言不匹配时报告错误，不回退到另一种语言。`FooProperty` 是静态类型描述，包含属性类型、是否可绑定和默认绑定方向；C# 可映射到原生节点的属性同时提供 CLR 读写器。C 的 `ui_element_bind` 和 C++ 的 `Element.bind` 可直接消费公开属性描述；非绑定布局属性保留为声明描述，修改节点时使用现有布局 API。标签、属性、`Class` 和绑定到 `Self`/`TemplatedParent` 的路径都支持 F12。C# 组件在语言服务分析源文件时直接读取 `FleckProperty` 声明，不执行构造函数、静态初始化或 getter；没有属性的 Fleck `UserControl` 会生成继承 `UserControl` 的空类型。C/C++ 元数据导出器只序列化共享声明，不调用行为回调。
 
-内建视觉类型的公共属性由 `VisualElement` 统一声明：Id、IsEnabled、Visibility、IsHitTestVisible、Width/Height、MinWidth/MaxWidth、MinHeight/MaxHeight、Margin、HorizontalAlignment/VerticalAlignment、Weight、Dock。支持布局属性的节点通过 `LayoutElement : VisualElement` 继承 Spacing 和 Padding；TextBlock、Image 等普通节点直接继承 VisualElement。文档根和主题声明不继承视觉属性。生成器核对完整属性契约，仅提升定义完全一致的属性，Text、Value 等类型或默认方向有差异的属性保留在对应控件中。
+内建视觉类型由 `VisualElement` 统一声明尺寸、对齐、可见性、焦点和文字等公共属性。`LayoutElement` 还声明 `Spacing` 与 `Padding`。文档根和主题声明不继承视觉属性。以下是 SDK 的共享基类，Fleck 页面仍应使用具体控件名。
+
+| 基类 | 适用的控件 | 共同声明的属性示例 |
+| --- | --- | --- |
+| `ButtonBase` | `Button`、`ToggleButton`，以及继承 `ToggleButton` 的 `CheckBox` | `Command`、`CommandParameter`、`Icon`、`Appearance`、`ToolTip`、`Padding` |
+| `CheckableBase` | `RadioButton`、`Switch` | `IsChecked`、`Value`、`Text` |
+| `RangeBase` | `Slider`、`SpinBox`、`ProgressBar` | `Minimum`、`Maximum`。各控件按交互方式声明 `Value` 的绑定方向 |
+| `TextBoxBase` | `TextBox`、`PasswordBox` | `Text`、`AllowDrop`、`Command` |
+| `ItemsControlBase` | `ItemsControl`、`TreeView`、`DataGrid`、`MenuBar`、`ToolBar` 和 `Selector` 派生类型 | `ItemsSource`、`ItemModel`、`ItemContainerStyle` |
+| `Selector` | `ListView`、`ComboBox`、`TabView`、`NavigationView` | `SelectedIndex`、`SelectedItem`、`Command` |
+
+例如，`CheckBox` 的 `Icon` 决定选中标记，半选仍用横杠。`Overflow` 只在支持命令收纳的宿主中生效。选中、半选与禁用外观见[主题指南](themes.md#检查控件尺寸和状态)。
 
 C/C++/C# 的类型层次和源码映射同步生成；继承属性的 F12 指向父类中的唯一声明，补全仍保留每个标签原有的全部属性。C 使用首成员嵌入父结构体，以宏别名兼容原属性描述名称，节点用 `ui_控件名_node(&实例)` 获取；C++/C# 通过语言继承访问父类静态属性。
 
@@ -307,7 +346,7 @@ C/C++/C# 的类型层次和源码映射同步生成；继承属性的 F12 指向
 
 控件声明的默认模板可以在调用处用 `Template="controls:CompactRatingTemplate"` 替换。替换会保留控件实例、属性和外部绑定；旧视觉树的绑定和订阅会释放。如果焦点或鼠标捕获属于已移除的部件，成功替换会清除相应输入状态。缺少必需部件或部件类型不符时，当前模板、焦点和进行中的拖动均会保留。通过组件句柄替换其他窗口的模板时，新部件属于该组件所在窗口。
 
-内建 `Button`、`ToggleButton`、`CheckBox`、`RadioButton`、`Switch`、`Hyperlink`、`Slider`、`SpinBox`、`ProgressBar`、`ListItem` 可指定 `Template`。模板的 `TargetType` 填写对应的内建标签名。模板中的 `ContentPresenter` 显示宿主文字，`Button` 还可投射调用方的视觉内容。模板视觉节点可在 `CommonStates` 中声明 `Normal`、`MouseOver`、`Pressed` 和 `Disabled`。模板可在 `FocusStates` 中声明 `Focused` 和 `Unfocused`，为键盘导航或代码聚焦提供焦点外观。宿主内部的模板部件或投射内容获得键盘焦点时，宿主也进入 Focused。焦点移出或切回指针操作时恢复普通外观。支持布尔值的控件还可在 `CheckStates` 中声明 `Checked` 和 `Unchecked`，响应点击和代码更新。`ListItem` 模板使用 `SelectionStates` 的 `Selected` 和 `Unselected` 跟随 ListView 或 ComboBox 的当前选中项。内建状态组可以只声明需要的状态。离开已声明的状态时，运行时清除该组持有的动画，属性恢复当前基础值。对于缺失的指针状态，优先使用已声明的 `Normal`。悬停和按下改变背景、键盘焦点改变边框的示例见 [ScoreButton 模板](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/tests/fixtures/reusable/controls/ScoreButton.fleck)。
+内建 `Button`、`ToggleButton`、`CheckBox`、`RadioButton`、`Switch`、`Hyperlink`、`Slider`、`SpinBox`、`ProgressBar`、`ListItem` 可指定 `Template`。模板的 `TargetType` 填写对应的内建标签名。模板中的 `ContentPresenter` 显示宿主文字，`Button` 还可投射调用方的视觉内容。模板视觉节点可在 `CommonStates` 中声明 `Normal`、`MouseOver`、`Pressed` 和 `Disabled`。模板可在 `FocusStates` 中声明 `Focused` 和 `Unfocused`，为键盘导航或代码聚焦提供焦点外观。宿主内部的模板部件或投射内容获得键盘焦点时，宿主也进入 Focused。焦点移出或切回指针操作时恢复普通外观。支持布尔值的控件还可在 `CheckStates` 中声明 `Checked` 和 `Unchecked`，响应点击和代码更新。`ListItem` 模板使用 `SelectionStates` 的 `Selected` 和 `Unselected` 跟随 ListView 或 ComboBox 的当前选中项。内建状态组可以只声明需要的状态。离开已声明的状态时，运行时清除该组持有的动画，属性恢复当前基础值。对于缺失的指针状态，优先使用已声明的 `Normal`。悬停和按下改变背景、键盘焦点改变边框的示例见 [ScoreButton 模板](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/tests/fixtures/reusable/controls/ScoreButton.fleck)。
 
 ### 输入框外观模板
 
@@ -332,7 +371,7 @@ TextBox 和 PasswordBox 使用原生输入层处理焦点、文字、输入法�
 
 构建入口 `fleckc` 接受多个 `--resource`、`--resource-directory` 和 `--types`，会解析完整依赖图、检查重复类型、递归实例化、模板目标类型和属性类型，并把可达 Fleck 文件写入 C 或二进制产物。CMake 的 `sunfleck_compile_page` 支持 `COMPONENT_LIBRARIES`，库可通过 `sunfleck_component_library` 声明资源、元数据及传递引用。发布运行只需要生成产物和行为代码，不需要原始 XML。
 
-文件监视器把页面及组件资源作为一次刷新提交；组件语法错误、删除或缺失依赖会保留上一次有效页面，并在修复后自动恢复。普通页面和组件资源使用同一版本契约，升级方式见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.2.0/docs/sdk-migration.md)。ContentPresenter 可投射调用方的单个视觉子树。声明 Inherits 的自定义属性支持自动继承。节点与组件已有统一优先级值层；DataContext 使用共同的节点继承通路。
+文件监视器把页面及组件资源作为一次刷新提交；组件语法错误、删除或缺失依赖会保留上一次有效页面，并在修复后自动恢复。普通页面和组件资源使用同一版本契约，升级方式见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/docs/sdk-migration.md)。ContentPresenter 可投射调用方的单个视觉子树。声明 Inherits 的自定义属性支持自动继承。节点与组件已有统一优先级值层；DataContext 使用共同的节点继承通路。
 
 自定义组件标签的公共属性同样支持 F12：Id、IsEnabled、Visibility、IsHitTestVisible、Width/Height、MinWidth/MaxWidth、MinHeight/MaxHeight、Margin、HorizontalAlignment/VerticalAlignment、Weight、Dock 定位到宿主视觉属性的共享描述；DataContext 定位到 FrameworkElement.DataContextProperty，Template 定位到 Control.TemplateProperty（C 使用对应基类名称的描述常量）。这两项是框架管理的 Fleck 属性，不应作为应用自定义属性重复注册。数据上下文和模板的代码操作仍使用 SetDataContext/ApplyTemplate 等已有接口。
 

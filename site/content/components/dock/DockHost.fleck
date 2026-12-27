@@ -6,12 +6,12 @@
         <DockSplit Orientation="Horizontal" Ratio="34">
           <DockGroup>
             <DockTool Id="dock-projects" Title="项目" CanClose="false">
-              <TreeView><TreeItem Text="文档" Value="1"><TreeItem Text="首页"/><TreeItem Text="设置"/></TreeItem></TreeView>
+              <TreeView><TreeItem Text="文档" IsExpanded="true"><TreeItem Text="首页"/><TreeItem Text="设置"/></TreeItem></TreeView>
             </DockTool>
           </DockGroup>
           <DockGroup>
             <DockDocument Id="dock-document" Title="首页"><TextBox AcceptsReturn="true" TextWrapping="Wrap" Text="编辑文档内容"/></DockDocument>
-            <DockDocument Id="dock-second" Title="设置"><Switch Text="自动保存" Value="true"/></DockDocument>
+            <DockDocument Id="dock-second" Title="设置"><Switch Text="自动保存" IsChecked="true"/></DockDocument>
           </DockGroup>
         </DockSplit>
       </DockHost>

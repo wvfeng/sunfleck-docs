@@ -21,6 +21,8 @@ async function run() {
     await page.evaluate(() => { location.hash = '#/does-not-exist'; });
     await ready('not-found');
     await page.goto(new URL('?verify=1#/Icon', base).href);
+    await ready('Icon');
+    await page.goto(new URL('?verify=1#/missing-component', base).href);
     await ready('not-found');
     await page.evaluate(() => { location.hash = '#/quick'; });
     await ready('quick');

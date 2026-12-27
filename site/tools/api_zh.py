@@ -12,7 +12,7 @@ TYPES = {
     "fontStretch": "字体宽度", "color": "颜色", "textAlignment": "文字对齐",
     "textWrapping": "换行方式", "textTrimming": "截断方式",
     "textDecorations": "文字装饰", "flowDirection": "阅读方向",
-    "command": "命令", "cornerRadius": "四角半径",
+    "command": "命令", "object": "命令参数", "cornerRadius": "四角半径",
 }
 
 DESCRIPTIONS = {
@@ -34,7 +34,14 @@ DESCRIPTIONS = {
     "Columns": "列集合支持 DataGridTextColumn 和 DataGridTemplateColumn。模板列可声明 CellTemplate 和 CellTemplateSelector。",
     "SelectionMode": "动态行默认单选 Single。Multiple 允许逐行切换选中状态，排序和滚动保留选择。",
     "RowTemplate": "行装饰与一个 DataGridCellsPresenter 共用单格 Grid。",
-    "SelectedItem": "把当前单选行双向同步到外层模型的可空属性。清空选择时写入空值。",
+    "IsChecked": "选中状态，与 Value 共用同一个值。可双向绑定布尔属性。",
+    "IsThreeState": "是否允许用户在未选中、选中和半选之间循环切换。",
+    "IsExpanded": "控制展开与折叠。",
+    "Minimum": "取值下限，默认 0。未指定 Value 时从下限开始。",
+    "Maximum": "取值上限，默认 100。",
+    "SmallChange": "进行一次小幅调整时增减的整数值。",
+    "SelectedIndex": "当前选中项的索引，从 0 开始。与 Value 共用状态，同一元素只设置其一。",
+    "SelectedItem": "通过 ItemsSource 提供数据时，将选中项的模型对象同步到外层模型。",
     "SelectedItems": "将选中行同步到外层模型的可修改集合，默认双向。按行对象身份匹配，排序后保留选择。",
     "RowDepthPath": "指定行模型中表示树层级的整数字段。按先序排列各行，根行深度为 0。省略时显示普通表格。",
     "Id": "节点标识，可供查找、绑定或锚点引用。",
@@ -95,7 +102,7 @@ DESCRIPTIONS = {
     "Text": "控件显示或编辑的文字。",
     "Content": "声明要显示的内容。",
     "Command": "绑定命令。支持 CanExecute 的命令会自动控制可用状态。",
-    "CommandParameter": "传给 CanExecute 和执行方法的参数。字面量按字符串传递，绑定 Selected 时传入选中行，选择变化会重新检查命令状态。",
+    "CommandParameter": "传给命令的参数。字面量按字符串传递，绑定可保留布尔、整数、浮点数或模型对象。C# 可赋 null 清空。",
     "CommandMode": "设置命令同步执行（Sync）或异步执行（Async）。",
     "Value": "控件的状态值，含义由组件决定。",
     "Template": "引用定义控件外观和结构的模板。",

@@ -42,7 +42,7 @@ async function dragAndCopy(page, node, width) {
   return page.locator('body').getAttribute('data-copied');
 }
 
-async function checkControlExamples(page) {
+async function checkControlExamples(page, output, renderer) {
   const visit = async id => {
     await page.evaluate(id => { location.hash = '#/' + id; }, id);
     await route(page, id);
@@ -61,21 +61,73 @@ async function checkControlExamples(page) {
     await waitForText(page, '收起代码');
     assert.ok((await nodes(page)).some(node => node.role === 'status' && node.name.includes(expected)), expected);
   };
+  const checkRange = async (role, min, max, value) => {
+    const control = (await nodes(page)).find(node => node.role === role && node.number === value);
+    assert.ok(control, role + ' missing from accessibility snapshot');
+    assert.deepEqual([control.minimum, control.maximum], [min, max], role);
+    const element = page.locator(`[role="${role}"][aria-valuenow="${value}"][aria-valuemin="${min}"][aria-valuemax="${max}"]`).first();
+    await element.waitFor({ state: 'attached' });
+    if (role === 'progressbar') {
+      assert.equal(await element.evaluate(node => node.matches('button,[tabindex]')), false, 'Progress is read-only');
+    }
+  };
   for (const id of ['CheckBox', 'Switch', 'ToggleButton', 'RadioButton']) {
     await visit(id);
-    await checkCode('Value="true"');
-    if (id === 'RadioButton') {
-      continue;
+    if (id === 'CheckBox') {
+      const snapshot = await nodes(page);
+      for (const [label, state] of [['保存本地设置', true], ['启动时打开', false], ['同步文件夹（部分选中）', 'mixed']]) {
+        const control = snapshot.find(node => node.role === 'checkbox' && node.name === label);
+        assert.equal(control?.checked, state, label);
+        await page.getByRole('checkbox', { name: label, exact: true })
+          .and(page.locator(`[aria-checked="${state}"]`)).first().waitFor({ state: 'attached' });
+      }
+      await configure('高度', '72');
+      assert.equal((await nodes(page)).find(node => node.name === '保存本地设置').height, 72);
+      await page.screenshot({ path: path.join(output, renderer + '-checkbox.png') });
     }
+    await checkCode('IsChecked="true"');
     const waitForValue = value => page.waitForFunction(value =>
       window.documentation.snapshot().views[0].nodes.some(node =>
-        node.role === 'status' && /<\w+ Id="preview-target"[^>]* Value="(true|false)"/.exec(node.name)?.[1] === value), value);
-    await click(page, '预设值');
+        node.role === 'status' && /<\w+ Id="preview-target"[^>]* IsChecked="(true|false|null)"/.exec(node.name)?.[1] === value), value);
+    if (id === 'CheckBox' || id === 'ToggleButton') {
+      await configure('选中', '半选');
+      await waitForValue('null');
+      await configure('选中', '未选中');
+    } else {
+      await click(page, '选中');
+    }
     await waitForValue('false');
     await click(page, '恢复默认');
     await waitForValue('true');
+    if (id === 'CheckBox') {
+      await click(page, 'API');
+      await click(page, 'IsChecked');
+      await page.waitForFunction(() => window.documentation.snapshot().views[0].nodes.some(node =>
+        node.name.startsWith('IsChecked ·') && node.name.includes('ToggleButton')));
+    }
   }
+  await visit('ProgressBar');
+  await checkRange('progressbar', 0, 200, 62);
+  await configure('最小值', '20');
+  await configure('最大值', '400');
+  await checkRange('progressbar', 20, 400, 62);
+  await click(page, '恢复默认');
+  await checkRange('progressbar', 0, 200, 62);
+  await visit('Slider');
+  await configure('步长', '1');
+  await configure('最大值', '400');
+  await checkRange('slider', 10, 400, 45);
+  await checkCode('Maximum="400" SmallChange="1"');
+  await visit('SpinBox');
+  await configure('步长', '6');
+  await checkRange('spinbutton', 1, 48, 13);
+  await checkCode('SmallChange="6"');
+  await visit('TreeItem');
+  await click(page, '展开');
+  await checkCode('IsExpanded="false"');
   await visit('ComboBox');
+  await configure('选中索引', '2');
+  await checkCode('SelectedIndex="2"');
   const combo = (await nodes(page)).find(node => node.role === 'button' && node.width === 210);
   assert.equal(combo.height, 36);
   await click(page, 'API');
@@ -218,7 +270,7 @@ async function run() {
       await checkOverviewCombo(page);
       await checkSpinner(page);
       await page.setViewportSize({ width: 1280, height: 980 });
-      await checkControlExamples(page);
+      await checkControlExamples(page, output, renderer);
       await page.setViewportSize({ width: 1280, height: 820 });
       await page.evaluate(() => { location.hash = '#/TextBox'; });
       await route(page, 'TextBox');
