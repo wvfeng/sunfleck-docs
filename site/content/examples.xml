@@ -53,7 +53,7 @@
       </DataGrid.Columns>
     </DataGrid>
   </DataGrid>
-  <ListView Title="ListItem 静态选项" Description="固定选项可直接写 ListItem。Value 从 0 开始，下面默认选中第二项。">
+  <ListView Title="ListItem 静态选项" Description="固定选项可直接写 ListItem。SelectedIndex 从 0 开始，设为 1 时选中第二项“进行中”。">
     <ListView Height="132" SelectedIndex="1"><ListItem Text="待处理"/><ListItem Text="进行中"/><ListItem Text="已完成"/></ListView>
   </ListView>
   <ListView Title="多列项目与模板选择" Description="UniformGrid 将条目排成两列。选择器根据 Kind 标出已完成的任务，其余条目使用默认模板。">
@@ -65,7 +65,7 @@
       <ListView.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate></ListView.ItemTemplate>
     </ListView>
   </ListView>
-  <TreeView Title="TreeItem 静态目录" Description="将 TreeItem 嵌套成目录。Value 为 1 的节点默认展开，点击箭头可折叠。">
+  <TreeView Title="TreeItem 静态目录" Description="将 TreeItem 嵌套成目录。把 IsExpanded 设为 true 可让节点初始展开，点击箭头可折叠。">
     <TreeView Height="198"><TreeItem Text="文档项目" IsExpanded="true"><TreeItem Text="页面" IsExpanded="true"><TreeItem Text="首页.fleck"/><TreeItem Text="设置.fleck"/></TreeItem><TreeItem Text="main.cpp"/></TreeItem></TreeView>
   </TreeView>
   <ItemsControl Title="纵向排列" Description="同一份 Tasks 集合也可以排成纵向清单，每个项目分别绑定任务与负责人。">
@@ -109,7 +109,7 @@
   <CheckBox Title="尺寸、外观与禁用状态" Description="对比默认高度与双倍高度。右侧使用自定义选中图标和辅助名称，禁用后仍能辨认选中状态。">
     <Flex>
       <CheckBox Text="保存" IsChecked="true" Height="36" VerticalAlignment="Center"/>
-      <CheckBox Text="只读" IsChecked="true" Height="72" Appearance="Secondary" Icon="Save" AccessibleName="只读设置" IsEnabled="false"/>
+      <CheckBox Text="只读" IsChecked="true" Height="72" Appearance="Secondary" Icon="Lock" AccessibleName="只读设置" IsEnabled="false"/>
     </Flex>
   </CheckBox>
   <RadioButton Title="横向单选" Description="同一容器中的选项适合表示互斥的设置。">
@@ -145,8 +145,11 @@
   <ProgressBar Title="按任务数显示进度" Description="200 项任务中已完成 136 项，进度条填充 68%。">
     <StackPanel><TextBlock Text="已完成 136 / 200"/><ProgressBar Minimum="0" Maximum="200" Value="136" Height="54"/></StackPanel>
   </ProgressBar>
-  <ProgressBar Title="叠加进度文字" Description="Grid 的同一单元格允许叠放控件。将进度值和文字同时绑定到任务模型即可同步变化。">
-    <Grid Height="44"><ProgressBar Value="72"/><TextBlock Text="72%" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="false"/></Grid>
+  <ProgressBar Title="并排显示进度文字" Description="用 Grid 为百分比保留固定宽度，进度条占用剩余空间。实际使用时可将进度值和格式化后的文字绑定到同一个任务模型。">
+    <Grid ColumnDefinitions="*,52" Height="44">
+      <ProgressBar Value="72"/>
+      <TextBlock Grid.Column="1" Text="72%" VerticalAlignment="Center"/>
+    </Grid>
   </ProgressBar>
   <Spinner Title="等待状态" Description="无法估算耗时时，将指示器和任务名称放在一起。">
     <StackPanel Orientation="Horizontal" Spacing="12"><Spinner Height="22" Width="22" VerticalAlignment="Center"/><TextBlock Text="正在获取项目列表…" Height="28" VerticalAlignment="Center" Width="190"/></StackPanel>

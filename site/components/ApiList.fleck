@@ -1,5 +1,5 @@
 <StackPanel xmlns="urn:sunfleck:v1" Id="PANEL" Spacing="4">
-  <Grid ColumnDefinitions="2.2*,1.2*,1.4*,3.4*" Spacing="6" Padding="6">
+  <Grid Id="HEADER" ColumnDefinitions="2.2*,1.2*,1.4*,3.4*" Spacing="6" Padding="6">
     <TextBlock Text="属性" FontWeight="SemiBold" MinHeight="24"/>
     <TextBlock Grid.Column="1" Text="类型" FontWeight="SemiBold" MinHeight="24"/>
     <TextBlock Grid.Column="2" Text="默认值" FontWeight="SemiBold" MinHeight="24"/>

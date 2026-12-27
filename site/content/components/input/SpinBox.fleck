@@ -5,11 +5,14 @@
       <SpinBox Width="150" Height="36" VerticalAlignment="Center" Minimum="1" Maximum="48" SmallChange="3" Value="13"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="本例允许 1 到 48，初始值 13。单击加号变为 16，单击减号变为 10。也可聚焦后用方向键调整。" TextWrapping="Wrap"/>
+      <TextBlock Text="本例从 13 开始，点击加号得到 16，再点击减号回到 13。中间只显示当前值。控件获得焦点后，也可用方向键调整。" TextWrapping="Wrap"/>
+      <TextBlock Text="每次增减 3，到达边界时停在 1 或 48。例如从 46 再加一次，结果为 48。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Value" Text="当前整数值。默认双向绑定。"/>
-      <TextBlock Id="SmallChange" Text="点击加减按钮时每次调整的步长。"/>
+      <TextBlock Id="Minimum" Text="允许的最小整数，默认 0。"/>
+      <TextBlock Id="Maximum" Text="允许的最大整数，默认 100。不能低于 Minimum。"/>
+      <TextBlock Id="SmallChange" Text="加减按钮和方向键每次调整的步长。必须是正整数，默认 1。"/>
     </StackPanel>
   </StackPanel>
 </Window>

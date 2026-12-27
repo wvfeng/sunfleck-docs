@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '../..');
 const reportAt = process.argv.indexOf('--report');
 const reportPath = reportAt < 0 ? undefined : process.argv[reportAt + 1];
 if (reportAt >= 0 && !reportPath) { throw new Error('--report requires an output path'); }
-const skipped = new Set(['node_modules', 'bin', 'obj', 'server', '.git', '.vs']);
+const skipped = new Set(['node_modules', 'bin', 'obj', 'out', 'server', '.git', '.vs']);
 const files = [path.join(root, 'README.md')];
 function collect(directory) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
@@ -79,7 +79,7 @@ for (const filename of files) {
 }
 const report = { capturedUtc: new Date().toISOString(), files: files.length, checked, checkedAnchors,
     problems,
-    scope: 'Markdown local inline links/anchors in README, docs, examples, editors, tests, tools and apps/documentation. Code examples, archived HTML contents and external URLs are not checked.' };
+    scope: `Local inline links, images and Markdown anchors in README.md and Markdown under guides, assets, snippets, tests, tools and site. Excludes ${[...skipped].join(', ')} directories, code examples, HTML contents and external URLs.` };
 if (reportPath) { fs.writeFileSync(path.resolve(root, reportPath), JSON.stringify(report, null, 2) + '\n'); }
 console.log(JSON.stringify(report, null, 2));
 if (problems.length) { process.exitCode = 1; }

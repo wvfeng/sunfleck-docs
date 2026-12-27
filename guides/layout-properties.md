@@ -55,8 +55,14 @@ C 的 `ui_node_set_layout(node, 1.25, 2.75)`、C++ `node.setLayout(1.25, 2.75)` 
            HorizontalAlignment="{Binding LabelAlignment}"/>
 ```
 
+下面的独立模板用于自定义控件 `RangeEditor`，要求宿主已声明长度属性 `Extent` 和边距属性 `Inset`。把模板作为资源传给 `fleckc`，在控件实例上设置这两个属性。
+
 ```xml
-<Slider Width="{TemplateBinding Extent}" Margin="{TemplateBinding Inset}"/>
+<ControlTemplate xmlns="urn:sunfleck:v1" xmlns:local="urn:demo"
+                 Namespace="urn:demo" Class="Demo.RangeEditorTemplate"
+                 TargetType="local:RangeEditor">
+  <Slider Width="{TemplateBinding Extent}" Margin="{TemplateBinding Inset}"/>
+</ControlTemplate>
 ```
 
 C 使用 ui_node_set_layout_value / ui_node_get_layout_value，属性标识为 UI_PROPERTY_WIDTH、UI_PROPERTY_MIN_WIDTH、UI_PROPERTY_MAX_WIDTH、UI_PROPERTY_MIN_HEIGHT、UI_PROPERTY_MAX_HEIGHT、UI_PROPERTY_MARGIN、UI_PROPERTY_HORIZONTAL_ALIGNMENT、UI_PROPERTY_VERTICAL_ALIGNMENT。尺寸使用 UI_VALUE_LENGTH，外边距使用 UI_VALUE_THICKNESS（geometry 指向左、上、右、下四个 double），对齐使用 UI_VALUE_STRING；返回几何与字符串借用至节点下一次布局属性修改。Height 也使用通用属性入口。旧 ui_node_set_height / ui_node_get_height 是整数便利接口（-1 或 0..10000000）；读取小数 Height 返回 InvalidState 且不修改输出，避免静默截断。

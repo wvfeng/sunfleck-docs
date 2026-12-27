@@ -5,7 +5,7 @@
       <TreeView Height="118"><TreeItem Text="项目" IsExpanded="true"><TreeItem Text="main.fleck"/><TreeItem Text="CMakeLists.txt"/></TreeItem></TreeView>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="将节点放在 TreeView 或其他 TreeItem 下，叶节点不显示展开三角。" TextWrapping="Wrap"/>
+      <TextBlock Text="将节点放在 TreeView 或其他 TreeItem 下。含子项的节点在折叠时显示向右的箭头，展开后箭头朝下。叶节点不显示箭头。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Text" Text="节点标题。"/>

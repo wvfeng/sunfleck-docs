@@ -1,6 +1,6 @@
 <Border xmlns="urn:sunfleck:v1" BorderBrush="#DCE7EE" BorderThickness="1" CornerRadius="10">
   <StackPanel Spacing="0">
-    <DockPanel Padding="10" Spacing="8" Height="50">
+    <DockPanel Padding="10" Spacing="8" MinHeight="50">
       <Button Dock="Right" Id="copy-KEY" Text="复制" TextAlignment="Center" Width="58" Height="30"/>
       <Hyperlink Dock="Right" Id="fold-KEY" Text="查看代码" Width="84" Height="30"/>
       <TextBlock Text="LABEL" FontWeight="SemiBold" Foreground="#264659" VerticalAlignment="Center" TextWrapping="Wrap"/>

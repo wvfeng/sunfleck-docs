@@ -80,7 +80,10 @@ def api_row(value, owner, description=None):
         options = value.get("values", [])
         if options:
             description += "可用值为 " + "、".join(options) + "。"
-    return (name, TYPES[value["type"]], default or "—", description, owner)
+    type_name = TYPES[value["type"]]
+    if value["type"] == "bool" and "null" in value.get("values", []):
+        type_name = "可空布尔值"
+    return (name, type_name, default or "—", description, owner)
 
 
 def tab_strip(tabs):
@@ -129,7 +132,7 @@ def family_tabs(name):
     strip = element("WrapPanel", Spacing=6, Height="Auto" if owner in ("DockHost", "ContentControl") else 36)
     for member in [owner, *FAMILIES[owner]]:
         item = component("Tab", {"KEY": member, "LABEL": member})
-        item.set("Width", str(max(88, 22 + len(member) * 9)))
+        item.set("Width", str(max(60, 20 + len(member) * 9)))
         item[0].set("Id", "open-" + member)
         if member == name:
             item.set("Background", "#CDEAF3")
@@ -185,12 +188,12 @@ def component_page(name, source, schema, category, base_attributes, parent, opti
             for attr in dict.fromkeys((*primary, *props, *attributes))
             if attr not in base_attributes or attributes[attr] != base_attributes[attr]]
     if rows:
-        specific = component("ApiList", {"PANEL": "panel-api-component", "LIST": "api-component-rows",
+        specific = component("ApiList", {"PANEL": "panel-api-component", "LIST": "api-component-rows", "HEADER": "api-component-header",
                                           "ROWS": "{Binding ComponentRows}", "HEIGHT": str(min(len(rows), 8) * 36 + 8)})
     else:
         specific = element("StackPanel", Id="panel-api-component", Spacing=4)
         specific.append(label("此组件的属性均来自通用属性。"))
-    common = component("ApiList", {"PANEL": "panel-api-common", "LIST": "api-common-rows",
+    common = component("ApiList", {"PANEL": "panel-api-common", "LIST": "api-common-rows", "HEADER": "api-common-header",
                                    "ROWS": "{Binding InheritedRows}", "HEIGHT": "296"})
     common.set("Visibility", "Collapsed")
     api.append(label("{Binding PropertyDetail}", FontSize=14, MinHeight=44, IsTextSelectionEnabled="true"))
@@ -360,7 +363,17 @@ def build(fleckc, output, node=None, types=None):
         subprocess.run([*command, "--schema", schema_file.name], cwd=folder, check=True)
         pages, links, options, visual, layout = catalog(json.loads(schema_file.read_text(encoding="utf-8")), types)
         shell = (ROOT / "shell.fleck").read_text(encoding="utf-8")
+        # The native host can swap row templates on resize without rebuilding the page.
+        row = read(ROOT / "components/ApiList.fleck").find(".//DataTemplate")[0]
+        def row_template(content):
+            window = element("Window", xmlns="urn:sunfleck:v1")
+            window.append(content)
+            return cpp_text(markup(window))
+
+        compact_row = label("{Binding Name}", IsTextSelectionEnabled="true", Margin="8,3", FontWeight="SemiBold")
         generated = [f"constexpr auto shell = {cpp_text(shell)};",
+                     f"constexpr std::string_view api_row_full = {row_template(row)};",
+                     f"constexpr std::string_view api_row_compact = {row_template(compact_row)};",
                      f"constexpr std::string_view navigation_button = {cpp_text(button_template.read_text(encoding='utf-8'))};",
                      *cpp_rows("visual_properties", visual), *cpp_rows("layout_properties", layout)]
         generated.append("constexpr Setting settings[] = {")

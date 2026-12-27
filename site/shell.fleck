@@ -3,9 +3,9 @@
     <DockPanel Padding="0" Spacing="0">
       <Border Dock="Top" Height="64" Background="#F7FAFC" BorderBrush="#E1E9F0" BorderThickness="0,0,0,1" Padding="16">
         <Flex Spacing="12">
-          <Button Id="site-menu" Text="目录" Width="64"/>
+          <Button Id="site-menu" Text="目录" Width="56"/>
           <Hyperlink Id="site-home" Text="Sunfleck" Width="116" FontSize="22" FontWeight="Bold" Foreground="#0B516B"/>
-          <TextBlock Text="搜索" Width="34" VerticalAlignment="Center" Foreground="#45677D"/>
+          <TextBlock Id="site-search-label" Text="搜索" Width="34" VerticalAlignment="Center" Foreground="#45677D"/>
           <TextBox Id="site-search" MinWidth="76" MaxWidth="240" PlaceholderText="搜索组件" IsClearButtonEnabled="true"/>
           <Hyperlink Id="site-quick" Text="快速开始" Width="76"/>
         </Flex>
@@ -19,7 +19,10 @@
       </Border>
       <Border Id="site-sidebar" Dock="Left" Width="228" Background="#F7FAFC" BorderBrush="#E1E9F0" BorderThickness="0,0,1,0">
         <ScrollView Id="site-nav-scroll" Padding="12" HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Spacing="4"><!--navigation--></StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Id="site-no-results" Visibility="Collapsed" Text="没有找到匹配的组件，请更换关键词。" TextWrapping="Wrap" Foreground="#45677D" Margin="6,8"/>
+            <!--navigation-->
+          </StackPanel>
         </ScrollView>
       </Border>
       <ScrollView Id="site-main" HorizontalScrollBarVisibility="Disabled">

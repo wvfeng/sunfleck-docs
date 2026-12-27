@@ -100,6 +100,10 @@ async function checkControlExamples(page, output, renderer) {
     await click(page, '恢复默认');
     await waitForValue('true');
     if (id === 'CheckBox') {
+      await click(page, '保存本地设置');
+      await waitForValue('null');
+      await click(page, '恢复默认');
+      await waitForValue('true');
       await click(page, 'API');
       await click(page, 'IsChecked');
       await page.waitForFunction(() => window.documentation.snapshot().views[0].nodes.some(node =>
@@ -118,6 +122,17 @@ async function checkControlExamples(page, output, renderer) {
   await configure('最大值', '400');
   await checkRange('slider', 10, 400, 45);
   await checkCode('Maximum="400" SmallChange="1"');
+  const slider = (await nodes(page)).find(node => node.role === 'slider');
+  await page.mouse.click(slider.x + slider.width - 16, slider.y + slider.height / 2);
+  await page.waitForFunction(() => {
+    const nodes = window.documentation.snapshot().views[0].nodes;
+    const current = nodes.find(node => node.role === 'slider')?.number;
+    return current > 100 && nodes.some(n => n.name === '当前值 ' + current) &&
+      nodes.some(n => n.name.startsWith('<Slider ') && n.name.includes(`Value="${current}"`));
+  });
+  await configure('最大值', '100');
+  await waitForText(page, '当前值 100');
+  await checkRange('slider', 10, 100, 100);
   await visit('SpinBox');
   await configure('步长', '6');
   await checkRange('spinbutton', 1, 48, 13);
@@ -139,7 +154,8 @@ async function checkControlExamples(page, output, renderer) {
   await checkDetails('Down');
   await click(page, '构建详情');
   await waitForText(page, '已完成编译与测试。', false);
-  await click(page, '构建详情');
+  assert.equal((await nodes(page)).find(n => n.name === '展开' && n.role === 'checkbox')?.checked, false);
+  await click(page, '展开');
   await waitForText(page, '已完成编译与测试。');
   for (const [caption, direction] of [['向上', 'Up'], ['向左', 'Left'], ['向右', 'Right']]) {
     await configure('展开方向', caption);
@@ -454,7 +470,23 @@ async function run() {
       assert.ok(presenter && presenter.x + presenter.width <= 390, 'Wrapped component selector must stay reachable');
       await click(page, 'ContentPresenter');
       await route(page, 'ContentPresenter');
+      await page.setViewportSize({ width: 320, height: 740 });
+      await page.keyboard.press('Control+k');
+      await page.keyboard.insertText('no-such-control');
+      await waitForText(page, '没有找到匹配的组件，请更换关键词。');
+      await page.keyboard.press('Control+a');
+      await page.keyboard.insertText('  tExTBloCk ');
+      await click(page, 'TextBlock 文本');
+      await route(page, 'TextBlock');
+      for (const label of ['Span', '指南', 'API', '示例']) {
+        const control = (await nodes(page)).find(n => n.role === 'button' && n.name === label);
+        assert.ok(control && control.x + control.width <= 320, label + ' must fit on a small screen');
+      }
+      await click(page, 'API');
+      await waitForText(page, 'Text');
+      await waitForText(page, '默认值', false);
       await page.setViewportSize({ width: 1280, height: 820 });
+      await waitForText(page, '默认值');
       for (const [parent, child] of [['ListView', 'ListItem'], ['TreeView', 'TreeItem'], ['TextBlock', 'Span'], ['TabView', 'TabItem']]) {
         await page.evaluate(id => { location.hash = '#/' + id; }, parent);
         await route(page, parent);

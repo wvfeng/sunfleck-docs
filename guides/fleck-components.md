@@ -48,22 +48,20 @@ Fleck 是 Sunfleck 的 XML 页面格式。它描述一棵由框架保留和绘�
 
 本文的预览图由 Windows 上的 Sunfleck 原生软件渲染器直接生成，使用 Radix 浅色主题。它们是实际控件的静态截图；其他主题、DPI 和平台字体会改变外观。下方源码可在本地预览器中运行，体验输入、选择和滚动。
 
-<!-- source: docs/snippets/fleck/components.fleck -->
+查看[完整页面源码](../snippets/fleck/components.fleck)。
 
 运行后可以看到顶部工具栏、左侧设置列、中间卡片、底部状态条。拖动滑块只改变滑块自身的数值；进度条在这个静态示例中保持 60。输入控件支持编辑，复选框和开关支持切换；“新建”“保存”“应用”尚未绑定业务动作。需要联动时，在应用中注册回调或绑定模型。
 
-从仓库根目录，在 Visual Studio x64 开发者 PowerShell 中运行：
+在 Visual Studio x64 开发者 PowerShell 中进入工作区的 `core` 目录，确保 `docs` 位于同级目录。构建预览器和编译器后，打开完整示例并生成二进制页面。
 
 ```powershell
 cmake --preset debug
 cmake --build --preset debug --target fleck_preview fleckc
-./out/debug/fleck_preview.exe --renderer=software docs/snippets/fleck/components.fleck
-./out/debug/fleckc.exe --format binary docs/snippets/fleck/components.fleck out/components.flkb
+./out/debug/fleck_preview.exe --renderer=software ../docs/snippets/fleck/components.fleck
+./out/debug/fleckc.exe --format binary ../docs/snippets/fleck/components.fleck out/components.flkb
 ```
 
 其他示例只需替换最后的 `.fleck` 路径。预览器加载不带业务绑定的页面；绑定示例需要随 C/C++/C# 应用一起运行。预览器默认主题可能不同于截图，应用可调用 `ui_app_set_builtin_theme(app, UI_BUILTIN_RADIX, 0, 0)` 选择同款主题。
-
-这个可运行的页面源码是 [`docs/snippets/fleck/components.fleck`](../snippets/fleck/components.fleck)。构建文档时会直接读取该文件生成上面的代码块，源码与说明不会各自漂移。使用 `fleckc --format binary` 可以把它编译成 `.flkb`；接入 C、C++ 或 C# 后，再为按钮和输入控件添加模型绑定即可。
 
 ## 布局组件
 
@@ -76,6 +74,10 @@ cmake --build --preset debug --target fleck_preview fleckc
 | `DockPanel` | 将子节点停靠到四边 | `Spacing`、`Padding`；子节点使用 `Dock` | `Left`、`Top`、`Right`、`Bottom` |
 | `ScrollView` | 双向滚动 | `HorizontalScrollBarVisibility`、`VerticalScrollBarVisibility` | 可以包含多个普通子节点 |
 | `Panel` | 普通容器和背景面板 | `Padding` | 任意普通控件 |
+| `Canvas` | 按坐标放置子项 | 子项使用 `Canvas.Left`、`Canvas.Top` 和 `Panel.ZIndex` | 普通控件 |
+| `Viewbox` | 将内容缩放到可用空间 | `Stretch` | 最多一个子节点 |
+| `ContentControl` | 显示文本、子控件或模型对象 | `Content`、`ContentTemplate` | 静态内容最多一个子节点 |
+| `ContentPresenter` | 在模板中指定内容位置 | `Content`、`ContentTemplate` | 用空节点接收宿主内容 |
 | `Border` | 背景画刷和独立圆角边框 | `Background`、`BorderBrush`、`BorderThickness`、`CornerRadius`、`Padding` | 零或一个普通子节点；详见 [Border](border.md) |
 | `SplitView` | 两个区域的可调整分栏 | `Value`、`Padding` | 最多两个子节点 |
 
@@ -85,14 +87,17 @@ cmake --build --preset debug --target fleck_preview fleckc
 
 以下示例展示固定列、弹性列、换行、分栏和叠放。ScrollView 可包住纵向内容；它允许多个子节点，长内容超出可见区域后出现滚动条。
 
-<!-- source: docs/snippets/fleck/layout.fleck -->
+[布局示例源码](../snippets/fleck/layout.fleck)
 
 ## 文本、展示与反馈
 
 | 组件 | 用途 | 典型写法 |
 | --- | --- | --- |
 | `TextBlock` | 普通只读文本 | `<TextBlock Text="说明文字"/>` |
+| `Run` | 内联文本片段 | `<Run Text="重点" FontWeight="Bold"/>` |
+| `Span` | 为一组内联片段指定样式 | `<Span FontStyle="Italic"><Run Text="摘要"/></Span>` |
 | `Label` | 表单标签 | `<Label Text="名称"/>` |
+| `Icon` | 内置矢量图标 | `<Icon Source="Settings" AccessibleName="设置"/>` |
 | `Image` | 显示由应用加载的 RGB 或 RGBA 图片 | `Image`，通过 C/C++/C# 设置图片 |
 | `Separator` | 水平或垂直分隔线 | `<Separator Orientation="Vertical"/>` |
 | `ProgressBar` | 显示范围内的任务进度 | `<ProgressBar Minimum="0" Maximum="200" Value="120"/>` |
@@ -103,6 +108,15 @@ cmake --build --preset debug --target fleck_preview fleckc
 `TextBlock`、`Label` 和 `InfoBar` 的文字可以绑定到字符串属性。`ProgressBar` 按 `Minimum` 到 `Maximum` 之间的比例绘制进度，默认范围为 0 到 100。
 
 `Image` 的图片由应用解码后通过 `ui_node_set_image` 或 `ui_node_set_image_rgba` 提供。`DocumentView` 接收结构化文档 JSON。数据与事件 API 见 [DocumentView](document-view.md)。
+
+在 `TextBlock` 中组合 `Run` 和 `Span` 的写法见[内联文本示例](../snippets/fleck/inlines.fleck)。在 `Canvas` 上绘制图形的写法见[绘图示例](../snippets/fleck/drawing.fleck)。
+
+| 图形 | 用途 | 重要属性 |
+| --- | --- | --- |
+| `Rectangle` | 绘制矩形 | `Fill`、`Stroke`、`StrokeThickness` |
+| `Ellipse` | 绘制椭圆或圆 | `Fill`、`Stroke`、`StrokeThickness` |
+| `Line` | 连接两个端点 | `X1`、`Y1`、`X2`、`Y2`、`Stroke` |
+| `Path` | 绘制自定义轮廓 | `Data`、`Fill`、`Stroke` |
 
 ## 按钮、选择和输入
 
@@ -143,13 +157,13 @@ cmake --build --preset debug --target fleck_preview fleckc
 <TextBox Text="{Binding name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 ```
 
-以上是绑定片段，宿主模型必须导出 `save` 命令和 `name` 属性。`CommandMode` 的声明值为 `Sync` 和 `Async`，默认同步；从后台线程更新界面或模型时需要投递到 UI 线程。`Hyperlink` 没有 `Href` 属性，跳转目标由回调或命令处理。布尔控件 `Value` 使用 0/1；同一父容器中的 RadioButton 互斥。
+以上是绑定片段，宿主模型必须导出 `save` 命令和 `name` 属性。`CommandMode` 的声明值为 `Sync` 和 `Async`，默认同步；从后台线程更新界面或模型时需要投递到 UI 线程。`Hyperlink` 没有 `Href` 属性，跳转目标由回调或命令处理。`RadioButton` 和 `Switch` 的 `Value` 使用 0 或 1。`CheckBox` 和 `ToggleButton` 还支持用 2 表示半选。
 
 ![输入与反馈控件的实际渲染](../assets/fleck-inputs-preview.png)
 
 以下页面无需绑定即可运行。Image 预留了区域，尚未设置图片；Slider 与 ProgressBar 未联动，按钮没有保存等业务效果。
 
-<!-- source: docs/snippets/fleck/inputs.fleck -->
+[输入示例源码](../snippets/fleck/inputs.fleck)
 
 ### 展开和收起内容
 
@@ -209,7 +223,7 @@ cmake --build --preset debug --target fleck_preview fleckc
 
 在预览器中可展开下拉框、切换页签、折叠树节点和编辑表格值：
 
-<!-- source: docs/snippets/fleck/collections.fleck -->
+[列表示例源码](../snippets/fleck/collections.fleck)
 
 ## 弹出层、菜单和 Dock
 
@@ -221,6 +235,7 @@ cmake --build --preset debug --target fleck_preview fleckc
 | `ContextMenu` | 上下文菜单 |
 | `MenuBar` | 顶部菜单栏 |
 | `ToolBar` | 工具栏 |
+| `CommandBar` | 排列 `Button`、`ToggleButton` 和 `Separator`，通过命令的 `Overflow` 控制菜单收纳 |
 | `DockHost` | Dock 工作区根节点 |
 | `DockSplit` | Dock 区域分割，最多两个子区域 |
 | `DockGroup` | Dock 文档或工具项分组 |
@@ -235,13 +250,13 @@ Popup、Dialog 和 ContextMenu 用 `Value="1"` 表示打开，默认关闭；应
 
 此例启动时显示 Dialog；按 Escape 关闭后，可悬停按钮查看提示、右键打开上下文菜单：
 
-<!-- source: docs/snippets/fleck/popups.fleck -->
+[弹出层示例源码](../snippets/fleck/popups.fleck)
 
 ![Dock 工作区实际渲染](../assets/fleck-docking-preview.png)
 
 下面是可独立运行的 Dock 页面，左侧为工具窗，右侧为两个文档标签：
 
-<!-- source: docs/snippets/fleck/docking.fleck -->
+[停靠示例源码](../snippets/fleck/docking.fleck)
 
 ## 通用属性与绑定
 
@@ -278,7 +293,11 @@ Popup、Dialog 和 ContextMenu 用 `Value="1"` 表示打开，默认关闭；应
 
 内置标签及其属性可通过 `fleckc --schema` 查询。字体继承、布局尺寸和 Border 画刷分别见 [字体](fonts.md)、[布局](layout-properties.md)和 [Border](border.md)。页面可以复用 `UserControl` 和带模板的 `Control`。组件定义使用独立 Fleck 文件，构建时会被收集到资源目录；运行时按 App 注册表解析，每次出现标签都会创建自己的实例和名称作用域。
 
-截图再生成命令为 `python tools/development/render-components.py --library out/devtools/sunfleck_native.dll`，库路径应指向本机当前构建产物。脚本加载 Fleck 示例并将框架像素缓冲保存为 PNG。图片来源、源码和库摘要见 [预览生成记录](../assets/fleck-previews.json)。
+在 Windows 上从 `docs` 仓库根目录运行以下命令，使用 SDK 的 API v5 原生库生成 PNG 和校验记录。指定 `--output-dir` 可单独核对结果。省略该参数会更新 `assets` 下的预览和[生成记录](../assets/fleck-previews.json)。
+
+```powershell
+python tools/development/render-components.py --library ../sdk/local/windows-x64/bin/sunfleck_native.dll --output-dir out/previews
+```
 
 
 ## 可复用组件

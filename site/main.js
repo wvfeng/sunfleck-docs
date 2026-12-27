@@ -3,9 +3,14 @@ import { attachHost, loadHostedFont } from './host.js';
 import assets from './assets.js';
 
 const loading = window.docLoading;
-const assetUrl = path => new URL('../../' + path, import.meta.url);
+const retryToken = new URL(location.href).searchParams.get('_retry');
+function assetUrl(path) {
+  const url = new URL('../../' + path, import.meta.url);
+  if (retryToken) url.searchParams.set('_retry', retryToken);
+  return url;
+}
 
-async function readPart(part, progress) {
+async function readPart(part, progress, signal) {
   // Track the high water mark per request so retrying a damaged chunk doesn't
   // count its bytes twice or make the progress bar jump backwards.
   let reported = 0;
@@ -13,7 +18,9 @@ async function readPart(part, progress) {
     const url = assetUrl(part.path);
     if (attempt) url.searchParams.set('_retry', Math.random().toString(36).slice(2));
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 30000);
+    const abort = () => controller.abort();
+    signal.addEventListener('abort', abort, { once: true });
+    const timeout = setTimeout(abort, 30000);
     try {
       const response = await fetch(url, { signal: controller.signal, cache: attempt ? 'reload' : 'default' });
       if (!response.ok) throw new Error(`HTTP ${response.status}: ${part.path}`);
@@ -40,9 +47,10 @@ async function readPart(part, progress) {
       return bytes;
     } catch (error) {
       controller.abort();
-      if (attempt) throw error;
+      if (signal.aborted || attempt) throw error;
     } finally {
       clearTimeout(timeout);
+      signal.removeEventListener('abort', abort);
     }
   }
 }
@@ -50,14 +58,21 @@ async function readPart(part, progress) {
 async function unpack(payload, progress) {
   if (!globalThis.DecompressionStream) throw new Error('请使用支持 gzip 解压的新版浏览器。');
   const chunks = new Array(payload.parts.length);
+  const group = new AbortController();
   let next = 0;
   async function worker() {
-    while (next < chunks.length) {
+    while (!group.signal.aborted && next < chunks.length) {
       const index = next++;
-      chunks[index] = await readPart(payload.parts[index], progress);
+      chunks[index] = await readPart(payload.parts[index], progress, group.signal);
     }
   }
-  await Promise.all(Array.from({ length: Math.min(4, chunks.length) }, worker));
+  try {
+    await Promise.all(Array.from({ length: Math.min(4, chunks.length) }, worker));
+  } catch (error) {
+    // A failed chunk makes the whole gzip stream unusable.
+    group.abort();
+    throw error;
+  }
   const stream = new Blob(chunks).stream().pipeThrough(new DecompressionStream('gzip'));
   const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
   if (bytes.length !== payload.bytes) throw new Error('解压后的资源大小不符。');

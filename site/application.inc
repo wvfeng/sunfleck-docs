@@ -176,6 +176,7 @@ std::string pending_action, action_value, query;
 const Page* current = nullptr;
 std::string tab = "example", language = "c";
 bool common_api = false;
+bool compact_api = false;
 bool use_fleck = true, menu = false;
 unsigned logical_width = 1280;
 unsigned render_mode = 0;
@@ -255,9 +256,13 @@ std::string navigation(const Page& selected)
     return markup;
 }
 
+void refresh_api_detail();
+
 void layout()
 {
     const bool narrow = logical_width < 760;
+    const bool small = logical_width < 500;
+    ui_node_set_layout(find("site-article"), 16, small ? 10 : 24);
     if (auto* heading = find("selectable-page-heading")) {
         ui_binding_value size{UI_VALUE_DOUBLE};
         size.number = narrow ? 26 : 34;
@@ -267,18 +272,45 @@ void layout()
         ui_node_set_dock(panel, logical_width < 990 ? UI_DOCK_BOTTOM : UI_DOCK_RIGHT);
     }
     visible(find("site-menu"), narrow);
-    visible(find("site-sidebar"), !narrow || menu);
+    visible(find("site-home"), logical_width >= 360);
+    visible(find("site-search-label"), !small);
+    visible(find("site-quick"), !small);
+    auto* sidebar = find("site-sidebar");
+    ui_binding_value sidebar_width{UI_VALUE_LENGTH};
+    sidebar_width.integer = UI_LENGTH_PIXELS;
+    sidebar_width.number = narrow ? logical_width : 228;
+    ui_node_set_property(sidebar, UI_PROPERTY_WIDTH, &sidebar_width);
+    visible(sidebar, !narrow || menu);
     visible(find("site-main"), !narrow || !menu);
+
+    // On narrow pages the selected property's detail already shows all four fields.
+    const unsigned article_width = narrow ? logical_width : logical_width - 228;
+    const bool compact = article_width < 640;
+    if (compact != compact_api && !current->parent_type.empty()) {
+        const auto row = compact ? api_row_compact : api_row_full;
+        for (const std::string prefix : {"api-component-", "api-common-"}) {
+            if (auto* list = find(prefix + "rows")) {
+                if (ui_node_set_item_template(list, nullptr, row.data(), row.size()) == UI_OK) {
+                    visible(find(prefix + "header"), !compact);
+                }
+            }
+        }
+        compact_api = compact;
+        refresh_api_detail();
+    }
 }
 
 void filter_navigation()
 {
-    const auto next = lower(node_text(find("site-search")));
+    auto next = lower(node_text(find("site-search")));
+    const auto first = next.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) { next.clear(); }
+    else { next = next.substr(first, next.find_last_not_of(" \t\r\n") - first + 1); }
     if (next == query) { return; }
     query = next;
     std::string_view group;
     unsigned index = 0;
-    bool any = false;
+    bool any = false, found = false;
     for (const auto& page : pages) {
         if (page.group.empty() || !page.owner.empty()) { continue; }
         if (page.group != group) {
@@ -290,8 +322,15 @@ void filter_navigation()
             std::string(page.group).find(query) != std::string::npos;
         visible(find("nav-row-" + std::string(page.id)), match);
         any = any || match;
+        found = found || match;
     }
     visible(find("group-" + std::to_string(index)), any);
+    visible(find("site-no-results"), !found);
+    if (!query.empty() && logical_width < 760 && !menu) {
+        menu = true;
+        layout();
+    }
+    ui_scroll_to(find("site-nav-scroll"), 0, 0);
 }
 
 void mark_tab(const std::string& key, bool selected)
@@ -334,8 +373,18 @@ void show_api_property(uint32_t index)
     if (!current_model.detail) { return; }
     if (!row) { ui_text_source_set(current_model.detail, ""); return; }
     const auto& [name, type, fallback, description, owner] = row->fields;
-    const auto detail = std::string(name) + " · " + type + " · 默认值 " + fallback + " · " + owner + "\n" + description;
+    const auto detail = std::string(name) + " · " + type + (compact_api ? "\n默认值 " : " · 默认值 ") +
+        fallback + " · " + owner + "\n" + description;
     ui_text_source_set(current_model.detail, detail.c_str());
+}
+
+void refresh_api_detail()
+{
+    uint32_t index = 0;
+    if (auto* list = find(common_api ? "api-common-rows" : "api-component-rows")) {
+        ui_node_get_value(list, &index);
+    }
+    show_api_property(index);
 }
 
 void select_language()
@@ -356,6 +405,56 @@ void queue_action(ui_node* node, void* context)
     ui_node_get_value(node, &value);
     activations.emplace_back(id, value);
 }
+
+void update_snippet(const Setting& item, std::string_view literal)
+{
+    // The generator emits Id first. Limit the edit to the configured element.
+    auto* code = find("code-demo");
+    auto source = node_text(code);
+    const auto start = source.find(std::string("Id=\"") + item.target + "\"");
+    const std::string attr = std::string(" ") + item.name + "=\"";
+    auto pos = source.find(attr, start);
+    if (pos == std::string::npos || pos >= source.find('>', start)) { return; }
+    pos += attr.size();
+    source.replace(pos, source.find('"', pos) - pos, escape(literal));
+    ui_node_set_text(code, source.c_str());
+}
+
+// A demo can change state without activating its settings panel, including when
+// a peer radio button is selected or new range limits clamp the current value.
+struct PreviewState {
+    const Setting* item = nullptr;
+    ui_node* target = nullptr;
+    std::optional<uint32_t> previous;
+
+    void sync()
+    {
+        if (!target) { return; }
+        ui_binding_value value{};
+        if (ui_node_get_property(target, *item->property, &value) != UI_OK) { return; }
+        const auto state = static_cast<uint32_t>(value.integer);
+        if (previous == state) { return; }
+        previous = state;
+        const auto literal = std::to_string(state);
+        if (item->kind == UI_VALUE_BOOL) {
+            if (state >= item->values.size() || !item->values[state]) { return; }
+            update_snippet(*item, item->values[state]);
+        } else {
+            update_snippet(*item, literal);
+        }
+        if (auto* readout = find("preview-current-value")) {
+            ui_node_set_text(readout, ("当前值 " + literal).c_str());
+        }
+        auto* field = find(std::string("setting-") + item->name);
+        for (uint32_t i = 0; i < item->values.size() && item->values[i]; ++i) {
+            if (item->kind == UI_VALUE_BOOL ? i == state : item->values[i] == literal) {
+                ui_node_set_value(field, i);
+                break;
+            }
+        }
+    }
+};
+PreviewState preview_state;
 
 void apply_setting(const Setting& item, uint32_t index)
 {
@@ -400,16 +499,7 @@ void apply_setting(const Setting& item, uint32_t index)
         std::fprintf(stderr, "Preview %s.%s: %d\n", item.target, item.name, result);
         return;
     }
-    // The generator emits Id first. Scope edits to that opening tag, even in a composite example.
-    auto* code = find("code-demo");
-    auto source = node_text(code);
-    auto start = source.find(std::string("Id=\"") + item.target + "\"");
-    const std::string attr = std::string(" ") + item.name + "=\"";
-    auto pos = source.find(attr, start);
-    if (pos == std::string::npos || pos >= source.find('>', start)) { return; }
-    pos += attr.size();
-    source.replace(pos, source.find('"', pos) - pos, literal);
-    ui_node_set_text(code, source.c_str());
+    if (&item != preview_state.item) { update_snippet(item, literal); }
 }
 
 void handle_action(const std::string& id, uint32_t value)
@@ -447,11 +537,7 @@ void handle_action(const std::string& id, uint32_t value)
     } else if (key == "tab-api-component" || key == "tab-api-common") {
         common_api = key == "tab-api-common";
         select_api_group();
-        uint32_t index = 0;
-        if (auto* list = find(common_api ? "api-common-rows" : "api-component-rows")) {
-            ui_node_get_value(list, &index);
-        }
-        show_api_property(index);
+        refresh_api_detail();
     } else if (key == "api-component-rows" || key == "api-common-rows") {
         show_api_property(value);
     } else if (key == "demo-image-toggle" && current_model.image) {
@@ -508,6 +594,14 @@ void bind(const std::string& id, const std::string& action)
 
 void initialize_demo()
 {
+    preview_state = {};
+    for (const auto& item : settings) {
+        if (item.route == current->id && (item.property == UI_PROPERTY_IS_EXPANDED ||
+            (item.property == UI_PROPERTY_VALUE && item.kind != UI_VALUE_ENUM))) {
+            preview_state = {&item, find(item.target)};
+            break;
+        }
+    }
     if (current_model.image) { ui_text_source_set(current_model.image, sample_key); }
     if (auto* document = find("demo-document")) {
         constexpr std::string_view sample = R"({"version":1,"blocks":[{"kind":"heading","level":2,"spans":[{"text":"阅读示例"}]},{"kind":"paragraph","spans":[{"text":"拖动鼠标选择这一段文字。"}]}]})";
@@ -609,6 +703,7 @@ int open(std::string_view route) try
         show_api_property(0);
     }
     initialize_demo();
+    compact_api = false;
     menu = false;
     layout();
     if (restore_navigation) { navigation_offset = top; }
@@ -656,6 +751,7 @@ EMSCRIPTEN_KEEPALIVE int sf_tick()
         docs::activations.pop_front();
     }
     docs::filter_navigation();
+    docs::preview_state.sync();
     return ui_app_poll(app, 0);
 }
 EMSCRIPTEN_KEEPALIVE void sf_search_focus() { ui_node_focus(docs::find("site-search")); }

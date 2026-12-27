@@ -5,7 +5,8 @@
       <ToggleButton Text="锁定面板" Width="140" IsChecked="true"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="单击在选中和未选中之间切换。多项设置混合时可主动设置 IsChecked 为 null，配置区可预览三种状态。" TextWrapping="Wrap"/>
+      <TextBlock Text="单击在选中和未选中之间切换。在配置区选择半选，按钮底部会显示短横杠。此时单击按钮将取消选中。" TextWrapping="Wrap"/>
+      <TextBlock Text="多项设置不一致时，可将 IsChecked 设为 null 表示混合状态。需要让用户依次切换三种状态时，使用 CheckBox 并开启 IsThreeState。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="IsChecked" Text="true 选中，false 未选中，null 表示混合状态。默认双向绑定。"/>

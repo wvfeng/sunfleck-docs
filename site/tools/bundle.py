@@ -70,11 +70,11 @@ def bundle(runtime, web, sdk, full_font, config):
         asset(base + name, data)
     entry = base + 'main.js'
     html = (ROOT / 'index.html').read_text(encoding='utf-8')
-    if html.count("import('./main.js')") != 1:
-        raise ValueError('Expected one documentation entrypoint')
+    if html.count("import('./main.js')") != 1 or html.count('<!-- modulepreload -->') != 1:
+        raise ValueError('Expected one documentation entrypoint and preload list')
     preload = '\n'.join(f'  <link rel="modulepreload" href="./{base}{name}">'
                         for name in modules if name != 'inspector.js')
-    html = html.replace("import('./main.js')", f"import('./{entry}')").replace('</head>', preload + '\n</head>')
+    html = html.replace("import('./main.js')", f"import('./{entry}')").replace('<!-- modulepreload -->', preload)
     asset('index.html', html.encode())
     result = {'version': 2, 'entry': entry, 'payloads': payloads, 'files': list(files.values())}
     write(manifest, json.dumps(result, indent=2).encode())

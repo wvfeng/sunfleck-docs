@@ -9,15 +9,15 @@
         <Hyperlink Id="gallery-cancel" Text="撤销" Width="64" Height="36"/>
       </StackPanel></Tile>
       <Tile Name="TextBox"><TextBox Height="38" PlaceholderText="搜索文件" IsClearButtonEnabled="true"/></Tile>
-      <Tile Name="Switch"><StackPanel Spacing="4"><Switch Text="桌面通知" Value="true"/><Switch Text="免打扰模式"/></StackPanel></Tile>
-      <Tile Name="CheckBox"><StackPanel Orientation="Horizontal" Spacing="14"><CheckBox Text="设计" Width="96" Value="true"/><CheckBox Text="开发" Width="96"/></StackPanel></Tile>
-      <Tile Name="ComboBox"><ComboBox Height="36" Value="0"><ListItem Text="简体中文"/><ListItem Text="English"/><ListItem Text="日本語"/></ComboBox></Tile>
+      <Tile Name="Switch"><StackPanel Spacing="4"><Switch Text="桌面通知" IsChecked="true"/><Switch Text="免打扰模式"/></StackPanel></Tile>
+      <Tile Name="CheckBox"><StackPanel Orientation="Horizontal" Spacing="14"><CheckBox Text="设计" Width="96" IsChecked="true"/><CheckBox Text="开发" Width="96"/></StackPanel></Tile>
+      <Tile Name="ComboBox"><ComboBox Height="36" SelectedIndex="0"><ListItem Text="简体中文"/><ListItem Text="English"/><ListItem Text="日本語"/></ComboBox></Tile>
       <Tile Name="Slider"><Slider Value="64" Height="36"/></Tile>
     </Slot>
     <TextBlock Text="数据与导航" Height="34" FontSize="21" FontWeight="SemiBold" Foreground="#112F45" Margin="0,10,0,0"/>
     <Slot>
-      <Tile Name="ListView"><ListView Height="84" Value="1"><ListItem Text="设计资源"/><ListItem Text="开发文档"/></ListView></Tile>
-      <Tile Name="TreeView"><TreeView Height="76"><TreeItem Text="项目" Value="1"><TreeItem Text="main.fleck"/></TreeItem></TreeView></Tile>
+      <Tile Name="ListView"><ListView Height="84" SelectedIndex="1"><ListItem Text="设计资源"/><ListItem Text="开发文档"/></ListView></Tile>
+      <Tile Name="TreeView"><TreeView Height="76"><TreeItem Text="项目" IsExpanded="true"><TreeItem Text="main.fleck"/></TreeItem></TreeView></Tile>
       <Tile Name="TabView"><TabView Height="76"><TabItem Text="概览"><TextBlock Text="本周完成 8 项任务"/></TabItem><TabItem Text="动态"><TextBlock Text="刚刚更新了文档"/></TabItem></TabView></Tile>
       <Tile Name="ItemsControl"><ItemsControl Spacing="6"><ItemsControl.ItemsPanel><StackPanel Orientation="Horizontal"/></ItemsControl.ItemsPanel>
         <Border Width="72" Background="#DDE9FF" CornerRadius="6" Padding="8"><TextBlock Text="计划" TextAlignment="Center"/></Border>

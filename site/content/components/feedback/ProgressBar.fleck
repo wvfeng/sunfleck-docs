@@ -5,10 +5,13 @@
       <ProgressBar Width="260" Height="36" Minimum="0" Maximum="200" Value="62"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="将 Maximum 设为任务总数，Value 表示已完成的数量。本例共 200 项，已完成 62 项，填充比例为 31%。" TextWrapping="Wrap"/>
+      <TextBlock Text="本例共 200 项，已完成 62 项，填充比例为 31%。将最小值改为 20、最大值改为 400，当前值仍为 62，填充比例就变为约 11%。" TextWrapping="Wrap"/>
+      <TextBlock Text="填充比例按 (Value − Minimum) / (Maximum − Minimum) 计算。上下限相等时显示空轨道。调整 Height 可改变轨道粗细。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
-      <TextBlock Id="Value" Text="当前进度，默认单向绑定。调整 Height 可改变轨道粗细。"/>
+      <TextBlock Id="Value" Text="当前进度值，默认单向绑定。用户不能拖动进度条修改它。"/>
+      <TextBlock Id="Minimum" Text="空轨道对应的值，默认 0。"/>
+      <TextBlock Id="Maximum" Text="范围上限，默认 100。按任务数显示时可设为任务总数。"/>
     </StackPanel>
   </StackPanel>
 </Window>

@@ -163,25 +163,75 @@ async function run() {
     assert.equal(attempts.length, 2, 'Stop retrying after the second failure');
     assert.ok(attempts[1].searchParams.get('_retry'));
     await page.unroute(selected);
+    const nextAttempt = page.waitForRequest(req => selected(new URL(req.url())));
     await failure.click();
     await ready('quick');
     const recovered = new URL(page.url());
     assert.equal(recovered.hash, '#/quick');
     assert.equal(recovered.searchParams.get('verify'), '1');
     assert.ok(recovered.searchParams.get('_retry'));
+    assert.equal(new URL((await nextAttempt).url()).searchParams.get('_retry'), recovered.searchParams.get('_retry'));
 
     // The inline bootstrap must still present recovery when the entry module cannot be imported.
-    const boot = url => url.pathname === entry;
+    const boot = url => url.pathname === entry && !url.searchParams.has('_retry');
     await page.route(boot, unavailable);
     await page.goto(initial);
     await failure.waitFor();
     assert.ok((await page.locator('#status').textContent()).trim());
-    await page.unroute(boot);
     await failure.click();
     await ready('Button');
+    await page.unroute(boot);
     assert.equal(new URL(page.url()).searchParams.get('check'), 'cache');
     assert.equal(new URL(page.url()).hash, '#/Button');
+
+    // Leave the broken dependency in the cache even after the manual retry.
+    // A new entry URL alone cannot recover from a stale nested import.
+    const dependency = sitePath(path.posix.dirname(manifest.entry) + '/renderer.js');
+    const damaged = url => url.pathname === dependency && !url.searchParams.has('_retry');
+    await page.route(damaged, route => route.fulfill({ contentType: 'text/javascript', body: 'export {' }));
+    await page.goto(initial);
+    await failure.waitFor();
+    await failure.click();
+    await ready('Button');
+    await page.unroute(damaged);
+    const token = new URL(page.url()).searchParams.get('_retry');
+    assert.ok(token && traffic.some(url => url.pathname === dependency && url.searchParams.get('_retry') === token));
     assert.deepEqual(traffic.filter(url => stale.has(url.pathname)), []);
+
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 820 });
+      const placement = await page.locator('#status').evaluate((status, text) => {
+        status.textContent = text;
+        const { left, right, top, bottom } = status.getBoundingClientRect();
+        const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+        status.textContent = '';
+        return { left, right, top, bottom, intercepts: hit === status };
+      }, width === 320 ? '暂时无法打开页面，请检查网络连接并稍后再试。' : '已复制代码');
+      assert.ok(placement.left > 0 && placement.right < width && placement.top > 700 && placement.bottom < 820);
+      assert.equal(placement.intercepts, false, 'Feedback must not intercept clicks on the example');
+    }
+
+    // A failed fallback font must not leave its other transfers running in the background.
+    if (fallback.size > 1) {
+      const broken = parts('fallback')[0];
+      const filter = url => fallback.has(url.pathname);
+      await page.route(filter, route => {
+        if (new URL(route.request().url()).pathname === broken) return unavailable(route);
+        // Leave the sibling requests paused until the page aborts them.
+      });
+      const cancelled = page.waitForEvent('requestfailed', { timeout: 5000, predicate: request => {
+        const file = new URL(request.url()).pathname;
+        return fallback.has(file) && file !== broken && request.failure()?.errorText.includes('ABORTED');
+      } });
+      try {
+        await page.keyboard.press('Control+k');
+        await page.keyboard.insertText('龘');
+        await cancelled;
+        await ready('Button');
+      } finally {
+        await page.unroute(filter);
+      }
+    }
     await checkPackage(page.request, base, manifest);
     console.log('Versioned assets, progress, reload, deferred image, deep links and load recovery passed.');
   } finally {

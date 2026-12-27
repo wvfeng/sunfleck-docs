@@ -88,11 +88,20 @@ OneWay 已支持“模型变更 → 控件更新”，无需 TwoWay。TwoWay 在
 
 ## Model 的命名空间
 
-在 Window、UserControl 或 DataTemplate 上，用 XML 前缀声明带命名空间的模型类型。下面两个根节点分别对应 C++ 的 `Example::ViewModels::Desktop` 和 C# 的 `Example.ViewModels.Desktop`。
+在 Window、UserControl 或 DataTemplate 上，用 XML 前缀声明带命名空间的模型类型。下面两个示例是独立页面。C++ 的模型类型为 `Example::ViewModels::Desktop`。
 
 ```xml
-<Window xmlns="urn:sunfleck:v1" xmlns:vm="cpp-namespace:Example::ViewModels" Model="vm:Desktop"/>
-<Window xmlns="urn:sunfleck:v1" xmlns:vm="clr-namespace:Example.ViewModels" Model="vm:Desktop"/>
+<Window xmlns="urn:sunfleck:v1" xmlns:vm="cpp-namespace:Example::ViewModels" Model="vm:Desktop">
+  <StackPanel/>
+</Window>
+```
+
+C# 的模型类型为 `Example.ViewModels.Desktop`。
+
+```xml
+<Window xmlns="urn:sunfleck:v1" xmlns:vm="clr-namespace:Example.ViewModels" Model="vm:Desktop">
+  <StackPanel/>
+</Window>
 ```
 
 前缀只在当前文档中生效。改用另一个指向同一命名空间的前缀，模型的规范名保持相同。根属性的顺序可以互换。C++ 的 `Model="Desktop"` 继续对应全局类型，C# 也可以直接填写完整类型名。C 通过宿主注册的模型进行绑定。
@@ -412,19 +421,21 @@ C# 的 Roslyn 工程索引和 `PropertyModel.DescribeType<T>()` 导出的 `itemM
 [Toolkit 示例](https://github.com/wvfeng/sunfleck-samples/tree/v1.3.1/toolkit)直接引用 CommunityToolkit.Mvvm。应用用 `[ObservableProperty]` 生成属性，用 `[RelayCommand]` 生成命令。SDK 通过标准通知接口和 `System.Windows.Input.ICommand` 读取它们。原有 `Sunfleck.Command` 和 C++ 成员函数绑定仍可使用。
 
 ```xml
-<StackPanel>
-  <Button Content="Edit" Command="{Binding EditCommand}"
-          CommandParameter="{Binding Selected}"/>
-  <DataGrid ItemsSource="{Binding View}" ItemModel="vm:Service"
-            SelectedItem="{Binding Selected}">
-    <DataGrid.Columns>
-      <DataGridTextColumn Header="Service" Binding="{Binding Name}"/>
-    </DataGrid.Columns>
-  </DataGrid>
-</StackPanel>
+<Window xmlns="urn:sunfleck:v1" xmlns:vm="clr-namespace:Services" Model="vm:Desktop">
+  <StackPanel>
+    <Button Content="Edit" Command="{Binding EditCommand}"
+            CommandParameter="{Binding Selected}"/>
+    <DataGrid ItemsSource="{Binding View}" ItemModel="vm:Service"
+              SelectedItem="{Binding Selected}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="Service" Binding="{Binding Name}"/>
+      </DataGrid.Columns>
+    </DataGrid>
+  </StackPanel>
+</Window>
 ```
 
-在页面上声明 `xmlns:vm="clr-namespace:Services"` 和 `Model="vm:Desktop"`。C# 的 `Selected` 是可写的 `Service?`。单选按实例匹配，清空选择写回空值。C++ 使用 `sunfleck::SelectedItem<Service> selected{view}`，通过 `get()`、`select(index)`、`clear()` 读写。多选继续使用 `SelectedItems`，不要在同一表格同时绑定两种选择属性。
+C# 的 `Selected` 是可写的 `Service?`。单选按实例匹配，清空选择写回空值。C++ 使用 `sunfleck::SelectedItem<Service> selected{view}`，通过 `get()`、`select(index)`、`clear()` 读写。多选继续使用 `SelectedItems`，不要在同一表格同时绑定两种选择属性。
 
 XML、编译后的页面和普通样式 Setter 都支持字符串命令参数。写 `CommandParameter="007"` 会保留前导零，`CommandParameter=""` 会传空字符串。若需要以花括号开头的文本，可在控件上写 `CommandParameter="{}{Binding Name}"`。需要保留模型成员的类型时用绑定，C# 中的行参数是原对象，绑定的整数参数按 Int64 传递。参数变化、命令替换或 `CanExecuteChanged` 都会重新判断可用性。控件自身的 `IsEnabled` 仍然有效，激活时会再次检查条件。对于计算条件，C# 可在依赖属性上标注 `[NotifyCanExecuteChangedFor(nameof(EditCommand))]`。
 

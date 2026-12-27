@@ -5,10 +5,10 @@
       <SplitView Height="104" Value="42"><TextBlock Text="左侧内容"/><TextBlock Text="右侧内容"/></SplitView>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="适合目录和详情并列。拖动后可读取 Value 保存分栏比例。" TextWrapping="Wrap"/>
+      <TextBlock Text="拖动分隔条调整左右两栏。扣除分隔条宽度后，本例左栏占 42%，右栏占 58%。拖动后可读取 Value 保存分栏比例。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
-      <TextBlock Id="Value" Text="第一分区占用的比例。"/>
+      <TextBlock Id="Value" Text="左栏占可分配宽度的整数百分比，范围为 0 到 100，默认 50。"/>
     </StackPanel>
   </StackPanel>
 </Window>

@@ -21,11 +21,15 @@ $env:PATH = "$sdk/bin;$(Split-Path $python);$env:PATH"
 
 打开 [本地预览](http://127.0.0.1:8790/#/Button)。输出目录 `out/web` 可静态部署，ZIP 为 `out/sunfleck-docs.zip`。站点支持 `#/Button` 和 `#/quick` 等深链接。
 
+按 Ctrl+K 或 ⌘K 聚焦搜索框，可输入组件英文名、中文名或分类。窄屏上输入关键词会自动打开目录。API 页在窄屏下只列出属性名，点选属性后可在列表上方查看类型、默认值、声明类型和说明。
+
 可在站点打开 [Icon](http://127.0.0.1:8790/#/Icon)、[Button](http://127.0.0.1:8790/#/Button) 和 [CommandBar](http://127.0.0.1:8790/#/CommandBar) 验证图文命令及溢出菜单。分发站点时请保留 `licenses/Microsoft-Fluent-System-Icons-LICENSE.txt`，打包检查会核对该文件是否存在。
 
 ## 加载与更新
 
-首次加载时会显示动画和下载进度。Wasm、中文界面字体和等宽字体并行下载，每个压缩分片最多 512 KiB。浏览器按顺序合并每组分片，通过 `DecompressionStream` 解压，请使用支持该接口的现代浏览器。失败的分片会带随机参数重试一次，仍然失败时可点击「重新加载」并保留当前页面地址。图片在访问 Image 示例时请求，输入子集以外的文字时才下载完整中文字体。
+首次加载时会显示动画和下载进度。Wasm、中文界面字体和等宽字体并行下载，每个压缩分片最多 512 KiB。浏览器按顺序合并每组分片，通过 `DecompressionStream` 解压，请使用支持该接口的现代浏览器。图片在访问 Image 示例时请求，输入子集以外的文字时才下载完整中文字体。
+
+失败的分片会自动重试一次，再次失败后取消同一资源的其余下载。启动失败时点击「重新加载」，页面保留当前路由和原有参数，并用新的 `_retry` 参数重新请求脚本和资源。请让 CDN 保留这个参数作为缓存键的一部分，以便绕过损坏的缓存。
 
 构建时用 fontTools 生成字体子集。Python 环境缺少固定版本时，CMake 使用 `python -m pip` 将它安装到构建目录内。离线构建见[字体准备和复核](assets/fonts/README.md#构建和校验)。
 
@@ -44,7 +48,8 @@ $env:PATH = "$sdk/bin;$(Split-Path $python);$env:PATH"
 ## 示例维护
 
 - [组件总览](content/overview.fleck) 中的每个 `Tile` 放置一个可操作的 Fleck 根节点。`Name` 对应组件路由，生成器只为标题添加详情入口。
-- [playground.py](tools/playground.py) 中的 `FAMILIES` 将子组件归入父组件，保留各自的深链接、API 和指南。`SETTINGS` 指定预览中第一个同名控件的可调属性和候选值。组件的初始值必须在候选值中。布尔开关直接写 `Value`，预览和复制的代码都使用 `true` 或 `false`。索引和数值应明确列出候选值，如 `Value:0,1,2`。
+- [playground.py](tools/playground.py) 中的 `FAMILIES` 将子组件归入父组件，保留各自的深链接、API 和指南。`SETTINGS` 指定预览中第一个同名控件的可调属性和候选值。组件的初始值必须在候选值中。两态开关使用 `false` 和 `true`，支持半选的组件还可配置 `IsChecked:false,true,null`。索引和数值应明确列出候选值，如 `Value:0,1,2`。
+- 直接操作主示例的目标控件时，选中状态、选中索引、展开状态和数值会同步到示例代码。滑块和数字步进框可以停在预设值之外，此时以“当前值”和代码中的 `Value` 为准。“恢复默认”将配置项还原为页面声明的初始值。
 - [examples.xml](content/examples.xml) 为同一组件追加不同场景。每个场景包含标题、说明和一个 Fleck 根节点。配置面板的改动会同步写入主示例代码。复制内容为 Fleck 片段，数据绑定和事件仍需应用提供相应模型或处理函数。
 - 示例集合 `Tasks` 由 [application.inc](application.inc) 按页面创建，字段为 `Name`、`Owner`、`Status` 和 `Kind`。树节点另有 `Children`。同页的示例共享数据，编辑负责人时可以对照不同列模板的结果。
 

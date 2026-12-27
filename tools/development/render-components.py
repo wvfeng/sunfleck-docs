@@ -1,17 +1,19 @@
 """Render the checked-in Fleck examples with the real Sunfleck native library.
 
-Windows: python tools/development/render-components.py --library out/devtools/sunfleck_native.dll
+Windows: python tools/development/render-components.py --library ../sdk/local/windows-x64/bin/sunfleck_native.dll
 Uses only Python's standard library; the output is the framework's RGBA surface.
 """
 import argparse
 import ctypes as c
 import hashlib
 import json
+import os
 from pathlib import Path
 import struct
 import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
+API_VERSION = 5
 
 
 class Options(c.Structure):
@@ -50,12 +52,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--library', required=True)
     parser.add_argument('--example', help='Render one example stem and write separate evidence for that example.')
+    parser.add_argument('--output-dir', type=Path, default=ROOT / 'assets',
+                        help='Where to write PNGs and their evidence (default: docs/assets).')
     args = parser.parse_args()
     library = Path(args.library).resolve()
     api = c.CDLL(str(library))
     api.ui_api_version.restype = c.c_uint32
-    if api.ui_api_version() != 3:
-        raise RuntimeError('This renderer requires Sunfleck API v3')
+    version = api.ui_api_version()
+    if version != API_VERSION:
+        raise RuntimeError(f'This renderer requires Sunfleck API v{API_VERSION}, got v{version}')
 
     def function(name, arguments, result=c.c_int):
         fn = getattr(api, name)
@@ -85,8 +90,8 @@ def main():
     if missing:
         raise RuntimeError(f'Components missing from the reference: {missing}')
 
-    output = ROOT / 'assets'
-    output.mkdir(exist_ok=True)
+    output = args.output_dir.resolve()
+    output.mkdir(parents=True, exist_ok=True)
     evidence = {'renderer': 'Sunfleck Windows headless software / Radix light',
                 'librarySha256': hashlib.sha256(library.read_bytes()).hexdigest(),
                 'schemaComponents': len(metadata['elements']), 'examples': []}
@@ -98,7 +103,7 @@ def main():
     for source in sources:
         xml = source.read_bytes()
         app = c.c_void_p()
-        check(create(c.byref(Options(c.sizeof(Options), 3, 2, 1)), c.byref(app)), 'create')
+        check(create(c.byref(Options(c.sizeof(Options), API_VERSION, 2, 1)), c.byref(app)), 'create')
         try:
             diagnostic = Diagnostic()
             result = load(app, xml, len(xml), c.byref(diagnostic))
@@ -116,7 +121,7 @@ def main():
             target = output / f'fleck-{source.stem}-preview.png'
             target.write_bytes(png(preview_width, preview_height, preview_pixels))
             evidence['examples'].append({'source': source.relative_to(ROOT).as_posix(),
-                'sourceSha256': hashlib.sha256(xml).hexdigest(), 'image': target.relative_to(ROOT).as_posix(),
+                'sourceSha256': hashlib.sha256(xml).hexdigest(), 'image': Path(os.path.relpath(target, ROOT)).as_posix(),
                 'imageSha256': hashlib.sha256(target.read_bytes()).hexdigest(),
                 'nativeWidth': native_width, 'nativeHeight': native_height,
                 'width': preview_width, 'height': preview_height})

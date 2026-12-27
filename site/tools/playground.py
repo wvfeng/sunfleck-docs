@@ -77,7 +77,7 @@ SETTINGS = {
     "TabView": "IsEnabled SelectedIndex:0,1 Height:132,176,210",
     "NavigationView": "IsEnabled SelectedIndex:0,1",
     "DataGrid": "IsEnabled Height:156,220,280",
-    "Expander": "IsEnabled ExpandDirection:Down,Up,Left,Right",
+    "Expander": "IsEnabled IsExpanded ExpandDirection:Down,Up,Left,Right",
     "DocumentView": "Height:100,130,200",
     "DockPanel": "Spacing:4,8,16 Height:112,160,210",
     "Canvas": "Height:96,112,164",
@@ -111,12 +111,17 @@ def settings(name, demo, element, label):
     target = next(demo.iter(name))
     ident = target.get("Id", "preview-target")
     target.attrib = {"Id": ident, **target.attrib}
-    panel = element("StackPanel", Spacing=10, Width=204, Id="settings-fields")
-    panel.append(label("配置", Height=24, FontWeight="SemiBold", Foreground="#164C65"))
+    panel = element("StackPanel", Spacing=8, Width=204, Id="settings-fields")
+    header = element("DockPanel", Height=28, Spacing=6)
+    header.append(element("Hyperlink", Id="settings-reset", Text="恢复默认", Dock="Right", Width=78))
+    header.append(label("配置", VerticalAlignment="Center", FontWeight="SemiBold", Foreground="#164C65"))
+    panel.append(header)
     records = []
     for spec in SETTINGS[name].split():
         key, _, choices = spec.partition(":")
         caption, prop, kind = PROPERTIES[key]
+        if name == "Expander" and key == "IsExpanded":
+            prop = "IS_EXPANDED"
         values = choices.split(",") if choices else ["false", "true"]
         if key == "Data":
             values = [PATHS[value] for value in values]
@@ -136,6 +141,7 @@ def settings(name, demo, element, label):
                 combo.append(element("ListItem", Text=CAPTIONS.get(value, value)))
             control.append(combo)
         panel.append(control)
+        if key == "Value":
+            panel.append(label(f"当前值 {initial}", Id="preview-current-value", Height=22, Foreground="#435D72", FontSize=14))
         records.append((name, ident, key, prop, kind, values, index))
-    panel.append(element("Hyperlink", Id="settings-reset", Text="恢复默认", Height=26))
     return panel, records

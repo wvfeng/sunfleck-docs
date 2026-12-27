@@ -39,29 +39,31 @@ dotnet out/devtools/tools/development/Sunfleck.Development.dll model application
 
 命令属性可带可选的 `commandModes: ["Sync", "Async"]`，描述其静态可执行模式。直接注册命令时自动推断；动态 getter 可通过 C `ui_model_set_command_modes`、C++ `PropertyModel::setCommandModes`、C# `SetCommandModes` 显式补充，传 0/None 清除已知能力。此元数据不执行 getter，也不改变运行时绑定语义。C# 静态导出可用 `[CommandModes(CommandExecutionModes.Sync | CommandExecutionModes.Async)]` 标注命令属性。未声明能力时保持兼容；LSP 只对已知能力检查不兼容模式，隐式 CommandMode 使用默认 Sync，过期元数据降低诊断严重性。
 
-`fleckc --schema` 的 Theme/模板规则与解析器共用 `src/fleck_schema.h`。`templateElements.elements` 提供每类元素的角色约束，`themeResources` 提供颜色、度量资源键及数值范围。语言服务据此补全 Resource.Key、组合 State 和模板按钮角色，并在悬停中显示范围。
+`fleckc --schema schema.json` 的 Theme/模板规则与解析器共用 `core/src/fleck_schema.h`。`templateElements.elements` 提供每类元素的角色约束，`themeResources` 提供颜色、度量资源键及数值范围。语言服务据此补全 Resource.Key、组合 State 和模板按钮角色，并在悬停中显示范围。
 
 C 使用 `ui_model_add_properties` 原子注册属性表，使用 `ui_model_set_property_source` 提供声明位置，`ui_model_describe` 导出完整注册表。C++ `PropertyModel::property` 自动记录调用位置，`describe` 导出元数据。参考 `core/tests/development/fixtures/model-metadata/c`、`core/tests/development/fixtures/model-metadata/cpp`；应用和独立元数据导出器应调用同一注册声明。
 
+使用安装式 SDK 时，`find_package` 会加载元数据导出函数。假设应用将导出器入口放在 `model_export.c`，可在启用 C 和 C++ 的工程中添加以下目标。
+
 ```cmake
-include(path/to/Sunfleck/build/Sunfleck.Development.cmake)
+find_package(Sunfleck 1.3.1 CONFIG REQUIRED)
 add_executable(my_model_exporter model_export.c)
-target_link_libraries(my_model_exporter PRIVATE sunfleck)
+target_link_libraries(my_model_exporter PRIVATE Sunfleck::sunfleck)
 sunfleck_add_model_metadata(my_models EXPORTER my_model_exporter OUTPUT my.fleckmodel.json)
 ```
 
 该导出器接受输出路径作为第一个参数，由构建系统在导出器变化后重新运行。
 
-C# 项目导入 `build/Sunfleck.Development.targets`，设置 `SunfleckDevelopmentTool`，并声明模型项：
+C# 项目导入 DevTools 仓库的 `build/Sunfleck.Development.targets`，设置 `SunfleckDevelopmentTool`，并声明模型项。将下面两处路径替换为本机实际路径。
 
 ```xml
 <PropertyGroup>
-  <SunfleckDevelopmentTool>绝对路径/Sunfleck.Development.dll</SunfleckDevelopmentTool>
+  <SunfleckDevelopmentTool>D:/SunfleckWorkspace/devtools/out/devtools/tools/development/Sunfleck.Development.dll</SunfleckDevelopmentTool>
 </PropertyGroup>
 <ItemGroup>
   <SunfleckModel Include="Namespace.ViewModel" />
 </ItemGroup>
-<Import Project="path/to/Sunfleck/build/Sunfleck.Development.targets" />
+<Import Project="D:/SunfleckWorkspace/devtools/build/Sunfleck.Development.targets" />
 ```
 
 构建后可在程序集所在目录找到 `.fleckmodel.json`。接入示例见 [C# 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.1/counter/csharp/fleck/CounterFleck.csproj)。
@@ -126,7 +128,7 @@ Windows 应用运行时可在 VS Code 对象树点「拾取运行时对象」，
 
 Windows 拾取期间拦截普通键盘/字符、滚轮、业务鼠标点击、上下文菜单及剪贴板编辑消息，避免修改编辑器、滚动内容或执行业务命令；Esc 释放或 `cancelPick` 请求退出拾取。IME 生命周期和系统窗口管理消息继续处理。存在控件按下/拖拽、Dock 拖拽、窗口标题按钮按下、原生 Dock 移动或活动 IME 组合时，进入拾取返回 InvalidState，调用方需等交互结束后重试。
 
-本机 `win32_inspector_protocol` 以独立 stdio 服务通过 Pipe 连接真实 App，通过 Windows 原生消息检查主窗、Dock 浮窗、独立窗口及 ComboBox 弹层 ListItem，核对输入隔离、取消、退役节点拒绝和关闭主窗后的独立窗口拾取。该回归无需 IDE，证据包含协议往返和运行时快照；合成 IME 消息仅验证忙碌状态。它不代表两端实际 IDE 面板、物理输入、真实输入法或外部视觉已验收，复现入口见 [构建与测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/docs/building.md#测试与输出)。
+在 DevTools 仓库完成语言服务构建后，可按[开发工具测试入口](https://github.com/wvfeng/sunfleck-devtools/blob/v1.3.1/tests/development/README.md#控件与属性)运行 `inspector-tree.js` 和 `inspector-client.js`，分别检查对象树和检查器客户端。真实窗口的拾取、输入隔离、取消和输入法交互仍需在目标 IDE 与应用中复验。
 
 ## Fleck 刷新与原生重建
 
@@ -175,7 +177,7 @@ app.run();
 
 应用自有状态通过 `ui_app_set_fleck_refresh_state_callback`、C++ `setFleckRefreshStateCallback` 或 C# `SetFleckRefreshStateCallback` 接入。Capture 在解析成功、开始暂存前执行，可把业务选择、筛选条件或额外草稿保存在应用自己的上下文中；返回非成功值拒绝本次刷新，旧页保留。Capture 成功后，Complete 对本次暂存尝试执行一次，参数带实际结果。只有结果成功时才按 Fleck ID 或对象 ID 重新解析新控件并恢复；失败或忙碌时释放暂存状态。公共等待队列的重试可能多次执行这对回调。解析失败或进入 Capture 前已经忙碌时不调用。
 
-回调在 UI 线程执行，可以查询节点和设置内容，不能重入 Poll/刷新、切换/销毁页面或替换钩子。Complete 失败不撤销已提交页面，通过现有回调错误通道报告。状态内存和持久化由应用管理，库不遍历或序列化任意业务对象。C# 在成功的 Complete 回调前使退役包装失效；应重新调用 `FindFleckNode`，不能继续使用被替换的旧包装。传空回调取消注册。可运行的三语言示例位于 `core/tests/development/fixtures/refresh-state`，构建目标为 `refresh_state_c`、`refresh_state_cpp`、`refresh_state_csharp`。
+回调在 UI 线程执行，可以查询节点和设置内容，不能重入 Poll/刷新、切换/销毁页面或替换钩子。Complete 失败不撤销已提交页面，通过现有回调错误通道报告。状态内存和持久化由应用管理，库不遍历或序列化任意业务对象。C# 在成功的 Complete 回调前使退役包装失效；应重新调用 `FindFleckNode`，不能继续使用被替换的旧包装。传空回调取消注册。三语言示例位于 `core/tests/development/fixtures/refresh-state`。C 和 C++ 的 CMake 目标分别为 `refresh_state_c` 和 `refresh_state_cpp`，C# 工程为同目录的 `RefreshState.csproj`。
 
 ### 监听构建与重启
 
@@ -285,12 +287,14 @@ VS Code 每窗口保留一棵检查器树，更换连接会释放旧树；读取
 
 发包时在实际 VS Code 和 Visual Studio 宿主中复验补全、诊断、F12、对象树、断点暂停与继续、退出重连、扩展重载和多实例切换。Windows 的 IDE 验收对应报告中的 VSIX 和宿主版本，Linux 的窗口、刷新与 XIM 记录见 [Linux/Web 基线](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/docs/validation.md#m9-linuxweb-基线)。模型自动同步的定向入口见 [构建与测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/docs/building.md#测试与输出)。
 
-Windows 下可对现有结构刷新测试采样进程内存。每 100 次刷新输出一行 CSV，数值为字节，分别记录进程私有提交量和工作集。采样覆盖 Headless 夹具的 1,000 次刷新，可用以下 PowerShell 命令复现：
+Windows 下可对结构刷新测试采样进程内存。每 100 次刷新输出一行 CSV，分别记录以字节计的进程私有提交量和工作集。采样覆盖 Headless 夹具的 1,000 次刷新。请在 Visual Studio x64 开发者 PowerShell 中进入 `core` 仓库根目录，执行以下命令。
 
 ```powershell
+cmake --preset debug
+cmake --build --preset debug --target development_test
 $env:SUNFLECK_MEASURE_REFRESH_MEMORY = '1'
 try {
-    ctest --test-dir out/devtools -R '^development_metadata$' --repeat until-fail:3 -V
+    ctest --test-dir out/debug -R '^development_metadata$' --no-tests=error --repeat until-fail:3 -V
 } finally {
     Remove-Item Env:SUNFLECK_MEASURE_REFRESH_MEMORY
 }
