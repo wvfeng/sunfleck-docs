@@ -633,7 +633,11 @@ int open(std::string_view route) try
         }
         if (result == UI_OK) { model = next_models->for_page(*selected); }
         if (result == UI_OK) {
-            ui_app_set_builtin_theme(next, UI_BUILTIN_RADIX, 0, 0);
+            constexpr std::string_view theme =
+                R"(<Theme Base="Radix"><Resource Key="window_padding" Value="0"/></Theme>)";
+            result = ui_app_load_theme(next, theme.data(), theme.size(), &diagnostic);
+        }
+        if (result == UI_OK) {
             const ui_fleck_resource_entry appearance{
                 "NavigationButton.fleck", navigation_button.data(), navigation_button.size()
             };
