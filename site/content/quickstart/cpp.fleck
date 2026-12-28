@@ -3,7 +3,7 @@
     <TextBlock Text="新建空目录，准备 C++20 工具链、CMake 3.25+ 与 Ninja。将 C++ SDK 解压到本地目录。" TextWrapping="Wrap"/>
     <StackPanel Id="cpp-fleck" Visibility="Visible" Spacing="14">
       <TextBlock Text="C++ · Fleck 页面" FontSize="20" FontWeight="SemiBold" Height="34"/>
-      <TextBlock Text="C++ MVVM · 1.3.1 SDK 在构建时生成绑定。点击 +1，命令接收整数 step，计数达到 10 后按钮自动禁用。" TextWrapping="Wrap"/>
+      <TextBlock Text="C++ MVVM · 1.3.2 SDK 在构建时生成绑定。点击 +1，命令接收整数 step，计数达到 10 后按钮自动禁用。" TextWrapping="Wrap"/>
       <Slot Name="CMakeLists.txt"/>
       <Slot Name="main.fleck"/>
       <Slot Name="main.cpp"/>

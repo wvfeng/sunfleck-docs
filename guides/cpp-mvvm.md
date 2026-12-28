@@ -1,6 +1,6 @@
 # C++ MVVM 使用指南
 
-使用 [Core 1.3.1](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.3.1) 的 C++20 头文件、原生库和 `fleckc`。已有 1.2.0 项目升级时请成套替换，并重新生成页面绑定。C++ 异步命令依赖新增的 `ui_command_set_started`。
+使用 [Core 1.3.2](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.3.2) 的 C++20 头文件、原生库和 `fleckc`。已有 1.2.0 项目升级时请成套替换，并重新生成页面绑定。C++ 异步命令依赖新增的 `ui_command_set_started`。
 
 ## 先运行计数器
 
@@ -21,7 +21,7 @@ cmake --build out/hello
 <Button Content="+1" Command="{Binding increment}" CommandParameter="{Binding step}"/>
 ```
 
-以下片段使用 `#include <sunfleck/fleck_page.hpp>` 和 `using namespace sunfleck;`。只测试模型时可单独包含 `commands.hpp` 和 `validation.hpp`，见[无窗口契约测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/tests/mvvm_contracts.cpp)。
+以下片段使用 `#include <sunfleck/fleck_page.hpp>` 和 `using namespace sunfleck;`。只测试模型时可单独包含 `commands.hpp` 和 `validation.hpp`，见[无窗口契约测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/tests/mvvm_contracts.cpp)。
 
 ## 计算属性和批量更新
 
@@ -133,7 +133,7 @@ public:
 
 通过 Fleck 发起命令时，原生调度器只启动一个工作任务。在 UI 线程上读取 `run.IsRunning()`、`run.Error()`，或直接绑定以上路径。运行期间同一命令禁止再次启动，取消按钮可用。取消是协作式的，任务退出后才恢复空闲。取消不会产生错误文本，执行失败时 `Error` 显示异常消息，重试时清除。仍可用 `page->takeError()` 取得原异常。
 
-异步参数请使用独立标量，行引用只在同步命令中使用。关闭页面会请求取消并等待工作函数结束。Web 单线程构建不支持这种原生后台工作线程。完整测试见[页面](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/tests/fixtures/editor.fleck)和[模型](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/tests/observable_collection.cpp)。
+异步参数请使用独立标量，行引用只在同步命令中使用。关闭页面会请求取消并等待工作函数结束。Web 单线程构建不支持这种原生后台工作线程。完整测试见[页面](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/tests/fixtures/editor.fleck)和[模型](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/tests/observable_collection.cpp)。
 
 ## 声明式验证
 

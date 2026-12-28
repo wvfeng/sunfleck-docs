@@ -17,11 +17,11 @@ Fleck 使用 XML 声明节点和绑定，业务逻辑由 C、C++ 或 C# 提供�
 </Window>
 ```
 
-解析器接受 UTF-8、XML 1.0 声明、注释、预定义实体和数字字符引用。拒绝 DTD、外部实体和网络加载，错误诊断包含错误码和位置。[最小测试页面](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/tests/fixtures/welcome.fleck)
+解析器接受 UTF-8、XML 1.0 声明、注释、预定义实体和数字字符引用。拒绝 DTD、外部实体和网络加载，错误诊断包含错误码和位置。[最小测试页面](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/tests/fixtures/welcome.fleck)
 
-页面、组件和模板使用统一资源保存完整树信息。编译器、资源和运行时必须成套部署，版本规则见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/docs/sdk-migration.md)。
+页面、组件和模板使用统一资源保存完整树信息。编译器、资源和运行时必须成套部署，版本规则见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/docs/sdk-migration.md)。
 
-内置属性契约由 `fleckc --schema` 导出，核对方法见 [属性审计](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/docs/validation.md#选择测试)。通用 Width/Height、Min/Max、Margin 与对齐的语义、绑定和代码接口见 [通用布局属性](layout-properties.md)。这份清单覆盖现有 Sunfleck 功能，不代表 WPF 属性全集。Anchor 仅支持 Label 和弹出层。
+内置属性契约由 `fleckc --schema` 导出，核对方法见 [属性审计](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/docs/validation.md#选择测试)。通用 Width/Height、Min/Max、Margin 与对齐的语义、绑定和代码接口见 [通用布局属性](layout-properties.md)。这份清单覆盖现有 Sunfleck 功能，不代表 WPF 属性全集。Anchor 仅支持 Label 和弹出层。
 
 ## 加载与编译
 
@@ -63,9 +63,9 @@ C 代码和二进制资源都保留节点、属性、ID、锚点与绑定名称�
 </Window>
 ```
 
-[C++ 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.1/counter/cpp/fleck/main_model.hpp) 用 `ObservableProperty` 通知计数变化。`increment.dependsOn(count)` 使计数改变时自动重查 `CanExecute`，达到上限即禁用按钮。后台命令通过 `app.invokeAsync` 更新 UI 线程上的属性。
+[C++ 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.2/counter/cpp/fleck/main_model.hpp) 用 `ObservableProperty` 通知计数变化。`increment.dependsOn(count)` 使计数改变时自动重查 `CanExecute`，达到上限即禁用按钮。后台命令通过 `app.invokeAsync` 更新 UI 线程上的属性。
 
-[C# 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.1/counter/csharp/fleck/Program.cs) 用 Toolkit 生成属性和命令依赖通知。注册 `IAsyncRelayCommand` 适配器后，命令从 UI 线程发起。需要行参数时，可把 `CommandParameter` 绑定到表格的单选属性，参见[选择与命令](mvvm.md#让选中行控制按钮)。
+[C# 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.2/counter/csharp/fleck/Program.cs) 用 Toolkit 生成属性和命令依赖通知。注册 `IAsyncRelayCommand` 适配器后，命令从 UI 线程发起。需要行参数时，可把 `CommandParameter` 绑定到表格的单选属性，参见[选择与命令](mvvm.md#让选中行控制按钮)。
 
 固定参数可直接写 `<Button Command="{Binding ToggleCommand}" CommandParameter="dialog"/>`。参数按字符串传递，XML 和编译页面行为一致。命令本身需使用绑定或路由命令。集合源和选择对象使用模型绑定，不能直接写对象名。
 
@@ -98,11 +98,11 @@ page->run();
 
 普通模型可调用 `page.refresh()`；满足通知契约时自动订阅，页面析构自动退订。生成器也支持 getter 返回 TextSource 引用作为显式源适配。异步异常可通过 `takeError()` 读取。旧的 TextBinding、独立 BindingMode/TextFormat 和裸命令名写法已移除。
 
-[计数器模型](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.1/counter/cpp/fleck/main_model.hpp) · [C 函数式接入](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.1/counter/c/fleck/main.c) · [C# 属性通知示例](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.1/counter/csharp/fleck/Program.cs)
+[计数器模型](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.2/counter/cpp/fleck/main_model.hpp) · [C 函数式接入](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.2/counter/c/fleck/main.c) · [C# 属性通知示例](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.2/counter/csharp/fleck/Program.cs)
 
 ## Dock 页面
 
-DockHost、DockSplit、DockGroup、DockDocument、DockTool 使用同一套原生 Dock 模型。Orientation/Ratio、SelectedIndex（兼容 Value）、Title/Icon、能力与最小尺寸都会保留到生成代码及二进制资源。[Dock 语法与生命周期](docking.md#fleck-页面) · [Dock 回归页面](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/tests/fixtures/dock/workspace.fleck)
+DockHost、DockSplit、DockGroup、DockDocument、DockTool 使用同一套原生 Dock 模型。Orientation/Ratio、SelectedIndex（兼容 Value）、Title/Icon、能力与最小尺寸都会保留到生成代码及二进制资源。[Dock 语法与生命周期](docking.md#fleck-页面) · [Dock 回归页面](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/tests/fixtures/dock/workspace.fleck)
 
 页面和主题使用不同的根、二进制标记及加载 API，不能混用；主题编译输出的 `.flkb` 应交给主题加载 API。
 
@@ -134,7 +134,7 @@ DockHost、DockSplit、DockGroup、DockDocument、DockTool 使用同一套原生
 
 ## 跨文件控件复用
 
-页面可用命名空间标签引用独立 `UserControl`，也可使用代码声明的 `Control` 与独立 `ControlTemplate`。每次实例化都有独立名称作用域和数据上下文。动态加载前注册资源与行为类型，构建加载由生成的注册入口完成。完整定义、绑定语法及 C/C++/C# 例子见 [可复用组件](fleck-components.md#可复用组件) 和 [reusable 示例](https://github.com/wvfeng/sunfleck-core/blob/v1.3.1/tests/fixtures/reusable/README.md)。
+页面可用命名空间标签引用独立 `UserControl`，也可使用代码声明的 `Control` 与独立 `ControlTemplate`。每次实例化都有独立名称作用域和数据上下文。动态加载前注册资源与行为类型，构建加载由生成的注册入口完成。完整定义、绑定语法及 C/C++/C# 例子见 [可复用组件](fleck-components.md#可复用组件) 和 [reusable 示例](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/tests/fixtures/reusable/README.md)。
 
 ## 键盘导航与焦点
 
