@@ -1,6 +1,6 @@
 # Sunfleck 1.2 强类型绑定入门
 
-从计数器开始，再按需要添加行模型、选择、命令和验证。以下命令从 `docs` 根目录运行，使用同一套 1.3.2 桌面 SDK 和 `fleckc`。Windows 下使用带 C++ 工具链的开发者 PowerShell。C# 需要 .NET 10，C++ 需要 C++20、CMake 3.25+ 和 Ninja。
+从计数器开始，再按需要添加行模型、选择、命令和验证。以下命令从 `docs` 根目录运行，使用同一套 1.3.3 桌面 SDK 和 `fleckc`。Windows 下使用带 C++ 工具链的开发者 PowerShell。C# 需要 .NET 10，C++ 需要 C++20、CMake 3.25+ 和 Ninja。
 
 ## 运行第一个页面
 

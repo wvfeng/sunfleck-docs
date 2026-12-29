@@ -167,6 +167,7 @@ Base 支持 Fluent2、Material3、Radix、LiquidGlass、SunfleckLite，缺省 Su
 | `dock.<part>.background/foreground/border/active/hover/disabled` | Dock 部件颜色覆盖 |
 | `dock.title_height/tab_height/splitter_width/rail_width` | 组标题、标签、分隔条和自动隐藏栏逻辑尺寸 |
 | `dock.window_title_height` | 自绘窗口标题栏逻辑高度，绘制时至少为 28，缺省为 32 与 control_height 中较大值 |
+| `dock.window_title.border` | Dock 主窗和浮窗的外边框颜色。Windows 11 将显式设置的 `#RRGGBB` 交给 DWM，高对比度模式下使用系统默认色 |
 | `dock.floating_padding` | 浮窗内容外边距，默认 4 个逻辑像素，可设为 0–64；主窗口仍使用 `window_padding` |
 | `dock.tab.accent` | 活动标签底部强调线，默认 primary |
 | `dock.group.border` | 分组细边框，默认 divider |
@@ -185,7 +186,8 @@ Base 支持 Fluent2、Material3、Radix、LiquidGlass、SunfleckLite，缺省 Su
 | 组内操作按钮 | 静止沿用下方底色，悬停底板内缩；显式 background 可覆盖 |
 | 预览、指示器 | primary 预览及图形，card 指示器底色 |
 | 分隔条 | panel 底色、divider 中线，交互时用 primary |
-| 窗口外框、关闭按钮 | 活动框 primary、非活动框 divider；关闭悬停为红色 |
+| 窗口外框 | Windows 11 原生外框跟随系统。自绘外框在激活时使用 primary，失焦时使用 divider |
+| 窗口关闭按钮 | 悬停时背景为红色 |
 
 标签文字预留关闭按钮空间。边界裁剪、自动隐藏文字方向及窗口行为由框架管理，见 [Dock](docking.md#窗口与交互)。
 

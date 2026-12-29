@@ -44,7 +44,7 @@ Dock、DockItem、Node 借用 App 的生命周期，所有操作在 App 的 UI �
 | 保存、恢复 | `ui_dock_save/restore` | `save/restore` | `Save/Restore` |
 | 默认布局、重置 | `ui_dock_capture_default/reset` | `captureDefault/reset` | `CaptureDefault/Reset` |
 
-表中同前缀函数采用缩写，完整声明见 [C API](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/include/sunfleck/ui.h)。注册时初始化 `ui_dock_item_options.struct_size`、`version=1`，并指定类型、能力及逻辑最小尺寸。CanClose、CanFloat、CanAutoHide 对应 `UI_DOCK_CAN_CLOSE`、`UI_DOCK_CAN_FLOAT`、`UI_DOCK_CAN_AUTO_HIDE`；自动隐藏仅适用于工具。窗口小于布局最小尺寸之和时，按比例压缩区域。
+表中同前缀函数采用缩写，完整声明见 [C API](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/include/sunfleck/ui.h)。注册时初始化 `ui_dock_item_options.struct_size`、`version=1`，并指定类型、能力及逻辑最小尺寸。CanClose、CanFloat、CanAutoHide 对应 `UI_DOCK_CAN_CLOSE`、`UI_DOCK_CAN_FLOAT`、`UI_DOCK_CAN_AUTO_HIDE`；自动隐藏仅适用于工具。窗口小于布局最小尺寸之和时，按比例压缩区域。
 
 工具关闭后隐藏，Show 或固定时恢复原分组/拆分位置；原组或浮窗已清理时按返回信息重建。文档关闭后移出布局，仍可显式 Show。移动仅限同一工作区，不支持跨 App 拖拽。
 
@@ -70,6 +70,8 @@ C# 保活委托并在同步操作或 Poll 返回后重新抛出回调异常；Cl
 - 停靠菜单提供 Float、Float group、Dock、Auto hide/Pin、Hide/Close，不可用项禁用。左右自动隐藏标题整段顺时针旋转 90°，从上到下阅读，上下边栏横排；长度按字体测量，空间不足时优先压缩长标签。
 
 各原生窗口独立维护表面、输入、焦点和捕获，由 App 统一 Poll。包含 Dock 的主窗和浮窗使用随主题切换的自绘标题栏，提供最小化、最大化/还原、关闭、拖动、双击和边缘缩放。普通非 Dock 窗口保留系统装饰。Windows 使用每窗口 DPI；X11 使用会话 DPI，并优先使用窗口管理器移动/缩放协议，无支持时由客户端处理。
+
+在 Windows 11 上，桌面窗口管理器（DWM）负责 Dock 主窗和浮窗的外边框，并根据最大化、贴靠等状态决定是否显示圆角。Sunfleck 将标题栏背景绘制到客户区边缘，保留自绘按钮和拖动区域。系统不支持原生边框颜色属性时，Sunfleck 继续绘制外框。
 
 浮窗是普通顶层窗口，可被主窗或其他应用遮挡；Windows 不设置原生 owner，X11 用窗口组关联代替 transient 关系。主窗关闭时 App 关闭该会话的浮窗，其他独立窗口继续运行。Dock 布局和 API 的浮窗 ID 仅在所属工作区内有效，调试快照使用 App 内唯一的窗口 ID。浮窗内容默认留 4 个逻辑像素边距，可用 `dock.floating_padding`（0–64）调整；主窗仍使用 `window_padding`。
 
@@ -118,4 +120,4 @@ DockHost 包含一个 DockSplit 或 DockGroup；DockSplit 恰有两个子区域�
 
 Dock 默认继承全局主题。分组统一裁剪标题、标签与内容的圆角外框，Dock 根多行 TextBox 不叠加输入框边框；内容内部的编辑器保留普通控件样式。[主题与 Dock 皮肤](themes.md) 集中维护资源表、模板契约和绘制回调；[三个主题示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.3.2/examples/README.md) 展示递进接入。
 
-`dock` 覆盖模型、持久化、交互、主题、自动隐藏文字与像素；`dock_theme` 比较 XML、C、C++、二进制主题结果；`win32_dock*`、`x11_dock*` 验证多窗口交互。C# API 与展厅测试覆盖托管回调及跨入口一致性。运行方式见 [构建与测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/docs/building.md)，平台覆盖和人工验收见 [验证与复现](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/docs/validation.md)。
+`dock` 覆盖模型、持久化、交互、主题、自动隐藏文字与像素；`dock_theme` 比较 XML、C、C++、二进制主题结果；`win32_dock*`、`x11_dock*` 验证多窗口交互。C# API 与展厅测试覆盖托管回调及跨入口一致性。运行方式见 [构建与测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/docs/building.md)，平台覆盖和人工验收见 [验证与复现](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/docs/validation.md)。

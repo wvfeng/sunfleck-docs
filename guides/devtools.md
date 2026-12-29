@@ -46,7 +46,7 @@ C 使用 `ui_model_add_properties` 原子注册属性表，使用 `ui_model_set_
 使用安装式 SDK 时，`find_package` 会加载元数据导出函数。假设应用将导出器入口放在 `model_export.c`，可在启用 C 和 C++ 的工程中添加以下目标。
 
 ```cmake
-find_package(Sunfleck 1.3.2 CONFIG REQUIRED)
+find_package(Sunfleck 1.3.3 CONFIG REQUIRED)
 add_executable(my_model_exporter model_export.c)
 target_link_libraries(my_model_exporter PRIVATE Sunfleck::sunfleck)
 sunfleck_add_model_metadata(my_models EXPORTER my_model_exporter OUTPUT my.fleckmodel.json)
@@ -285,7 +285,7 @@ VS Code 每窗口保留一棵检查器树，更换连接会释放旧树；读取
 
 相同模型集合的轮询不重复发布诊断，时间戳或界面值变化不会单独触发模型诊断刷新。连接失败时撤下本订阅的运行时模型，语言功能使用显式／静态元数据；对象树仍可显示最近一次完整结果。App 恢复或新进程使用同名 Pipe 启动后，下一次成功轮询重新同步。
 
-发包时在实际 VS Code 和 Visual Studio 宿主中复验补全、诊断、F12、对象树、断点暂停与继续、退出重连、扩展重载和多实例切换。Windows 的 IDE 验收对应报告中的 VSIX 和宿主版本，Linux 的窗口、刷新与 XIM 记录见 [Linux/Web 基线](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/docs/validation.md#m9-linuxweb-基线)。模型自动同步的定向入口见 [构建与测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/docs/building.md#测试与输出)。
+发包时在实际 VS Code 和 Visual Studio 宿主中复验补全、诊断、F12、对象树、断点暂停与继续、退出重连、扩展重载和多实例切换。Windows 的 IDE 验收对应报告中的 VSIX 和宿主版本，Linux 的窗口、刷新与 XIM 记录见 [Linux/Web 基线](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/docs/validation.md#m9-linuxweb-基线)。模型自动同步的定向入口见 [构建与测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/docs/building.md#测试与输出)。
 
 Windows 下可对结构刷新测试采样进程内存。每 100 次刷新输出一行 CSV，分别记录以字节计的进程私有提交量和工作集。采样覆盖 Headless 夹具的 1,000 次刷新。请在 Visual Studio x64 开发者 PowerShell 中进入 `core` 仓库根目录，执行以下命令。
 

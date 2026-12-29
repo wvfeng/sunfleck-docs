@@ -12,7 +12,7 @@ cmake --build out/wasm-sdk-build
 cmake --install out/wasm-sdk-build --prefix out/wasm-sdk
 ```
 
-运行文档仓库的 [site/build.ps1](../site/build.ps1) 时，用 `-SdkRoot` 指向上述安装目录，`-FleckCompiler` 指向配套桌面 SDK 的 `fleckc`，`-EmsdkRoot` 指向已激活的 Emscripten SDK 根目录。详见[安装式 SDK](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/docs/sdk.md)。
+运行文档仓库的 [site/build.ps1](../site/build.ps1) 时，用 `-SdkRoot` 指向上述安装目录，`-FleckCompiler` 指向配套桌面 SDK 的 `fleckc`，`-EmsdkRoot` 指向已激活的 Emscripten SDK 根目录。详见[安装式 SDK](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/docs/sdk.md)。
 
 ## 验证
 

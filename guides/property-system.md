@@ -94,7 +94,7 @@ Spacing/Padding 模型路径导出 double 或整数，Weight 导出整数，MinW
 
 现有属性的可绑定性与双向标志由原生描述生成到 Fleck schema。字体属性见 [字体与文本](fonts.md)；关键帧与播放控制见 [属性动画](animation.md)。
 
-完整树资源保留 `Width="Auto"`、`IsEnabled="true"` 或空 Text 等显式默认值声明。XML 与新编译资源的来源信息一致。不兼容版本及无握手 Builder 被明确拒绝，重建方式见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.3.2/docs/sdk-migration.md)。
+完整树资源保留 `Width="Auto"`、`IsEnabled="true"` 或空 Text 等显式默认值声明。XML 与新编译资源的来源信息一致。不兼容版本及无握手 Builder 被明确拒绝，重建方式见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/docs/sdk-migration.md)。
 
 调试快照的内建属性新增 `valueSource`，IsEnabled 新增 `effectiveValue`；VS Code 属性提示展示这些信息。真实 IDE 宿主验收与源码/自动化测试分别记录。
 
