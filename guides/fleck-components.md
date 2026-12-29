@@ -130,13 +130,13 @@ cmake --build --preset debug --target fleck_preview fleckc
 | `CheckBox` | 复选框，半选时显示横杠 | `Text`、`IsChecked`、`IsThreeState`、`Value`、`Height` |
 | `RadioButton` | 同一父容器中的单选项 | `Text`、`IsChecked`、`Height` |
 | `Switch` | 开关式布尔选项 | `Text`、`IsChecked`、`Height` |
-| `Slider` | 拖动或按方向键选取整数 | `Minimum`、`Maximum`、`SmallChange`、`Value` |
+| `Slider` | 拖动或按方向键选取数值，可使用小数 | `Minimum`、`Maximum`、`SmallChange`、`Value` |
 | `SpinBox` | 按指定步长调整整数 | `Minimum`、`Maximum`、`SmallChange`、`Value` |
 | `TextBox` | 单行或多行文本编辑 | `Text`、`AcceptsReturn`、`TextWrapping`、`PlaceholderText`、`IsClearButtonEnabled`、`Command`、`IsEnabled` |
 | `PasswordBox` | 密码文本编辑 | `Text`、`IsEnabled` |
-| `ComboBox` | 从子项中选择一项 | `SelectedIndex`、`SelectedItem`、`ItemsSource`。静态子节点为 `ListItem` |
+| `ComboBox` | 从子项中选择一项 | `SelectedIndex`、`SelectedItem`、`SelectedValue`、`SelectedValuePath`、`ItemsSource`。静态子节点为 `ListItem` |
 
-`Slider`、`SpinBox` 和 `ProgressBar` 默认使用 0 到 100 的范围。`Minimum` 和 `Maximum` 使用 0 到 2147483647 之间的整数，省略 `Value` 时从 `Minimum` 开始。`SmallChange` 为正整数，只用于滑块和数字步进框。写入的 `Value` 应在上下限内。
+`Slider`、`SpinBox` 和 `ProgressBar` 默认使用 0 到 100 的范围。`Slider` 的上下限和值可使用负数和小数，`SmallChange` 为正数。`SpinBox` 和 `ProgressBar` 的上下限使用 0 到 2147483647 之间的整数，`SpinBox.SmallChange` 为正整数。写入的 `Value` 应在上下限内。
 
 ```xml
 <StackPanel>
@@ -198,7 +198,7 @@ cmake --build --preset debug --target fleck_preview fleckc
 
 这些规则在 Fleck 解析阶段检查。比如把 `TextBlock` 直接放进 `ListView` 会得到明确的子节点错误，而不是等到绘制时静默失败。
 
-列表、下拉框、页签和导航用 `SelectedIndex` 指定从 0 开始的索引。绑定对象集合时可用 `SelectedItem` 双向同步当前对象。索引适合固定顺序的选项，需要跟踪某个对象时优先绑定对象本身。`TreeItem IsExpanded="true"` 展开子节点，叶节点不显示展开箭头。
+列表、下拉框、页签和导航用 `SelectedIndex` 指定从 0 开始的索引。绑定对象集合时可用 `SelectedItem` 双向同步当前对象。C# 标量集合也可以直接绑定选中值，例如将 `List<int>` 的 `SelectedItem` 绑定到 `int?` 属性，详见[标量集合的单选](bindings.md#c-标量集合的单选)。索引适合固定顺序的选项，需要跟踪某个对象时优先绑定对象本身。`TreeItem IsExpanded="true"` 展开子节点，叶节点不显示展开箭头。
 
 ```xml
 <StackPanel>
@@ -280,7 +280,7 @@ Popup、Dialog 和 ContextMenu 用 `Value="1"` 表示打开，默认关闭；应
 | `Dock` | `DockPanel` 中的停靠边 |
 | `Spacing`、`Padding` | 容器间距和内边距 |
 
-绑定表达式支持 `Path`、`Mode`、`UpdateSourceTrigger` 和 `StringFormat`。不同组件允许的属性由框架 schema 校验，编辑器可以据此提供补全；完整绑定契约见 [属性绑定与变更通知](bindings.md)。
+绑定表达式支持 `Path`、`Mode`、`UpdateSourceTrigger`、`StringFormat`、`Converter`、`FallbackValue` 和 `TargetNullValue`。需要手动提交时指定 `UpdateSourceTrigger=Explicit`。C# 单选控件可以把 `SelectedValue` 绑定到行键，通过 `SelectedValuePath` 指定键属性。完整绑定契约见[属性绑定与变更通知](bindings.md)。
 
 ## 从真实示例开始
 
@@ -341,7 +341,7 @@ python tools/development/render-components.py --library ../sdk/local/windows-x64
 | `RangeBase` | `Slider`、`SpinBox`、`ProgressBar` | `Minimum`、`Maximum`。各控件按交互方式声明 `Value` 的绑定方向 |
 | `TextBoxBase` | `TextBox`、`PasswordBox` | `Text`、`AllowDrop`、`Command` |
 | `ItemsControlBase` | `ItemsControl`、`TreeView`、`DataGrid`、`MenuBar`、`ToolBar` 和 `Selector` 派生类型 | `ItemsSource`、`ItemModel`、`ItemContainerStyle` |
-| `Selector` | `ListView`、`ComboBox`、`TabView`、`NavigationView` | `SelectedIndex`、`SelectedItem`、`Command` |
+| `Selector` | `ListView`、`ComboBox`、`TabView`、`NavigationView` | `SelectedIndex`、`SelectedItem`、`SelectedValue`、`SelectedValuePath`、`Command` |
 
 例如，`CheckBox` 的 `Icon` 决定选中标记，半选仍用横杠。`Overflow` 只在支持命令收纳的宿主中生效。选中、半选与禁用外观见[主题指南](themes.md#检查控件尺寸和状态)。
 

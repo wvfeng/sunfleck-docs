@@ -19,32 +19,37 @@ Fleck 在目标属性上声明 `{Binding ...}`，C、C++、C# 共用原生属性
 
 | 配置 | 规则 |
 |---|---|
-| Path | 区分大小写的导出名称；允许字母、数字、下划线及点分隔路径，每段不能以数字开头，最长 128 字节 |
+| Path | 区分大小写，支持中文属性名和点分路径。C# 支持用 `.` 读取当前对象，反射模式还支持 `Rows[0].Name` 和 `Lookup[city]` |
 | Mode | Default、OneWay、OneTime、TwoWay；默认 Default，由目标属性决定 |
-| UpdateSourceTrigger | PropertyChanged（默认）或 LostFocus；只适用于可回写属性 |
-| StringFormat | 空或恰好一个 `{0}`；仅用于单向文本显示，格式属于目标绑定 |
+| UpdateSourceTrigger | 默认 PropertyChanged。LostFocus 在失焦时提交，Explicit 等待调用 `UpdateSource()` |
+| StringFormat | 单向文本显示支持一个 `{0}`，C# 属性还可使用 `{0:N2}` 等复合格式 |
+| FallbackValue | 中间对象为 null 或索引暂不可用时显示的目标值 |
+| TargetNullValue | 叶属性读取成功但值为 null 时显示的目标值，空字符串保持原样 |
 
 字符串选项可用单引号或双引号包围，内部的逗号不分隔选项；反斜杠转义下一个字符。XML 引号还需遵守 XML 实体规则。文本以 `{}` 开头表示后续按字面量处理，例如 `Content="{}{Binding Name}"` 显示 `{Binding Name}`。
 
 | 目标 | 源类型 | 默认模式 |
 |---|---|---|
 | Button.Content | 字符串、布尔、整数和浮点数可转为显示文本。Fleck 还可绑定模型对象并通过内容模板呈现 | OneWay |
-| 支持文字的控件 Text | 同上；TwoWay 要求字符串 | 编辑器 TwoWay，其余 OneWay |
+| 支持文字的控件 Text | 字符串、布尔、整数和浮点数可双向编辑。C# 还支持下文的 CLR 文本转换 | 编辑器 TwoWay，其余 OneWay |
 | IsEnabled | 布尔；父容器禁用会同时阻止子控件交互 | OneWay |
-| Slider、SpinBox 的 Value | 范围内的整数，或数值为整数的浮点数。默认范围为 0 到 100 | TwoWay |
+| Slider.Value | 上下限内的有限数值，允许小数和负数。默认范围为 0 到 100 | TwoWay |
+| SpinBox.Value | 上下限内的整数 | TwoWay |
 | ProgressBar.Value | 范围内的整数，默认范围为 0 到 100 | OneWay |
-| Slider、SpinBox、ProgressBar 的 Minimum 和 Maximum | 非负整数，最大 2147483647 | OneWay |
-| Slider、SpinBox 的 SmallChange | 每次小幅调整的正整数步长 | OneWay |
+| Slider 的 Minimum、Maximum 和 SmallChange | 浮点数，步长必须为正 | OneWay |
+| SpinBox、ProgressBar 的 Minimum 和 Maximum | 非负整数，最大 2147483647 | OneWay |
+| SpinBox.SmallChange | 每次小幅调整的正整数步长 | OneWay |
 | SplitView.Value | 分隔位置，0 到 100 | TwoWay |
 | CheckBox、ToggleButton 的 IsChecked | 布尔属性或可空布尔属性。null 代表半选 | TwoWay |
 | CheckBox、ToggleButton 的 Value | 0 未选中，1 选中，2 半选。普通布尔字段只写回 false 或 true | TwoWay |
 | RadioButton、Switch 的 IsChecked | 布尔状态，原有 Value 也可使用 0 或 1 | TwoWay |
 | TreeItem.IsExpanded | 是否展开子节点 | TwoWay |
 | ComboBox、ListView、TabView、NavigationView 的 SelectedIndex | 从 0 开始的有效索引 | TwoWay |
-| ComboBox、ListView、TabView、NavigationView 的 SelectedItem | 对象集合中选中项的模型 | TwoWay |
+| ComboBox、ListView、TabView、NavigationView 的 SelectedItem | 选中项的模型或 C# 标量值 | TwoWay |
 | 可交互控件 Command | 标准 ICommand、C++ 成员函数或同一 App 的 Command | OneWay |
 | CommandParameter | 传入命令的值或对象 | OneWay |
-| DataGrid.SelectedItem | 外层模型的可空单选行 | TwoWay |
+| DataGrid.SelectedItem | 外层模型中的单选行或 C# 标量值 | TwoWay |
+| SelectedValue | C# 单选控件和 DataGrid 用 `SelectedValuePath` 指定的行属性值 | TwoWay |
 | DataGrid.SelectedItems | 外层模型的可修改选择集合 | TwoWay |
 
 选择属性和 `Value` 的关系取决于具体控件。复选框、切换按钮、单选框、开关使用 `IsChecked`，列表和页签等容器使用 `SelectedIndex`，树节点使用 `IsExpanded`。这些名称都与各自控件的 `Value` 共享状态，不要在同一元素上重复声明。
@@ -408,7 +413,7 @@ using (var page = app.LoadFleck(xml, desktop))
 - 后台查询完成后用 `app.Post` 在 UI 线程修改集合。绑定期间请保留根对象和命令对象。适配器负责管理订阅和原生行上下文，业务实体及其自行创建的 `IDisposable` 资源仍归应用所有。裁剪构建需保留行和嵌套类型的公开属性。
 - 手动适配时，可对空的 `PropertyModel` 调用 `ObserveCollection(desktop.Rows, item => item.Name)`。标签在插入时生成，动态显示值应使用模板属性绑定。原有 `ObserveTextCollection` 和 `SpliceModels` 仍可使用。
 
-代码绑定可以用 `label.SetBinding(TextBlock.TextProperty, Binding.From(row, r => r.Name))`。选择器支持公开实例属性路径，不执行 getter、方法或索引器。编译器检查成员名称。需要动态路径时仍可创建 `new Binding(path)`。
+代码绑定可以用 `label.SetBinding(TextBlock.TextProperty, Binding.From(row, r => r.Name))`。选择器支持公开实例属性路径和常量索引，例如 `r => r.Rows[0].Name`。构造路径时不会执行 getter 或索引器。需要动态路径时仍可创建 `new Binding(path)`。
 
 ### 编辑器中的集合类型
 
@@ -485,6 +490,24 @@ C# 的 `INotifyDataErrorInfo.ErrorsChanged` 会更新对应属性的错误。Too
 
 信任并还原项目后，语言服务通过 Roslyn 获取 Toolkit 生成的符号。F12 可从 Fleck 跳到原字段或方法，在绑定路径上查找引用可查看同一项目中相同模型作用域的匹配项。未保存的 Fleck 和编辑器同步的 C# 文本优先于磁盘内容。项目无法加载时，生成成员的信息可能不完整。
 
+### 集合的当前项
+
+`CollectionView<T>` 初始指向第一项。通过 `CurrentItem` 和 `CurrentPosition` 读取当前项及其从零开始的位置。调用 `MoveCurrentTo(item)`、`MoveCurrentToPosition(index)`、`MoveCurrentToFirst()`、`MoveCurrentToLast()`、`MoveCurrentToPrevious()` 或 `MoveCurrentToNext()` 导航。移出边界时返回 `false`，可用 `IsCurrentBeforeFirst` 和 `IsCurrentAfterLast` 区分位置。空视图的两个标志均为真。
+
+~~~xml
+<StackPanel>
+  <ListView ItemsSource="{Binding Rows}" IsSynchronizedWithCurrentItem="True"/>
+  <TextBlock Text="{Binding Rows.CurrentPosition}"/>
+  <TextBox Text="{Binding Rows/Name, Mode=TwoWay}"/>
+</StackPanel>
+~~~
+
+`Rows/Name` 等价于 `Rows.CurrentItem.Name`。`Rows/` 读取当前项本身，适用于数字、字符串等标量。数据上下文本身为视图时可直接写 `/Name` 或 `/`。导航会断开旧项并连接新项。当前项为空时按未解析路径处理，重新进入视图后自动恢复。
+
+升级旧版 C++ 代码时，请移除在已创建的集合视图上手工注册 `CurrentItem` 的逻辑。视图已经提供此属性，重复注册会失败。用 `view.moveCurrentToPosition(index)` 代替手工更改索引并发送 `CurrentItem` 通知。
+
+默认关闭选择同步。开启后，单选控件与视图可互相驱动。同一 App 内的普通 `IList` 共享默认位置，需要独立位置时创建不同的 `CollectionView<T>`。在 `CurrentChanging` 中检查 `IsCancelable` 后可设置 `Cancel = true` 阻止导航。排序、筛选及集合变更导致的强制调整不能取消。导航完成后触发 `CurrentChanged`。
+
 ### C# 构建期检查和生成适配器
 
 .NET 10 应用可以按页面启用强类型绑定。将入口页面用相对项目路径列在项目文件中，在声明后导入 SDK 的 `Sunfleck.props`。示例工程已经由 `Directory.Build.targets` 导入。多个入口可分别声明，重复使用的资源可用 `SunfleckBindingResource` 指定。
@@ -545,6 +568,193 @@ using (var app = new App(Renderer.Software, true))
 
 Toolkit 的验证仍通过 DataAnnotations 读取元数据。示例的密封类 `Service` 只有一个验证属性，构造器使用 `DynamicDependency(nameof(Name), typeof(Service))` 保留它。`OnNameChanged` 调用 `ValidateProperty`。只在这两处说明 IL2026 的保留依据并局部抑制该警告。新增验证属性或自定义规则时应重新审查保留范围，并运行裁剪和 AOT 两组验证错误出现与消失。
 
+### C# 绑定源与文本转换
+
+公开可读的实例属性可以作为绑定源。普通对象和接口可用于点分路径，例如 `Config.Invoice.Price`。读取属性无需实现通知接口。要自动刷新界面，请在发生变化的对象上实现 `INotifyPropertyChanged`。没有通知时，可以调用绑定表达式的 `UpdateTarget()` 重新读取。
+
+`Config` 和 `Invoice` 在加载时都可以为 `null`。以 `Text="{Binding Config.Invoice.Price}"` 为例，框架会监听当前可访问的各级属性。页面通知 `Config` 变更后，框架会订阅新对象的 `Invoice`。再收到 `Invoice` 变更通知时，界面会显示 `Price`，并开始监听它的变化。替换或清空任意中间对象都会断开旧分支。只读的中间属性也可以使用，双向绑定要求最后一级可写。
+
+路径中断时，文本等目标恢复样式值或默认值，单选清空。此时的编辑不会写入旧对象，也不会在路径恢复后提交给新对象。路径恢复时以新对象的当前值为准。`OneTime` 不跟踪后续通知。属性确实不存在时仍会报告路径错误。
+
+```xml
+<StackPanel>
+  <TextBlock Text="{Binding Config.Invoice.Price, StringFormat='合计 {0}'}"/>
+  <TextBox Text="{Binding Config.Invoice.Price, UpdateSourceTrigger=LostFocus}"/>
+  <TextBox Text="{Binding Deadline}"/>
+  <ListView ItemsSource="{Binding Codes}">
+    <ListView.ItemTemplate>
+      <DataTemplate><TextBlock Text="{Binding Value}"/></DataTemplate>
+    </ListView.ItemTemplate>
+  </ListView>
+</StackPanel>
+```
+
+这里的 `Price` 可以是 `decimal`，`Deadline` 可以是 `DateTime?`，`Codes` 可以是 `List<int>`。反射绑定、生成绑定和 `PropertyModel.Add<T>` 共用转换规则。
+
+| CLR 属性类型 | 行为 |
+|---|---|
+| `decimal`、`ulong`、`Guid` | 以文本跨越原生接口，金额按当前区域性解析，保留十进制精度 |
+| `DateTime`、`DateTimeOffset`、`DateOnly`、`TimeOnly`、`TimeSpan` | 默认采用可往返的日期时间文本，支持编辑，保留时间精度和偏移量 |
+| `int?`、`DateTime?` 等可空值 | 空值默认显示为空文本，清空输入写回 null。`bool?` 仅在三态复选框上使用 0、1、2 编码 |
+| 常规整数、浮点数和布尔值 | 数值文本按当前区域性显示和解析，布尔文本接受 `True`、`False`，忽略大小写 |
+| 普通对象、接口、枚举和 Sunfleck 结构 | 保留对象路径、模板或强类型目标。枚举名称支持双向文本编辑 |
+| 自定义值类型、带 `TypeConverterAttribute` 的文本类型 | 开启反射时使用 `TypeConverter`，可用 `ToString()` 显示。双向编辑需要能从字符串转换 |
+
+文本转换失败时，编辑器保留尚未完成的输入，源值保持不变。通过 `GetValidation(PropertyTarget.Text)` 查看 `invalid_source_value`，改正后错误会自动清除。表格提交和显式 `UpdateSource()` 仍会报告失败。
+
+滑块的 `Value`、`Minimum`、`Maximum` 和 `SmallChange` 使用 `double`，可绑定 `float`、`double`、`decimal` 及对应可空类型。向整数源写回时舍入到最接近的整数，中点取偶。滑块精度受 `double` 限制。C# 使用 `Sunfleck.Elements.Slider.Value` 或 `node.GetProperty(PropertyTarget.Value)` 读取小数。兼容接口 `Node.Value` 仍返回无符号整数。
+
+~~~xml
+<Slider Minimum="-2.5" Maximum="2.5" SmallChange="0.125" Value="{Binding Gain}"/>
+~~~
+
+需要应用自定义格式时，在创建模型前注册专用的转换器。两个委托分别负责显示和回写，省略第二个委托时仅支持读取。这样也可以在关闭反射的 Native AOT 应用中使用自定义类型。
+
+```csharp
+app.RegisterBindingTextConverter<InvoiceNumber>(
+    value => value.ToString(),
+    text => InvoiceNumber.Parse(text));
+```
+
+文本转换器只影响文本表示。省略解析委托时仍能用 `SelectedItem` 写回原值。迁移已有代码时请检查命令和转换器的参数类型。绑定 C# 属性时，`CommandParameter`、`AddConverter` 和 `MultiBinding` 现在收到原始 CLR 值，包括 `decimal`、枚举和 null。原来将金额参数强制转换为 `string` 的代码应改为读取 `decimal`。
+
+泛型和非泛型集合都可以作为集合源。标量行模板用只读的 `Value`，字典行用 `Key` 和 `Value`。支持 `ObservableCollection<T>` 和 `BindingList<T>` 的变更通知。同一实例通过两个接口公开同名但实现不同的属性时，按声明接口分开访问。
+
+### 当前对象、空路径与手动提交
+
+```xml
+<TextBlock Text="{Binding}"/>
+<TextBlock Text="{Binding Customer.Name, FallbackValue='未加载', TargetNullValue='未填写'}"/>
+<TextBox Id="price" Text="{Binding Customer.Price, Mode=TwoWay, UpdateSourceTrigger=Explicit}"/>
+```
+
+当 `Customer` 为 null 时显示“未加载”。给它赋值并通知后，如果 `Name` 为 null，显示“未填写”。调用 `app.FindFleckNode("price").UpdateSource(PropertyTarget.Text)` 提交编辑。切换接收对象会放弃旧草稿，避免把前一位客户的输入写给后一位。
+
+反射模式可以沿装箱对象、结构体和字符串读取属性，例如 `Current.Name`、`Date.Year` 和 `Title.Length`。索引路径会跟随列表增删和行对象更换重新订阅。关闭反射后，使用生成的成员注册或手工注册具体路径。编译器不能推断的动态成员需要显式声明类型。
+
+### PriorityBinding
+
+按声明顺序使用首个能读取并转换为目标类型的候选。高优先级路径重新可用时自动切回。有效的空值会使用 `TargetNullValue`，所有候选都不可用时才使用外层 `FallbackValue`。双向编辑只写入当前候选，切换源时会丢弃针对旧对象的未提交输入。
+
+~~~xml
+<TextBlock>
+  <TextBlock.Text>
+    <PriorityBinding FallbackValue="暂不可用" TargetNullValue="未命名">
+      <Binding Path="Rows/Name"/>
+      <Binding Path="SavedName"/>
+    </PriorityBinding>
+  </TextBlock.Text>
+</TextBlock>
+~~~
+
+也可以调用 `node.SetBinding(PropertyTarget.Text, new PriorityBinding { Bindings = { new Binding("Rows/Name"), new Binding("SavedName") } })`。返回的 `BindingExpression.ActivePath` 标明实际路径。Fleck 子绑定使用同一数据上下文。C# 可以为各子绑定单独指定 `Source`，混合不同源时只支持普通属性路径。子绑定不接受 `ElementName` 和 `RelativeSource`。
+
+### BindingGroup
+
+在表单容器声明组，默认纳入同一数据上下文中最近作用域的双向绑定。用 `BindingGroupName` 指定祖先组。省略 `UpdateSourceTrigger` 时，组内输入等到统一提交才写回。显式指定的 `PropertyChanged` 或 `LostFocus` 继续按各自时机更新。
+
+~~~xml
+<StackPanel Id="form">
+  <StackPanel.BindingGroup><BindingGroup Name="Edit"/></StackPanel.BindingGroup>
+  <TextBox Text="{Binding Start}"/>
+  <TextBox Text="{Binding End, BindingGroupName=Edit}"/>
+</StackPanel>
+~~~
+
+~~~csharp
+var group = app.FindFleckNode("form").BindingGroup!;
+group.ValidationRules.Add(g =>
+    (decimal?)g.GetValue(range, "Start") > (int)g.GetValue(range, "End")!
+        ? "起点不能大于终点" : null);
+group.BeginEdit();
+// 用户按保存时执行
+if (!group.CommitEdit())
+{
+    Console.WriteLine(string.Join(Environment.NewLine, group.ValidationErrors));
+}
+~~~
+
+`range` 是表单的源对象。规则通过 `GetValue` 或 `TryGetValue` 读取已转换的候选值和未编辑字段的原值。`IsDirty` 表示有未提交的输入。`ValidateWithoutUpdate()` 只校验，`UpdateSources()` 写回并保留编辑会话，`CommitEdit()` 写回并结束会话，`CancelEdit()` 撤销会话并刷新目标。支持 `IEditableObject` 的模型会收到相应的编辑通知。
+
+转换或规则校验失败时所有草稿保留。写入时出现异常或同步的字段验证错误，组会尝试按相反顺序恢复源属性。业务 setter 产生的外部副作用、异步返回的错误和跨对象事务须由应用处理。DevTools 的属性面板显示实际组名、触发器、待提交状态和优先级路径。
+
+需要整组校验时，保存操作应调用组的提交接口。逐个调用 `UpdateSource` 或 `ui_node_update_source` 只提交对应的字段，后一个字段失败时不会撤销前一个字段。若同一属性有多个编辑器，组会比较转换后的提议值，遇到冲突时拒绝写入。切换优先级候选或替换路径中的对象会使旧草稿失效。
+
+### C、C++ 与 C# 共用的绑定行为
+
+原生层负责解析路径、选择可用候选、追踪编辑对象、处理写回时机和执行分组提交。各语言适配器把源属性映射到原生值。C 使用读写回调，C++ 支持模板访问器和 `std::optional<T>`，C# 负责 CLR 的类型转换、通知订阅和 `IEditableObject` 生命周期。滑块通过 `UI_VALUE_DOUBLE` 传递小数。写回 C++ 的 `float` 时，超出范围或非零值转换成零会被拒绝。
+
+在 C 中，普通绑定与优先级绑定共用 `ui_binding_candidate`。以下示例假定 `label` 和模型 `model` 属于同一个应用。
+
+~~~c
+ui_binding_candidate inputs[2] = {0};
+inputs[0].path = "Rows/Name";
+inputs[1].path = "SavedName";
+ui_priority_binding_options priority = {
+    sizeof(priority), 1, UI_PROPERTY_TEXT, 2, inputs, NULL, "暂无数据", "未命名", NULL
+};
+ui_result status = ui_node_bind_priority_options(label, model, &priority);
+~~~
+
+普通绑定调用 `ui_node_bind_model_options`。显式选择 `UI_UPDATE_PROPERTY_CHANGED` 时将 `flags` 设为 `UI_BIND_TRIGGER_SPECIFIED`，以便在组内立即写回。用 `ui_node_binding_state` 查询当前生效的路径。C 的展平路径可在 getter 中调用 `ui_model_set_property_state`，用 `UI_PROPERTY_STATE_NULL` 表示末端空值，用 `UI_PROPERTY_STATE_UNRESOLVED` 表示中间对象不可用。替换末端属性的所属对象时应更新接收者版本并发送属性通知，避免旧输入写入新对象。
+
+C++ 使用 `<sunfleck/binding.hpp>`。下面的 `root` 是包含两个整数字段编辑器的表单节点。保留 `group` 以便多次调用同一组规则。
+
+~~~cpp
+using namespace sunfleck;
+auto expression = label.setBinding(UI_PROPERTY_TEXT,
+    PriorityBinding{Binding("Rows/Name"), Binding("SavedName")}.source(model));
+auto active = expression.activePath();
+auto group = root.setBindingGroup("Edit");
+group.addValidationRule([&](const BindingGroup& values) -> std::string {
+    if (values.getValue<int>(model, "Start") > values.getValue<int>(model, "End")) {
+        return "起点不能大于终点";
+    }
+    return {};
+});
+group.beginEdit();
+// 保存时调用 group.commitEdit()，取消时调用 group.cancelEdit()。
+~~~
+
+C 从 `ui_binding_group_begin_edit` 开始会话。可通过 `ui_binding_group_validate_without_update`、`ui_binding_group_update_sources`、`ui_binding_group_commit_edit`、`ui_binding_group_cancel_edit` 操作整组。在 `UI_GROUP_VALIDATING` 回调中调用 `ui_binding_group_get_value` 读取提议值，返回的字符串在本次操作期间有效。用 `ui_binding_group_set_error` 提供错误说明并返回失败码。没有跨字段规则时可将回调和上下文均传入 `NULL`。单个属性可以通过 `ui_model_set_property_validator` 注册无副作用的预校验，校验期间不会调用业务 setter。
+
+### 标量集合的单选
+
+原生 C 的 `ListView`、`ComboBox` 可从纯文本集合按字符串选择。通过 `ui_collection_splice_models` 提供行模型时，标量 `SelectedItem` 默认匹配行的 `Value` 属性，指定 `ui_binding_candidate.selected_value_path` 或 C++ 的 `Binding::selectedValuePath` 可改为按行键匹配。相同键出现多次时保留已选中的那一项。清空选择时原生 setter 收到 `UI_VALUE_MODEL` 和空的 `model`，C++ 的 `std::optional<T>` 会还原为空。不可空源可以通过属性校验拒绝空值。
+
+#### C# 示例
+
+例如，页面的 `Numbers` 为 `ObservableCollection<int>`，`Config` 为允许延迟赋值的配置对象，`Config.SelectedNumber` 为可读写的 `int?`。以下控件默认双向同步选中值。
+
+```xml
+<ComboBox ItemsSource="{Binding Numbers}"
+          SelectedItem="{Binding Config.SelectedNumber}"/>
+```
+
+- `SelectedItem` 绑定元素的原始 CLR 值。标量 `T` 和 `T?` 可以互相匹配，`object` 可以接收装箱后的值。不会按标签或格式化文本匹配，也不会在不同数值类型之间隐式转换。
+- `null` 表示未选择。需要清空选择时，建议使用可空属性。清空不会把不可空整数改成 `0`。空字符串仍是可选的字符串值。
+- 初次按值选择时取第一个相等项。用户选中其他相等项后，刷新和移动会尽量保留该行。需要在模型中区分相同值的不同位置时，可在支持索引的控件上绑定 `SelectedIndex`，或改用具有独立身份的对象行。
+- 集合暂时没有匹配项时，通知集合后续加入匹配值可恢复选择。删除已选项且没有相等项时，双向绑定会清空可空属性。只读属性可用 `Mode=OneWay`。
+
+### 按行属性选择与反向转换
+
+```xml
+<ComboBox ItemsSource="{Binding Cities}" SelectedValuePath="Id"
+          SelectedValue="{Binding CityId, Mode=TwoWay}"/>
+<TextBox Text="{Binding Price, Converter=PriceText, Mode=TwoWay}"/>
+```
+
+`CityId` 保存所选行的 `Id`。键按原始类型和值匹配，清空选择时可空属性收到 null。一个控件选择使用 `SelectedItem` 或 `SelectedValue`。为单输入转换器注册正向和反向委托后，在页面显式指定 `TwoWay`。
+
+```csharp
+model.AddConverter<decimal, string>("PriceText",
+    price => price.ToString("N2"),
+    text => decimal.Parse(text));
+
+combo.SetBinding(Sunfleck.Elements.ComboBox.SelectedValueProperty,
+    new Binding("CityId") { Source = model, SelectedValuePath = "Id" });
+```
+
 ### 手工创建属性适配器
 
 ```csharp
@@ -556,7 +766,7 @@ using (var properties = app.CreatePropertyModel(viewModel))
 }
 ```
 
-viewModel 可直接实现 System.ComponentModel.INotifyPropertyChanged。适配器导出支持类型的公开、非索引属性；公开 setter 用于 TwoWay。支持 string、bool、常见有符号整数及 byte/ushort/uint、float/double 和 Sunfleck.Command。通知空名称刷新全部，通知未导出的属性会忽略。
+适配器导出可读取且可装箱的公开非索引属性。双向写入要求公开且非 `init` 的 setter。通知空名称时跳过未使用的属性，通知未导出的属性会忽略。调试快照和 `Describe()` 都提供 `clrType`、`itemModel`、`itemValueType` 等声明信息，暂时断开的路径列在 `unresolvedPaths` 中。
 
 也可不使用反射：`app.CreatePropertyModel().Add("Count", () => count)`，为可写属性传入 setter；AddCommand 注册命令。需要手动刷新时调用 NotifyPropertyChanged。getter/setter 异常沿现有托管回调桥接，在同步调用或 Poll 返回后传播，不穿过 C ABI。
 
@@ -628,7 +838,7 @@ void increment(sunfleck::CancellationToken token)
 
 ## 文本集合
 
-在 UI 线程上给属性模型启用文本集合后，Fleck 可通过 `{Binding Count}` 显示项数，通过 `{Binding Revision}` 观察内容或顺序变化。这两个路径由集合保留，均为只读整数。启用前已注册同名路径会报错。
+在 UI 线程上给属性模型启用文本集合后，Fleck 可通过 `{Binding Count}` 显示项数，通过 `{Binding Revision}` 观察内容或顺序变化。集合还提供 `CurrentItem`、`CurrentPosition`、`IsCurrentBeforeFirst` 和 `IsCurrentAfterLast`。C 用 `ui_collection_get_current` 读取位置和稳定的项标识，用 `ui_collection_move_current_to_position` 按位置导航，也可按标识或前后顺序导航。返回码表示操作是否成功，输出参数 `on_item` 表示导航是否到达有效项。C++ 使用 `currentPosition()` 和 `moveCurrentToPosition(index)`。导航到边界时，首项之前的位置为 -1，末项之后的位置为 Count。空集合的两个边界标志均为真。
 
 ```csharp
 using (var rows = app.CreatePropertyModel())
@@ -1028,7 +1238,7 @@ DataGrid 通过 DataGrid.Columns 中的 DataGridTextColumn 配置 Binding、Head
 
 页面资源保留组件、模板、多文件位置、布局和显式默认值；版本迁移见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/docs/sdk-migration.md)。TextBinding、独立 BindingMode/TextFormat 和裸命令名不再解析。旧文本源 API 仍可用于纯代码控件或作为新属性模型的数据源适配。
 
-普通子节点继承有效 DataContext。子树可绑定父模型的模型引用作为新上下文，再用子模型的属性名绑定叶子节点。显式设置空上下文会截断继承，清除局部值后恢复继承。组件还支持 Self 和 TemplatedParent。内建属性可绑定到点分模型路径，例如 `Selected.Caption`。首次连接时需要能解析叶子类型，替换上级模型后重新订阅。C# 可用下面的模型注册代码声明多输入转换，页面通过 `{Binding Display}` 读取结果。转换结果只读。见 [DataContext 与属性继承](property-system.md)。
+普通子节点继承有效 DataContext。子树可绑定父模型的模型引用作为新上下文，再用子模型的属性名绑定叶子节点。显式设置空上下文会截断继承，清除局部值后恢复继承。组件还支持 Self 和 TemplatedParent。内建属性可绑定到点分模型路径，例如 `Selected.Caption`。`Selected` 为空时保留订阅，收到赋值通知后再解析 `Caption`。C# 可用下面的模型注册代码声明多输入转换，页面通过 `{Binding Display}` 读取结果。转换结果只读。任一输入路径中断时暂停调用转换器，路径恢复后重新计算。见 [DataContext 与属性继承](property-system.md)。
 
 ```csharp
 model.AddConverter("Label", values => $"{values[0]}: {values[1]}")
