@@ -6,6 +6,8 @@
 
 本站与 Makers 使用 Core 1.3.4。请准备同一版本的 Wasm SDK 和桌面版 `fleckc`。
 
+DatePicker 和 Calendar 的星期标题由 Core 提供。已发布的 v1.3.4 Wasm SDK 显示英文缩写。验证中文星期标题时，请使用包含该改动的 Core 源码重新构建 Wasm SDK，再构建站点。
+
 在站点中搜索 NumericBox、EditableChoice、DatePicker 或 Calendar，可进入相应控件页。四页均提供实时预览、API 和指南。NumericBox 展示 Fleck 写法，另外三页提供预览所用的 C++ 挂载函数。详见[示例操作指南](../guides/development-samples.md)。
 
 使用 1.3.4 系列 Wasm SDK。准备已激活且与 Wasm SDK 匹配的 Emscripten、Ninja、CMake 3.25+、Python 3.9+，以及同版本桌面 SDK 的 `fleckc`。字体放置方法见 [字体说明](assets/fonts/README.md)。

@@ -5,7 +5,7 @@
       <StackPanel Id="input-host" MaxWidth="360"/>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="本例将日期网格首行改为中文星期。firstDayOfWeek 只控制列顺序，默认从周一开始。日期输入仍使用 yyyy-MM-dd。" TextWrapping="Wrap"/>
+      <TextBlock Text="日期网格默认显示一、二、三、四、五、六、日。firstDayOfWeek 可调整每周的起始日。日期输入使用 yyyy-MM-dd。" TextWrapping="Wrap"/>
       <TextBlock Text="通过代码创建 Calendar。加载 Fleck 容器后调用 mountCalendar。它和 DatePicker 共用 DatePickerOptions，日期网格始终可见。" TextWrapping="Wrap"/>
       <TextBlock Text="聚焦输入框后，按 ← 或 → 移动一天，按 ↑ 或 ↓ 移动一周。按 Enter 确认，按 Esc 回到上次选择。也可输入 yyyy-MM-dd。" TextWrapping="Wrap"/>
       <TextBlock Text="从 2024 年 2 月 29 日切到下一年，光标会停在 2 月 28 日。切换月份时若目标月没有对应日期，则停在月末。" TextWrapping="Wrap"/>
