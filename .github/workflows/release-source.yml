@@ -17,6 +17,12 @@ jobs:
     if: ${{ !github.event.deleted }}
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
+          persist-credentials: false
+          sparse-checkout: /.github/release-notes/
+          sparse-checkout-cone-mode: false
       - name: Publish the tagged sources
         env:
           GH_TOKEN: ${{ github.token }}
@@ -29,6 +35,18 @@ jobs:
             echo "Expected a tag in vX.Y.Z format" >&2
             exit 1
           fi
-          if ! gh release view "$RELEASE_TAG" > /dev/null; then
-            gh release create "$RELEASE_TAG" --verify-tag --generate-notes --title "$RELEASE_TAG"
+          if gh release view -- "$RELEASE_TAG" > /dev/null; then
+            exit 0
           fi
+
+          notes=".github/release-notes/$RELEASE_TAG.md"
+          if [[ ! -f "$notes" || -L "$notes" ]] || ! grep -q '[^[:space:]]' "$notes"; then
+            echo "::error::Missing or empty release notes in $RELEASE_TAG. Commit $notes before tagging."
+            exit 1
+          fi
+          {
+            cat "$notes"
+            printf '\n\n'
+            gh api --method POST "repos/$GH_REPO/releases/generate-notes" -f "tag_name=$RELEASE_TAG" --jq .body
+          } > release-body.md
+          gh release create --verify-tag --notes-file release-body.md --title "$RELEASE_TAG" -- "$RELEASE_TAG"
