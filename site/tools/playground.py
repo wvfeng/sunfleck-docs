@@ -49,6 +49,7 @@ PROPERTIES = {
 # Add settings only where the preview has an actual target, never to a placeholder.
 SETTINGS = {
     "Button": "IsEnabled Width:104,144,200 Height:32,40,48 CornerRadius:4,12,20",
+    "NumericBox": "IsEnabled Width:180,210,260 Height:32,36,46",
     "TextBox": "IsEnabled IsClearButtonEnabled PlaceholderText:搜索组件,输入项目名称,按回车提交 Width:180,220,260",
     "ComboBox": "IsEnabled SelectedIndex:0,1,2 Width:160,210,260",
     "PasswordBox": "IsEnabled Width:180,220,260 Height:32,36,46",
@@ -56,7 +57,7 @@ SETTINGS = {
     "Switch": "IsEnabled IsChecked Height:36,54,72",
     "RadioButton": "IsEnabled IsChecked Height:36,54,72 FontSize:14,16,20",
     "ToggleButton": "IsEnabled IsChecked:false,true,null Width:108,140,196",
-    "Slider": "IsEnabled Minimum:0,5,10 Maximum:100,200,400 SmallChange:1,5,10 Value:15,45,85 Height:36,54,72 Width:160,200,240",
+    "Slider": "IsEnabled Minimum:-10,0,10 Maximum:100,200,400 SmallChange:0.125,1,5 Value:-1.25,45,85 Height:36,54,72 Width:160,200,240",
     "SpinBox": "IsEnabled Minimum:0,1 Maximum:48,96,120 SmallChange:1,3,6 Value:1,13,25 Width:120,150,200",
     "ProgressBar": "Minimum:0,10,20 Maximum:100,200,400 Value:25,62,100 Width:160,220,260 Height:36,54,72",
     "Spinner": "IsEnabled Width:24,32,48,72 Height:24,32,48,72",
@@ -105,7 +106,7 @@ CAPTIONS = {**{data: caption for caption, data in PATHS.items()},
             "#B54708": "琥珀", "#E3F3F6": "浅青", "#E8ECFF": "淡紫", "#FEF0D8": "杏色"}
 
 
-def settings(name, demo, element, label):
+def settings(name, demo, element, label, legacy_inputs=False):
     if name not in SETTINGS:
         return None, []
     target = next(demo.iter(name))
@@ -120,6 +121,11 @@ def settings(name, demo, element, label):
     for spec in SETTINGS[name].split():
         key, _, choices = spec.partition(":")
         caption, prop, kind = PROPERTIES[key]
+        if name == "Slider" and key in ("Value", "Minimum", "Maximum", "SmallChange"):
+            if legacy_inputs:
+                choices = {"Minimum": "0,5,10", "SmallChange": "1,5,10", "Value": "15,45,85"}.get(key, choices)
+            else:
+                kind = "DOUBLE"
         if name == "Expander" and key == "IsExpanded":
             prop = "IS_EXPANDED"
         values = choices.split(",") if choices else ["false", "true"]

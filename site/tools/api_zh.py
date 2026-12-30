@@ -12,10 +12,14 @@ TYPES = {
     "fontStretch": "字体宽度", "color": "颜色", "textAlignment": "文字对齐",
     "textWrapping": "换行方式", "textTrimming": "截断方式",
     "textDecorations": "文字装饰", "flowDirection": "阅读方向",
-    "command": "命令", "object": "命令参数", "cornerRadius": "四角半径",
+    "command": "命令", "object": "对象", "bindingGroup": "绑定组", "cornerRadius": "四角半径",
 }
 
 DESCRIPTIONS = {
+    "BindingGroup": "在容器上声明绑定组，收集子控件的待写回值，可统一校验、提交或取消。",
+    "SelectedValue": "将单选项的键写回模型。与 SelectedItem 二选一。",
+    "SelectedValuePath": "指定从行对象读取选中值的路径，例如 Id。省略时取项目自身。",
+    "IsSynchronizedWithCurrentItem": "开启后，单选和集合视图的当前项相互同步。默认关闭。",
     "AccessibleName": "提供辅助技术使用的本地化名称，纯图标命令应明确指定。",
     "Icon": "设置命令图标，图标与文字默认整体居中。可使用内置名称 Save 或 Refresh。",
     "Appearance": "选择命令外观。主操作使用 Primary，弱化操作可用 Subtle，破坏性操作可用 Danger。",
@@ -39,7 +43,7 @@ DESCRIPTIONS = {
     "IsExpanded": "控制展开与折叠。",
     "Minimum": "取值下限，默认 0。未指定 Value 时从下限开始。",
     "Maximum": "取值上限，默认 100。",
-    "SmallChange": "进行一次小幅调整时增减的整数值。",
+    "SmallChange": "进行一次小幅调整时增减的数值。",
     "SelectedIndex": "当前选中项的索引，从 0 开始。与 Value 共用状态，同一元素只设置其一。",
     "SelectedItem": "通过 ItemsSource 提供数据时，将选中项的模型对象同步到外层模型。",
     "SelectedItems": "将选中行同步到外层模型的可修改集合，默认双向。按行对象身份匹配，排序后保留选择。",

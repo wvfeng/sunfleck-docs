@@ -6,6 +6,7 @@
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
       <TextBlock Text="从动作回调中修改 Value，并为锚定弹层提供稳定 Id。" TextWrapping="Wrap"/>
+      <TextBlock Text="日期输入可用代码创建 DatePicker，将 Root 加入页面容器。输入 yyyy-MM-dd 或用方向键移动日期，Enter 确认，Esc 取消。需要常驻日历时创建 Calendar。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="Value" Text="1 打开，0 关闭。"/>

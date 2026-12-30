@@ -1,16 +1,16 @@
 # Web API 支持清单与消费契约
 
-以下接口运行于单浏览器主线程，渲染使用 WebGL2 或 Canvas 2D。Windows Edge、Chrome 和 macOS Safari 的系统输入法、读屏和拖放覆盖范围见对应验收记录。[Windows 浏览器验收](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/docs/validation.md#m9-linuxweb-平台专项) · [Safari 验收](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/docs/validation.md#macos-safari-交互)
+以下接口运行于单浏览器主线程，渲染使用 WebGL2 或 Canvas 2D。Windows Edge、Chrome 和 macOS Safari 的系统输入法、读屏和拖放覆盖范围见对应验收记录。[Windows 浏览器验收](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/validation.md#m9-linuxweb-平台专项) · [Safari 验收](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/validation.md#macos-safari-交互)
 
 ## 支持索引
 
-逐项 C ABI 清单见 [生成索引](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/docs/web-api-inventory.json)，包含每个公开入口的状态、C++ 包装文件和 C# P/Invoke 声明位置。没有出现浏览器兼容承诺的入口统一标为 `not-in-web-acceptance`，不能因它能链接就标为已支持；C# interop 文件存在也不表示回调已适配。索引通过 `python tools/web/api-inventory.py --check` 检查漂移。
+逐项 C ABI 清单见 [生成索引](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/web-api-inventory.json)，包含每个公开入口的状态、C++ 包装文件和 C# P/Invoke 声明位置。没有出现浏览器兼容承诺的入口统一标为 `not-in-web-acceptance`，不能因它能链接就标为已支持；C# interop 文件存在也不表示回调已适配。索引通过 `python tools/web/api-inventory.py --check` 检查漂移。
 
 | 范围 | C / C++ 入口 | C# 入口 | Web 行为与验证 |
 |---|---|---|---|
 | App / Fleck | `ui_app_create`、`ui_app_load_fleck*` 的 XML/上下文/模型入口、`ui_app_open_window`；`ui.hpp` | `App`、`FleckDataContext`、`LoadFleck` | Headless + 外部宿主渲染；`open_window` 打开宿主视图，不打开 OS 窗口。smoke、workspace |
 | 节点与文本源 | `ui_node_set/get_text`、`ui_text_source_*`、动作和绑定；`ui.hpp` | `Node`、`TextSource`、`SetAction` | UI 线程访问；代表控件与 GC 后回调通过。text-input、workspace |
-| 属性模型 | `ui_model_*`、`ui_node_bind_property` 的首版路径；`ui.hpp` | `CreatePropertyModel<T>`、`Add<T>`、通知 | 使用泛型保留公开属性或显式注册；只有 object 的反射入口有裁剪提示。workspace 的实际 publish |
+| 属性模型 | `ui_model_*`、`ui_node_bind_property` 的首版路径；`ui.hpp` | `BindingMembers<T>().Member`、`CreatePropertyModel<T>`、`Add<T>`、通知 | .NET Web 示例关闭反射绑定，在创建模型前显式注册成员。工作区发布测试验证搜索框失焦写回和模型通知刷新。依赖动态属性发现或自定义类型转换器的应用需单独验证裁剪 |
 | 同步命令 | `ui_command_create` 与节点命令绑定 | `CreateCommand` | 静态反向回调 + GCHandle；不得从回调重入 Poll。smoke |
 | 异步命令 | `ui_command_create_external`、`ui_completion_complete/release` | `CreateAsyncCommand`、`InvokeAsync` | C++ 回调/完成令牌，C# 原生 Task/HttpClient；无需自建 .NET 调度。smoke、workspace、hosted_runtime |
 | 宿主推进 | `ui_app_poll(app, 0)` | `Poll(0)` | 浏览器帧/计时器驱动；非零超时返回 Unsupported；后台节流不保证完成时限 |
@@ -25,7 +25,18 @@
 | 文档阅读 | `ui_document_*`、`UI_DOCUMENT_VIEW`；`ui.hpp` | `Node.LoadDocument`、选择/滚动/事件、`DocumentFonts` | C++ Wasm 文档站验证长文、搜索、标题定位、复制、字体与双渲染器；C# 桌面接口有定向测试，托管 Web 文档组件未单独验收。见 [文档站](documentation-site.md) |
 | 关闭与释放 | `ui_app_request_close/destroy`、令牌释放 | `RequestClose/Dispose` | 宿主先停止输入/调度，关闭后迟到完成不得触碰 App；pagehide persisted 只暂停 |
 
-以上实现入口：[C ABI](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/include/sunfleck/ui.h)、[C++ 包装](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/include/sunfleck/ui.hpp)、[Dock 包装](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/include/sunfleck/dock.hpp)、[C# HostedSurface](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/bindings/csharp/HostedSurface.cs)、[静态回调](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/bindings/csharp/BrowserCallbacks.cs)、[属性回调](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/bindings/csharp/BrowserProperties.cs)、[异步执行器](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/bindings/csharp/BrowserAsyncCommands.cs)。
+以上实现入口：[C ABI](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/include/sunfleck/ui.h)、[C++ 包装](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/include/sunfleck/ui.hpp)、[Dock 包装](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/include/sunfleck/dock.hpp)、[C# HostedSurface](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/bindings/csharp/HostedSurface.cs)、[静态回调](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/bindings/csharp/BrowserCallbacks.cs)、[属性回调](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/bindings/csharp/BrowserProperties.cs)、[异步执行器](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/bindings/csharp/BrowserAsyncCommands.cs)。
+
+## 1.3.4 新增能力
+
+下表适用于 Core 1.3.4。可对照上方的生成索引核对各接口的覆盖范围。
+
+| 功能 | 接入方法与验证边界 |
+|---|---|
+| 精确十进制 | JS 与 C++、.NET Wasm 宿主之间使用十进制字符串传递最多 34 位有效数字。避免先转成 Number。两个宿主的 workspace 场景验证往返精度和越界拒绝。 |
+| 指针捕获 | 画布使用 DOM 捕获继续向 `ui_host_pointer` 转交事件。控件调用 CapturePointer，收到 Cancel 或 CaptureLost 时清理拖动状态。 |
+| 外部拖入 | 接收 DOM 文本与文件。自定义目标需要完整反馈时通过 `ui_host_drag` 依次发送进入、移动、离开或投放。浏览器文件对象不提供本机完整路径。 |
+| 日期、捕获与拖入 | `date_picker`、`pointer_capture`、`drag_feedback` 覆盖单线程 Wasm 宿主。浏览器输入法、系统文件管理器和读屏交互需在目标环境单独验证。 |
 
 ## 桌面 API 的替代与限制
 
@@ -49,4 +60,4 @@ App/节点、绘制和模型操作遵守 UI 线程及禁止重入约束；节点
 
 能力查询当前位集合为 Text、Scroll、DockViews、Semantics、ExternalCommands、DrawCommands，不表示完整输入法、全控件可访问性、文件服务或任意后台线程支持。错误应由 C 返回值或 C# 异常通道处理；C ABI 回调不得抛出异常。
 
-必须一起部署同一候选的 Wasm、JS、托管程序集、页面、字体和资源清单。Hosted ABI/JSON 仍不提供跨版本任意混搭保证。应用生产部署、字体许可和资源预算见 [应用交付](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/docs/web-delivery.md)。
+必须一起部署同一候选的 Wasm、JS、托管程序集、页面、字体和资源清单。Hosted ABI/JSON 仍不提供跨版本任意混搭保证。应用生产部署、字体许可和资源预算见 [应用交付](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/web-delivery.md)。

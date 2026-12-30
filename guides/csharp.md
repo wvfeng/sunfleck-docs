@@ -13,9 +13,9 @@ dotnet run --project ../samples/mvvm-csharp -c Release -- --test
 dotnet run --project ../samples/toolkit -c Release -- --test
 ```
 
-项目默认输出到各自的 `bin/Release/net10.0/`。切换平台时将 `SunfleckSdkRoot` 指向匹配的 SDK。在 macOS 使用 Metal 时，在图形会话的主线程运行窗口和事件循环。需要从源码构建 SDK 时参见[原生构建依赖](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/docs/building.md)。
+项目默认输出到各自的 `bin/Release/net10.0/`。切换平台时将 `SunfleckSdkRoot` 指向匹配的 SDK。在 macOS 使用 Metal 时，在图形会话的主线程运行窗口和事件循环。需要从源码构建 SDK 时参见[原生构建依赖](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/building.md)。
 
-[异步计数器](https://github.com/wvfeng/sunfleck-samples/tree/v1.3.2/counter/csharp/fleck) 把业务模型和调试宿主分开。使用 `--watch-fleck <路径>` 可在保存时更新现有窗口。普通动态页面也可使用 `App.RunFleckFile(path, model, watch: true)`，相对路径从工作目录解析。初次加载失败会抛出异常，刷新失败会保留旧页并可通过 `GetFleckRefreshStatus()` 查看诊断。参见[窗口刷新和热重载](devtools.md#fleck-刷新与原生重建)。
+[异步计数器](https://github.com/wvfeng/sunfleck-samples/tree/v1.3.4/counter/csharp/fleck) 把业务模型和调试宿主分开。使用 `--watch-fleck <路径>` 可在保存时更新现有窗口。普通动态页面也可使用 `App.RunFleckFile(path, model, watch: true)`，相对路径从工作目录解析。初次加载失败会抛出异常，刷新失败会保留旧页并可通过 `GetFleckRefreshStatus()` 查看诊断。参见[窗口刷新和热重载](devtools.md#fleck-刷新与原生重建)。
 
 ## 生命周期与回调
 
@@ -66,7 +66,7 @@ secondary.RequestClose();
 
 FleckException 提供错误位置与原生状态码。Closing 事件设置 Cancel 可取消关闭；绘制委托返回 false 继续回退到模板或内置绘制。DrawContext 仅在回调期间、原 UI 线程有效。
 
-[计数器代码](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.2/counter/csharp/code/Program.cs) · [Fleck 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.2/counter/csharp/fleck/Program.cs)
+[计数器代码](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.4/counter/csharp/code/Program.cs) · [Fleck 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.4/counter/csharp/fleck/Program.cs)
 
 ## 部署
 

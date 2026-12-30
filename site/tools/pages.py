@@ -13,6 +13,8 @@ from playground import FAMILIES, OWNERS, EXAMPLES, settings
 
 ROOT = Path(__file__).resolve().parents[1]
 FLECK = "{urn:sunfleck:v1}"
+COMPOSITES = {"EditableChoice", "DatePicker", "Calendar"}
+INPUT_PAGES = COMPOSITES | {"NumericBox"}
 CATEGORIES = {
     "basic": "基础与文本",
     "layout": "布局",
@@ -111,20 +113,25 @@ def selectable_text(node, indices):
         selectable_text(child, indices)
 
 
-def example_card(key, title, demo, panel=None, model=False):
+def example_card(key, title, demo, panel=None, model=False, code=None, readout=False):
     snippet = copy.deepcopy(demo)
     xml.indent(snippet, space="  ")
     box = element("Border", Id="example-preview-" + key, Padding=18, MinHeight=106)
     if model:
         box.set("DataContext", "{Binding ExampleModel}")
-    box.append(demo)
+    if readout:
+        content = element("StackPanel", Spacing=12)
+        content.extend((demo, label("", Id="input-result", FontSize=14, Foreground="#0D6781")))
+        box.append(content)
+    else:
+        box.append(demo)
     preview = box
     if panel is not None:
         preview = element("DockPanel", Id="preview-layout", Spacing=0)
         controls = element("Border", Id="settings", Dock="Right", Padding=14, Background="#F7FAFC")
         controls.append(panel)
         preview.extend((controls, box))
-    return component("ExampleCard", {"KEY": key, "LABEL": title, "SOURCE": markup(snippet)}, Preview=preview)
+    return component("ExampleCard", {"KEY": key, "LABEL": title, "SOURCE": code or markup(snippet)}, Preview=preview)
 
 
 def family_tabs(name):
@@ -140,7 +147,7 @@ def family_tabs(name):
     return strip
 
 
-def component_page(name, source, schema, category, base_attributes, parent, options, owners):
+def component_page(name, source, schema, category, base_attributes, parent, options, owners, legacy_inputs):
     title = source.attrib["Title"]
     summary, demo, guide, descriptions = source.find("StackPanel")
     assert [item.get("Id") for item in (summary, demo, guide, descriptions)] == ["summary", "demo", "guide", "api"]
@@ -158,9 +165,16 @@ def component_page(name, source, schema, category, base_attributes, parent, opti
     if len(live_demo) == 1:
         live_demo = live_demo[0]
     example = element("StackPanel", Id="panel-example", Spacing=16)
-    panel, records = settings(name, live_demo, element, label)
+    panel, records = settings(name, live_demo, element, label, legacy_inputs)
     options.extend(records)
-    example.append(example_card("demo", "实时预览", live_demo, panel, "Model" in source.attrib))
+    code = None
+    if name in COMPOSITES:
+        if live_demo.tag != "StackPanel" or live_demo.get("Id") != "input-host":
+            raise ValueError(f"{name}: missing host for the native preview")
+        implementation = ROOT / "content/components/input" / f"{name}.cpp"
+        code = f"// Fleck   {markup(live_demo).strip()}\n" + implementation.read_text(encoding="utf-8").strip()
+    example.append(example_card("demo", "实时预览", live_demo, panel, "Model" in source.attrib,
+                                code=code, readout=name in INPUT_PAGES))
     if any("Binding Tasks" in value for node in live_demo.iter() for value in node.attrib.values()):
         example.append(label("数据源   Tasks 为任务集合。每一行提供 Name、Owner、Status 和 Kind，树节点另有 Children 子集合。",
                              Height="Auto", Foreground="#536A81", FontSize=14))
@@ -171,25 +185,38 @@ def component_page(name, source, schema, category, base_attributes, parent, opti
         example.append(example_card(f"case{i}", case.attrib["Title"], copy.deepcopy(case[0])))
     body.append(example)
 
-    props = {row.attrib["Id"]: row.attrib["Text"] for row in descriptions}
-    attributes = {attr["name"]: attr for attr in schema["attributes"] if attr["name"] != "Icon" or name in ("Button", "ToggleButton", "CheckBox")}
-    for prop in schema.get("propertyElements", []):
-        attributes[prop["name"]] = prop
-    if props.keys() - attributes.keys():
-        raise ValueError(f"{name}: unknown properties {sorted(props.keys() - attributes.keys())}")
-    if not any(node.tag == name for node in live_demo.iter()):
-        raise ValueError(f"{name}: example must contain the component")
     api = element("StackPanel", Id="panel-api", Visibility="Collapsed", Spacing=6)
-    api.append(label(f"{name} 属性", FontSize=22, FontWeight="Bold"))
-    api.append(tab_strip([("api-component", "组件属性"), ("api-common", "通用属性")]))
-    template_fields = [field["name"] for field in schema.get("propertyElements", [])]
-    primary = ["ItemsSource", *template_fields] if template_fields and "ItemsSource" in attributes else template_fields
-    rows = [api_row(attributes[attr], owners.get((name, attr), name), props.get(attr))
-            for attr in dict.fromkeys((*primary, *props, *attributes))
-            if attr not in base_attributes or attributes[attr] != base_attributes[attr]]
+    if name in COMPOSITES:
+        api.append(label(f"{name} · C++ 参数与成员", FontSize=22, FontWeight="Bold"))
+        api.append(tab_strip([("api-component", "组件接口"), ("api-common", "根节点属性")]))
+    else:
+        api.append(label(f"{name} 属性", FontSize=22, FontWeight="Bold"))
+        api.append(tab_strip([("api-component", "组件属性"), ("api-common", "通用属性")]))
+    # Alias-specific fields and code-created controls aren't in fleckc's schema.
+    rows = [(row.attrib["Id"], row.attrib["Type"], row.get("Default", "—"), row.attrib["Text"], name)
+            for row in descriptions if "Type" in row.attrib]
+    if schema is not None:
+        props = {row.attrib["Id"]: row.attrib["Text"] for row in descriptions if "Type" not in row.attrib}
+        attributes = {attr["name"]: attr for attr in schema["attributes"] if attr["name"] != "Icon" or name in ("Button", "ToggleButton", "CheckBox")}
+        for prop in schema.get("propertyElements", []):
+            attributes[prop["name"]] = prop
+        if props.keys() - attributes.keys():
+            raise ValueError(f"{name}: unknown properties {sorted(props.keys() - attributes.keys())}")
+        if not any(node.tag == name for node in live_demo.iter()):
+            raise ValueError(f"{name}: example must contain the component")
+        template_fields = [field["name"] for field in schema.get("propertyElements", [])]
+        primary = ["ItemsSource", *template_fields] if template_fields and "ItemsSource" in attributes else template_fields
+        custom = {row[0] for row in rows}
+        rows.extend(api_row(attributes[attr], owners.get((name, attr), name), props.get(attr))
+                    for attr in dict.fromkeys((*primary, *props, *attributes))
+                    if attr not in custom and (attr not in base_attributes or attributes[attr] != base_attributes[attr]))
+    elif not rows or len(rows) != len(descriptions):
+        raise ValueError(f"{name}: expected typed C++ API entries")
     if rows:
         specific = component("ApiList", {"PANEL": "panel-api-component", "LIST": "api-component-rows", "HEADER": "api-component-header",
                                           "ROWS": "{Binding ComponentRows}", "HEIGHT": str(min(len(rows), 8) * 36 + 8)})
+        if name in COMPOSITES:
+            specific.find("Grid/TextBlock").set("Text", "参数或成员")
     else:
         specific = element("StackPanel", Id="panel-api-component", Spacing=4)
         specific.append(label("此组件的属性均来自通用属性。"))
@@ -198,7 +225,7 @@ def component_page(name, source, schema, category, base_attributes, parent, opti
     common.set("Visibility", "Collapsed")
     api.append(label("{Binding PropertyDetail}", FontSize=14, MinHeight=44, IsTextSelectionEnabled="true"))
     api.extend((specific, common))
-    children = schema.get("children", [])
+    children = schema.get("children", []) if schema else []
     if children and all(isinstance(value, str) for value in children):
         allowed = label("允许的子元素为 " + "、".join(children), IsTextSelectionEnabled="true")
         if len(children) > 12:
@@ -259,7 +286,7 @@ def property_owners(path):
             for item in types if not item["group"] for prop in item["properties"]}
 
 
-def catalog(schema, types=None):
+def catalog(schema, types=None, legacy_inputs=False):
     owners = property_owners(types)
     builtins = {item["name"]: item for item in schema["elements"]}
     attributes = [{attr["name"]: attr for attr in item["attributes"]} for item in builtins.values()]
@@ -275,22 +302,30 @@ def catalog(schema, types=None):
     for directory, category in CATEGORIES.items():
         for source in sorted((ROOT / "content/components" / directory).glob("*.fleck")):
             name = source.stem
-            if name in covered or name not in builtins:
+            if legacy_inputs and name in INPUT_PAGES:
+                continue
+            if name in covered or (name not in builtins and name not in INPUT_PAGES):
                 raise ValueError(f"Invalid component page {source}")
             covered.add(name)
             page = read(source)
             # Button exposes Spacing directly. Padding is inherited from ButtonBase.
+            schema_entry = None if name in COMPOSITES else builtins["TextBox" if name == "NumericBox" else name]
             has_layout = owners.get((name, "Spacing")) == "LayoutElement" if owners else (
-                name != "Button" and any(attr["name"] == "Spacing" for attr in builtins[name]["attributes"]))
+                schema_entry and name != "Button" and any(attr["name"] == "Spacing" for attr in schema_entry["attributes"]))
             base = layout if has_layout else visual
             parent = "LayoutElement" if has_layout else "VisualElement"
             pages.append((name, f"{name} {page.attrib['Title']}", category,
-                          *component_page(name, page, builtins[name], category, base, parent, options, owners),
+                          *component_page(name, page, schema_entry, category, base, parent, options, owners, legacy_inputs),
                           source if "Model" in page.attrib else None))
     for case in EXAMPLES:
         if case.tag not in covered:
             raise ValueError(f"Unknown example owner: {case.tag}")
     titles = {page[0]: page[1] for page in pages}
+    if not legacy_inputs:
+        inputs = element("WrapPanel", Spacing=12)
+        for route in ("NumericBox", "EditableChoice", "DatePicker", "Calendar"):
+            inputs.append(element("Hyperlink", Id="catalog-" + route, Text=titles[route], Height=32))
+        overview.insert(list(overview).index(overview.find("Slot")) + 1, inputs)
     for group in overview.findall("Slot"):
         group.tag = "WrapPanel"
         group.set("Spacing", "14")
@@ -347,7 +382,7 @@ def compile_model(command, folder, route, source):
     return include, header.read_text(encoding="utf-8"), factory
 
 
-def build(fleckc, output, node=None, types=None):
+def build(fleckc, output, node=None, types=None, legacy_inputs=False):
     output = output.resolve()
     with tempfile.TemporaryDirectory(dir=output.parent) as scratch:
         folder = Path(scratch)
@@ -361,7 +396,7 @@ def build(fleckc, output, node=None, types=None):
             local_template.write_bytes(button_template.read_bytes())
             button_template = local_template
         subprocess.run([*command, "--schema", schema_file.name], cwd=folder, check=True)
-        pages, links, options, visual, layout = catalog(json.loads(schema_file.read_text(encoding="utf-8")), types)
+        pages, links, options, visual, layout = catalog(json.loads(schema_file.read_text(encoding="utf-8")), types, legacy_inputs)
         shell = (ROOT / "shell.fleck").read_text(encoding="utf-8")
         # The native host can swap row templates on resize without rebuilding the page.
         row = read(ROOT / "components/ApiList.fleck").find(".//DataTemplate")[0]
@@ -406,6 +441,14 @@ def build(fleckc, output, node=None, types=None):
             if len(ids) != len(set(ids)) or any(not re.fullmatch(r"[\w.-]+", value) for value in ids):
                 raise ValueError(f"{route}: invalid or duplicate Id")
             keywords = " ".join(item[1] for item in pages if OWNERS.get(item[0]) == route)
+            keywords += " " + {
+                "TextBox": "选区",
+                "NumericBox": "十进制 小数 步长",
+                "EditableChoice": "筛选 自动补全",
+                "DatePicker": "日期输入",
+                "Calendar": "日期网格 月历",
+                "DataGrid": "虚拟定位 提交",
+            }.get(route, "")
             components = (route, title, group, source, " ".join(ids), OWNERS.get(route, ""), keywords)
             row_data = f"properties_{route}" if rows else "{}"
             generated.append("    {" + ", ".join(map(cpp_text, components)) + f", {row_data}, {cpp_text(parent)}, {factory}" + "},")
@@ -425,5 +468,6 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("node", nargs="?")
     parser.add_argument("--types", type=Path)
+    parser.add_argument("--legacy-inputs", action="store_true", help="Use controls available in the released 1.3.3 SDK")
     args = parser.parse_args()
-    build(str(args.fleckc.resolve()), args.output, args.node, args.types)
+    build(str(args.fleckc.resolve()), args.output, args.node, args.types, args.legacy_inputs)

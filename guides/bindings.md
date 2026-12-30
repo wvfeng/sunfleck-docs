@@ -1,6 +1,6 @@
 # 属性绑定与变更通知
 
-第一次使用 1.2 请先看[强类型绑定入门](mvvm.md)，其中的 C++ 和 C# 工程可以直接构建。
+本文适用于 Core 1.3.4。第一次使用请先看[强类型绑定入门](mvvm.md)，其中的 C++ 和 C# 工程可以直接构建。
 
 Width、Height、MinWidth/MaxWidth、MinHeight/MaxHeight、Margin、HorizontalAlignment、VerticalAlignment 支持 OneWay/OneTime，默认 OneWay。尺寸使用整数，外边距和对齐使用字符串；具体范围、Auto 和模板绑定见 [通用布局属性](layout-properties.md)。
 
@@ -31,7 +31,8 @@ Fleck 在目标属性上声明 `{Binding ...}`，C、C++、C# 共用原生属性
 | 目标 | 源类型 | 默认模式 |
 |---|---|---|
 | Button.Content | 字符串、布尔、整数和浮点数可转为显示文本。Fleck 还可绑定模型对象并通过内容模板呈现 | OneWay |
-| 支持文字的控件 Text | 字符串、布尔、整数和浮点数可双向编辑。C# 还支持下文的 CLR 文本转换 | 编辑器 TwoWay，其余 OneWay |
+| 支持文字的控件 Text | 字符串、布尔、整数、浮点数和十进制数可双向编辑。C# 还支持下文的 CLR 文本转换 | 编辑器 TwoWay，其余 OneWay |
+| [NumericBox.Value](#numericbox-十进制编辑) | 可写的十进制属性。使用可空属性时配合 `Nullable="true"` | TwoWay |
 | IsEnabled | 布尔；父容器禁用会同时阻止子控件交互 | OneWay |
 | Slider.Value | 上下限内的有限数值，允许小数和负数。默认范围为 0 到 100 | TwoWay |
 | SpinBox.Value | 上下限内的整数 | TwoWay |
@@ -89,7 +90,71 @@ OneWay 已支持“模型变更 → 控件更新”，无需 TwoWay。TwoWay 在
 
 从 1.0.x 迁移时，将 `TextArea` 改为 `TextBox` 并先设置 AcceptsReturn，再写入多行文本。C 使用 `ui_node_set_accepts_return(editor, 1)`，C++ 使用 `editor.setAcceptsReturn(true)`，C# 强类型 TextBox 使用 `editor.AcceptsReturn = true`，通用 Node 使用 `editor.SetProperty(PropertyTarget.AcceptsReturn, true)`。请重新编译原来的 Fleck 二进制资源。
 
-相同源可使用不同 StringFormat；同一目标属性不能重复声明。Button.Text 与 Button.Content 指向同一内部属性。对节点调用普通 setter 会解除该属性的绑定，其他属性绑定保留；修改源属性才能持续驱动 UI。ClearBinding 解除绑定并保留当前值，UpdateSource 可立即提交等待 LostFocus 的输入。
+相同源可使用不同 StringFormat；同一目标属性不能重复声明。Button.Text 与 Button.Content 指向同一内部属性。对节点调用普通 setter 会解除该属性的绑定，其他属性绑定保留；修改源属性才能持续驱动 UI。ClearBinding 解除绑定并保留当前值，UpdateSource 可立即提交等待 LostFocus 或 Explicit 的输入。
+
+### NumericBox 十进制编辑
+
+`TextBox.Text` 可直接绑定十进制数。需要限制取值范围、精确步进或固定显示小数位数时，使用 `NumericBox`。它沿用单行文本框的输入和验证机制，Fleck 中的 `Value` 与底层 `Text` 使用同一个绑定槽位。
+
+```xml
+<NumericBox Id="reading" Minimum="-10" Maximum="10" Step="0.1"
+            Nullable="true" DecimalSeparator="," DisplayDigits="2"
+            Value="{Binding Reading, Mode=TwoWay, UpdateSourceTrigger=Explicit}"/>
+```
+
+假设 `Reading` 是可写的 `decimal?`，初值为 `0.125m`。上例失焦时显示 `0,12`，聚焦后显示 `0,125`。按 ↑ 后草稿变为 `0,225`，按 Esc 会恢复原值。`Explicit` 模式下单纯失焦不会写回，按 Enter 或调用 `TryCommit()` 才提交。使用其他更新时机时，已经写回模型的值会保留。
+
+```csharp
+var box = new NumericBox(app.FindFleckNode("reading"));
+box.Edit("1,2345");
+if (box.TryCommit())
+{
+    Console.WriteLine(box.ExactValue);
+}
+else
+{
+    Console.WriteLine(box.Editor.GetValidation(PropertyTarget.Text).Code);
+}
+```
+
+- `Minimum` 和 `Maximum` 可独立省略，包含两端。`Step` 必须为正，默认 1。↑ 和 ↓ 或 `Step(1)`、`Step(-1)` 从当前草稿精确增减一步，空值从 0 起算。越界或需要舍入的步进会失败。
+- `DisplayDigits` 默认 −1，保留有效数字。0 到 34 表示显示的小数位数，显示时中点取偶。上例成功提交后，未聚焦时显示 `1,23`，读取的数值仍为 `1.2345`。
+- `DecimalSeparator` 只接受 `.` 和 `,`。Fleck 默认使用点号，代码创建的 C# 控件默认从当前区域性取小数点。界面不接受分组符。Fleck 中的初始值、上下限和步长始终使用点号。
+- `Nullable` 默认关闭。要允许清空，编辑器和源字段都要支持空值。格式、范围或精度校验失败时保留草稿和原值，`TryCommit()` 返回 `false`，调用 `Cancel()` 可放弃草稿。`ExactValue` 返回已提交的 `Decimal128?`，`Value` 仅适用于可精确转换为 `decimal?` 的值。
+
+C++ 可用 `sunfleck::NumericBox box(app.findFleckNode("reading"))` 包装已加载的节点，再调用 `edit`、`step`、`tryCommit`、`cancel` 和 `value`。C 使用 `ui_numeric_box_edit` 和 `ui_numeric_box_step` 编辑，`ui_numeric_box_finish(editor, 1)` 提交，传 0 取消。用 `ui_numeric_box_value` 读取已提交值和存在标志。
+
+### 日期输入与确认
+
+`DatePicker` 使用弹层，`Calendar` 将日期网格放在输入框下方。两者由代码创建，根节点可加入 Fleck 页面预留的容器。日期按 `yyyy-MM-dd` 编辑，`Value` 只保存已确认值。下例仅在用户确认时更新模型，取消或输入非法日期不会触发这次回写。
+
+```csharp
+var picker = new Sunfleck.DatePicker(app, new DatePickerOptions(
+    Value: model.Date, Minimum: new DateOnly(1900, 1, 1),
+    Maximum: new DateOnly(2100, 12, 31)));
+picker.Editor.SetAction(_ =>
+{
+    model.Date = picker.Value;
+});
+app.FindFleckNode("dateSlot").Append(picker.Root);
+```
+
+模型的 `Date` 属性使用 `DateOnly?`。模型在别处更新时可设置 `picker.Value`。程序直接调用 `TryCommit()` 时，检查返回值后自行读取和保存日期。手输错误可通过 `HasError` 判断，`Cancel()` 恢复原值。范围包括两个端点。默认允许空日期。
+
+### 文本选区和光标
+
+`TextBox` 和 `PasswordBox` 可以在获得焦点前预设选区。设置选区不转移焦点，不修改文本，也不触发绑定写回。使用通用节点接口时，C++ 和 C# 的强类型控件分别通过 `node()` 和 `Node` 取得节点。
+
+| 操作 | C | C++ Node | C# Node |
+|---|---|---|---|
+| 读取选区 | `ui_node_get_text_selection(editor, &range)`，其中 `range` 的类型为 `ui_text_selection` | `editor.textSelection()` | `editor.TextSelection` |
+| 反向选择 | `ui_node_set_text_selection(editor, 1, 3, 1)` | `editor.setTextSelection(1, 3, true)` | `editor.TextSelection = new TextSelection(1, 3, true)` |
+| 折叠选区并移动光标 | `ui_node_set_text_selection(editor, 3, 3, 0)` | `editor.setCaretIndex(3)` | `editor.CaretIndex = 3` |
+| 全选 | `ui_node_select_all(editor)` | `editor.selectAll()` | `editor.SelectAll()` |
+
+偏移量从 0 开始，单位与宿主编辑会话一致，均为 UTF-16 代码单元。`[start, end)` 包含起点，排除终点。`backward` 为 1 时光标在起点，正向选择时在终点。C++ 可用 `caretIndex()` 读取光标，C# 可读 `CaretIndex`。例如，`A🌱B` 中的 🌱 占用区间 `[1, 3)`，表中的反向选择会选中它，光标位于 1。
+
+越界、起点大于终点、拆分代理对或拆分编辑器识别的组合字符，都会保留原选区并返回 `UI_ERROR_INVALID_ARGUMENT`。Windows 使用 DirectWrite 和 ICU 校验字素边界，macOS 使用 CoreFoundation。Linux 和 Web 保护常见组合标记和表情序列，具体范围取决于文本后端。输入法组字时，读取的是已提交文本的选区，修改选区返回 `UI_ERROR_INVALID_STATE`。C++ 和 C# 封装将这些错误分别转换为 `sunfleck::Error` 和 `SunfleckException`。宿主改变活动选区后应重新读取编辑会话，使用最新的 `revision` 提交输入。
 
 ## Model 的命名空间
 
@@ -137,7 +202,7 @@ ui_model_notify_property_changed(model, "Count");
 
 `ui_model_add_text_source`、`ui_model_add_command` 可适配已持有的源和命令。文本源更新会自动通知关联模型，销毁源会解除相应绑定并保留显示值。显式 `ui_fleck_data_context` 导出也会适配为属性模型，不进行全局名称查找。
 
-XML 使用 `ui_app_load_fleck_with_model`，二进制使用 `ui_app_load_fleck_resource_with_model`，生成 C 提供 `<symbol>_with_model`。不使用 Fleck 时可直接调用 `ui_node_bind_property`。完整 C 示例见 [计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.2/counter/c/fleck/main.c)。
+XML 使用 `ui_app_load_fleck_with_model`，二进制使用 `ui_app_load_fleck_resource_with_model`，生成 C 提供 `<symbol>_with_model`。不使用 Fleck 时可直接调用 `ui_node_bind_property`。完整 C 示例见 [计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.4/counter/c/fleck/main.c)。
 
 ## 在同一页面使用多个模型
 
@@ -196,7 +261,7 @@ CMake 默认收集入口页同目录及其子目录。放在其他目录的控�
 
 构建时运行 `fleckc --format cpp --symbol load_counter main.fleck counter_bindings.hpp`，在模型定义之后包含生成头。生成的 `sunfleck::generated::load_counter::bind(app, model)` 自动创建页面所需的属性适配器及命令，不加载页面或读取 getter，可通过 `bindings->properties().describe("CounterModel")` 导出元数据。`bindings->load(xml)` 加载原始 XML；生成的 `load(app, model, xml)` 合并这两步。原有 `load(app, model)` 继续加载生成的 C 页面。
 
-同步命令方法可以无参数或接受 `sunfleck::Node`；异步方法可以无参数或接受 `sunfleck::CancellationToken`，由 Fleck 的 `CommandMode` 选择。命令所有权、异常桥接、取消和销毁由 `FleckPage` 管理，业务通过 `takeError()` 读取异常。模型必须活到绑定对象销毁后。新增绑定名称或改变命令模式需要重新构建，已有绑定的布局和文本可继续实时刷新。完整用法见 [C++ 异步计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.2/counter/cpp/fleck/main_model.hpp)。
+同步命令方法可以无参数或接受 `sunfleck::Node`；异步方法可以无参数或接受 `sunfleck::CancellationToken`，由 Fleck 的 `CommandMode` 选择。命令所有权、异常桥接、取消和销毁由 `FleckPage` 管理，业务通过 `takeError()` 读取异常。模型必须活到绑定对象销毁后。新增绑定名称或改变命令模式需要重新构建，已有绑定的布局和文本可继续实时刷新。完整用法见 [C++ 异步计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.4/counter/cpp/fleck/main_model.hpp)。
 
 不使用生成器时，PropertyModel 接收类型化 getter/setter：
 
@@ -209,6 +274,8 @@ properties.notify("name");
 ```
 
 点分路径如 `view.resourceSearch` 会以完整成员名注册。替换子对象后应发出父属性 `view` 的变更事件。生成加载器、模型及属性适配器必须早于 App 析构。
+
+自定义值类型可在第一次绑定前特化 `sunfleck::TextConverter<T>`。`format(const T&)` 返回 UTF-8 文本，双向编辑还需提供 `parse(std::string_view)`。解析失败时抛出异常，绑定会报告校验错误并保留草稿。对 `std::optional<T>`，空文本对应 `std::nullopt`。自定义类型的标量选择按格式化文本匹配，需让不同键有不同的文本。框架内置的 `sunfleck::decimal` 已有数值类型和比较规则。
 
 ### 两种属性通知写法
 
@@ -423,7 +490,7 @@ C# 的 Roslyn 工程索引和 `PropertyModel.DescribeType<T>()` 导出的 `itemM
 
 ### 标准命令与单选行
 
-[Toolkit 示例](https://github.com/wvfeng/sunfleck-samples/tree/v1.3.2/toolkit)直接引用 CommunityToolkit.Mvvm。应用用 `[ObservableProperty]` 生成属性，用 `[RelayCommand]` 生成命令。SDK 通过标准通知接口和 `System.Windows.Input.ICommand` 读取它们。原有 `Sunfleck.Command` 和 C++ 成员函数绑定仍可使用。
+[Toolkit 示例](https://github.com/wvfeng/sunfleck-samples/tree/v1.3.4/toolkit)直接引用 CommunityToolkit.Mvvm。应用用 `[ObservableProperty]` 生成属性，用 `[RelayCommand]` 生成命令。SDK 通过标准通知接口和 `System.Windows.Input.ICommand` 读取它们。原有 `Sunfleck.Command` 和 C++ 成员函数绑定仍可使用。
 
 ```xml
 <Window xmlns="urn:sunfleck:v1" xmlns:vm="clr-namespace:Services" Model="vm:Desktop">
@@ -467,9 +534,9 @@ app.RegisterAsyncCommandAdapter<IAsyncRelayCommand>(
 
 任务在 UI 线程发起，由命令决定并发策略。调用命令的 `Cancel()` 请求取消，方法应观察 `CancellationToken`。替换或释放适配器时也会请求取消。未取消的任务异常经应用回调传播。异步代码在窗口关闭后只应做清理。显式切换到后台后，访问控件前要使用 `app.InvokeAsync`。
 
-C++ 1.3.3 使用 `sunfleck::mvvm::RelayCommand<T>` 接收标量或绑定行。可直接绑定异步命令的 `IsRunning`、`Error` 和 `CancelCommand`。见 [C++ MVVM 使用指南](cpp-mvvm.md)。
+C++ 1.3.4 使用 `sunfleck::mvvm::RelayCommand<T>` 接收标量或绑定行。可直接绑定异步命令的 `IsRunning`、`Error` 和 `CancelCommand`。见 [C++ MVVM 使用指南](cpp-mvvm.md)。
 
-C++ 的 `RelayCommand` 接收执行函数和可选条件。可通过 `dependsOn(property)` 或 `dependsOn(model, "name")` 建立通知依赖，其他条件变化时调用 `notifyCanExecuteChanged()`。给 `AsyncRelayCommand` 按钮声明 `CommandMode="Async"`，引擎每次只运行一个任务。工作函数接收 `const CommandParameter&` 和 `CancellationToken`，可以调用 `token.throwIfCancelled()` 响应 `cancel()`。模型指针只在 UI 线程借用，异步参数请传字符串或数值等独立值。见 [C++ 命令与选择测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/tests/observable_collection.cpp)。
+C++ 的 `RelayCommand` 接收执行函数和可选条件。可通过 `dependsOn(property)` 或 `dependsOn(model, "name")` 建立通知依赖，其他条件变化时调用 `notifyCanExecuteChanged()`。给 `AsyncRelayCommand` 按钮声明 `CommandMode="Async"`，引擎每次只运行一个任务。工作函数接收 `const CommandParameter&` 和 `CancellationToken`，可以调用 `token.throwIfCancelled()` 响应 `cancel()`。模型指针只在 UI 线程借用，异步参数请传字符串或数值等独立值。见 [C++ 命令与选择测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/tests/observable_collection.cpp)。
 
 ### 视图与验证
 
@@ -556,7 +623,7 @@ using (var app = new App(Renderer.Software, true))
 
 ### 裁剪和 Native AOT
 
-[服务示例](https://github.com/wvfeng/sunfleck-samples/tree/v1.3.2/toolkit)使用 win-x64 自包含发布验证。已为所有根模型、嵌套模型和行类型注册编译绑定的应用，可以在应用项目文件中关闭反射回退。
+[服务示例](https://github.com/wvfeng/sunfleck-samples/tree/v1.3.4/toolkit)使用 win-x64 自包含发布验证。已为所有根模型、嵌套模型和行类型注册编译绑定的应用，可以在应用项目文件中关闭反射回退。
 
 ```xml
 <ItemGroup>
@@ -593,7 +660,9 @@ Toolkit 的验证仍通过 DataAnnotations 读取元数据。示例的密封类 
 
 | CLR 属性类型 | 行为 |
 |---|---|
-| `decimal`、`ulong`、`Guid` | 以文本跨越原生接口，金额按当前区域性解析，保留十进制精度 |
+| `decimal`、`decimal?` | 默认映射为 `UI_VALUE_DECIMAL`。普通文本框按当前区域性解析，需要舍入才能写回的输入会触发验证错误 |
+| `Sunfleck.Decimal128` 及其可空类型 | 默认映射为 `UI_VALUE_DECIMAL`，最多保留 34 位有效数字。普通文本编辑使用点号和无分组的规范文本 |
+| `ulong`、`Guid` | 以文本跨越原生接口 |
 | `DateTime`、`DateTimeOffset`、`DateOnly`、`TimeOnly`、`TimeSpan` | 默认采用可往返的日期时间文本，支持编辑，保留时间精度和偏移量 |
 | `int?`、`DateTime?` 等可空值 | 空值默认显示为空文本，清空输入写回 null。`bool?` 仅在三态复选框上使用 0、1、2 编码 |
 | 常规整数、浮点数和布尔值 | 数值文本按当前区域性显示和解析，布尔文本接受 `True`、`False`，忽略大小写 |
@@ -601,6 +670,10 @@ Toolkit 的验证仍通过 DataAnnotations 读取元数据。示例的密封类 
 | 自定义值类型、带 `TypeConverterAttribute` 的文本类型 | 开启反射时使用 `TypeConverter`，可用 `ToString()` 显示。双向编辑需要能从字符串转换 |
 
 文本转换失败时，编辑器保留尚未完成的输入，源值保持不变。通过 `GetValidation(PropertyTarget.Text)` 查看 `invalid_source_value`，改正后错误会自动清除。表格提交和显式 `UpdateSource()` 仍会报告失败。
+
+三种语言默认共享十进制数值比较。C 用 `ui_model_add_decimal_value` 注册 `ui_decimal`，C++ 使用 `sunfleck::decimal` 或 `std::optional<sunfleck::decimal>`。原有 C 接口 `ui_model_add_decimal_property` 为兼容已有程序仍使用 `UI_VALUE_STRING`。在普通文本框中，C 和 C++ 可通过 `ui_model_set_decimal_separator` 或 `setDecimalSeparator` 为单个属性指定点号或逗号。需要步进或显示舍入时，见 [NumericBox 十进制编辑](#numericbox-十进制编辑)。
+
+`Decimal128.Parse("1e-29")` 能精确保留该数。转换到 `System.Decimal` 时，`1e-28` 可写回，`1e-29` 会被拒绝。可用 `TryToDecimal(out var value)` 检查是否可精确转换。比较两个 `Decimal128` 的数值用 `CompareTo`，`==` 比较原始位。清空可空字段得到 null，输入 `0` 得到数值零。
 
 滑块的 `Value`、`Minimum`、`Maximum` 和 `SmallChange` 使用 `double`，可绑定 `float`、`double`、`decimal` 及对应可空类型。向整数源写回时舍入到最接近的整数，中点取偶。滑块精度受 `double` 限制。C# 使用 `Sunfleck.Elements.Slider.Value` 或 `node.GetProperty(PropertyTarget.Value)` 读取小数。兼容接口 `Node.Value` 仍返回无符号整数。
 
@@ -616,7 +689,7 @@ app.RegisterBindingTextConverter<InvoiceNumber>(
     text => InvoiceNumber.Parse(text));
 ```
 
-文本转换器只影响文本表示。省略解析委托时仍能用 `SelectedItem` 写回原值。迁移已有代码时请检查命令和转换器的参数类型。绑定 C# 属性时，`CommandParameter`、`AddConverter` 和 `MultiBinding` 现在收到原始 CLR 值，包括 `decimal`、枚举和 null。原来将金额参数强制转换为 `string` 的代码应改为读取 `decimal`。
+省略文本解析委托时仍能用 `SelectedItem` 写回原值。迁移已有代码时请检查命令和转换器的参数类型。绑定 C# 属性时，`CommandParameter`、`AddConverter` 和 `MultiBinding` 可收到原始 CLR 值，包括 `decimal`、枚举和 null。已有的 `AddConverter<decimal>` 继续按当前区域性输出显示文本。若转换结果要提供给原生十进制属性，请返回 `Decimal128`。
 
 泛型和非泛型集合都可以作为集合源。标量行模板用只读的 `Value`，字典行用 `Key` 和 `Value`。支持 `ObservableCollection<T>` 和 `BindingList<T>` 的变更通知。同一实例通过两个接口公开同名但实现不同的属性时，按声明接口分开访问。
 
@@ -770,7 +843,7 @@ using (var properties = app.CreatePropertyModel(viewModel))
 
 也可不使用反射：`app.CreatePropertyModel().Add("Count", () => count)`，为可写属性传入 setter；AddCommand 注册命令。需要手动刷新时调用 NotifyPropertyChanged。getter/setter 异常沿现有托管回调桥接，在同步调用或 Poll 返回后传播，不穿过 C ABI。
 
-适配器保活委托并管理事件订阅，Dispose 自动退订；App.Dispose 会释放未手动释放的适配器。创建、绑定和释放在 UI 线程执行。完整实现见 [C# 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.2/counter/csharp/fleck/Program.cs)。
+适配器保活委托并管理事件订阅，Dispose 自动退订；App.Dispose 会释放未手动释放的适配器。创建、绑定和释放在 UI 线程执行。完整实现见 [C# 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.4/counter/csharp/fleck/Program.cs)。
 
 ## 线程、批量更新与异步命令
 
@@ -812,7 +885,7 @@ using (var command = app.CreateAsyncCommand(async cancellationToken =>
 
 委托从后台开始，框架不安装 UI SynchronizationContext，`await` 后不会自动回到 UI 线程。`InvokeAsync(Action, CancellationToken)` 在 UI 线程调用时立即执行，否则排队；返回的 Task 表示 UI 回调完成，回调异常通过该 Task 传播。命令内的 `InvokeAsync`／`Post` 自动继承当前命令的取消信号（跨 await 有效），也可以显式传入额外令牌。取消尚未开始的回调会跳过它；已开始执行的回调不会被强行中断。不要在 UI 线程同步等待后台命令。
 
-`Command.Cancel()` 在 UI 线程请求取消，`Command.IsRunning` 查询状态。未处理的业务异常在 Poll 的 UI 线程传播；被命令捕获处理的异常不会再次上报。完整最小案例见 [tests/development/fixtures/legacy-demos/counter](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/tests/development/fixtures/legacy-demos/counter/README.md)。
+`Command.Cancel()` 在 UI 线程请求取消，`Command.IsRunning` 查询状态。未处理的业务异常在 Poll 的 UI 线程传播；被命令捕获处理的异常不会再次上报。完整最小案例见 [tests/development/fixtures/legacy-demos/counter](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/tests/development/fixtures/legacy-demos/counter/README.md)。
 
 **C++** 生成绑定调用原模型的方法，支持无参数或接受 `sunfleck::CancellationToken`；模型可以不可复制并持有系统资源。例如模型保存 `App& app_`：
 
@@ -830,7 +903,7 @@ void increment(sunfleck::CancellationToken token)
 
 `invokeAsync` 返回 `std::future<void>`，取消未执行回调时以 `Error(UI_CANCELLED)` 结束；不能在 UI 线程对它 `.get()`。`post` 不等待。当前原生命令执行线程的投递默认继承取消信号，额外工作线程应显式传递 token；token 是借用句柄，仅在本次 execute 回调返回前有效，子任务须在返回前结束。页面保持原通知订阅，TextSource 也可使用，但必须在 UI 线程访问。异常由 `page.takeError()` 获取。
 
-**C** 使用 `ui_command_create_async` 和 **version=2** 的 `ui_async_command_options`：`execute(context, token)` 在后台操作原对象；可选 `cancel(context)` 和 `completed(context, result)` 在 UI 线程执行。通过 `ui_app_post_cancellable` 投递 UI 更新，`ui_cancellation_requested` 检查取消，`ui_command_cancel` 请求取消。完成回调可以处理正常结果、错误或取消；销毁命令时不再调用 completed。投递的 release 回调即使取消也会执行，负责释放上下文。C 回调不得抛出异常。完整示例见 [C 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.2/counter/c/fleck/main.c)。
+**C** 使用 `ui_command_create_async` 和 **version=2** 的 `ui_async_command_options`：`execute(context, token)` 在后台操作原对象；可选 `cancel(context)` 和 `completed(context, result)` 在 UI 线程执行。通过 `ui_app_post_cancellable` 投递 UI 更新，`ui_cancellation_requested` 检查取消，`ui_command_cancel` 请求取消。完成回调可以处理正常结果、错误或取消；销毁命令时不再调用 completed。投递的 release 回调即使取消也会执行，负责释放上下文。C 回调不得抛出异常。完整示例见 [C 计数器](https://github.com/wvfeng/sunfleck-samples/blob/v1.3.4/counter/c/fleck/main.c)。
 
 销毁命令、绑定模型、页面或 App 会请求取消相关工作、取消待执行的 UI 回调，再等待工作结束。最后一个窗口关闭时也请求取消；独立窗口仍存活时不会关闭整个 App 的调度。业务应把 CancellationToken 传入可取消的 I/O，或检查取消标记；框架不会强行终止不配合取消的线程，也不会自动替换按钮文案。原模型／资源必须活到命令结束；未绑定模型的独立命令须在释放其业务资源前显式销毁。`App.CreateAsyncCommand` 将 Task 的生命周期桥接到原生工作线程，每次活动命令占用一个原生工作线程。标准 Toolkit 适配器直接跟踪 Task。
 
@@ -868,6 +941,10 @@ C 使用 `ui_model_enable_text_collection`、`ui_collection_splice`、`ui_collec
 ```
 
 需要独立的显示顺序时，可在另一个属性模型上调用 C# `view.SetCollectionView(rows, CollectionSort.Ascending, "in")`。筛选按标签执行区分大小写的子串匹配，排序按 UTF-8 字节序，标签相同的项目保留源顺序。源模型继续接受编辑，视图只读，筛选和排序保留项目 ID。
+
+若排序键是行模型的十进制属性，C 可用 `ui_collection_set_decimal_view(view, rows, "Reading", UI_COLLECTION_ASCENDING, "")`，C++ 可用 `view.setDecimalView(rows, "Reading")`。视图仍按标签筛选，按 `Reading` 的数值稳定排序。通知排序键变更后，同一项目会移动到新位置并保留身份。
+
+可编辑选择器 `EditableChoice` 使用独立的筛选视图。输入文字时保留上次确认的选择，按方向键高亮候选，按 Enter 确认。限定选择模式下，重名候选需要明确选择。允许自由输入时，可确认不对应任何行的文本。按 Esc 或把焦点移出组件会取消草稿。
 
 只读视图支持按完整标签分组。调用 `SetGroupByLabel(true)` 后，`GroupCount` 和 `GetGroup(i)` 给出各组标签、起始索引和项数。组的顺序按筛选、排序后的首次出现位置决定。组内维持原相对顺序，源集合变更后重算范围。
 
@@ -1228,15 +1305,41 @@ grid.SetCellEditingTemplateSelector(1, context => context.Model == specialRow ? 
 
 返回空键时继续查找该列的默认模板。传入 null 回调恢复 Path 规则。更改编辑选择器仅影响下一次编辑。用 `Width="0"` 隐藏列，或调用 `grid.SetColumnWidth(1, 0)`。恢复时指定至少 16 的宽度。隐藏正在使用模板编辑器的列前请先提交或取消。
 
-点击带编辑模板的单元格可进入编辑。行获得焦点后按 Enter 进入第一个可见的可编辑模板列。CellEditingTemplateSelector 在进入编辑时匹配字符串字段，未命中时使用 CellEditingTemplate。每个编辑模板必须有且只有一个显式 Mode=TwoWay 的可写绑定。文本使用 TextBox.Text，布尔值使用 CheckBox.Value 或 ToggleButton.Value，数值使用 SpinBox.Value 或 Slider.Value。其他绑定默认只读。框架将写回延迟到提交或失焦。按 Esc 取消，按 Enter 提交。校验失败时保留编辑器并恢复原值。
+### 单元格提交与取消
 
-也可以对已生成的行调用 C 接口 `ui_data_grid_begin_edit`、C++ 的 `beginCellEdit` 或 C# 的 `BeginCellEdit`，传入从零开始的绝对列索引。对返回的输入框调用 `FinishCellEdit(true)` 提交或 `FinishCellEdit(false)` 取消。下一次 Poll 恢复显示模板，旧输入框句柄随之失效。
+点击带编辑模板的单元格可进入编辑。行获得焦点后按 Enter 进入第一个可见的可编辑模板列。`CellEditingTemplateSelector` 在进入编辑时匹配字符串字段，未命中时使用 `CellEditingTemplate`。每个编辑模板必须有且只有一个显式声明 `Mode=TwoWay` 的可写绑定。文本使用 `TextBox.Text`，布尔值使用 `CheckBox.Value` 或 `ToggleButton.Value`，数值使用 `SpinBox.Value` 或 `Slider.Value`。其他绑定默认只读。
 
-DataGrid 通过 DataGrid.Columns 中的 DataGridTextColumn 配置 Binding、Header 和 Width。省略列定义时从对象模型的标量属性生成列。可写字符串、整数、浮点数和布尔值支持单元格提交或取消。非法输入恢复原值，`GetValidation(PropertyTarget.Text)` 提供状态、错误代码和消息。行列按视口生成。排序键通知会在 Poll 时更新行序。
+| 触发方式 | 写回行为 |
+|---|---|
+| 编辑器失焦 | 可编辑的 `DataGridTextColumn` 和普通编辑模板在失焦时提交。模板中声明了 `UpdateSourceTrigger=Explicit` 的编辑器保留草稿，单纯切换焦点不会写回 |
+| 按 Enter 或显式提交单元格 | 校验待提交的草稿并写回。已提交的值不会因后续失焦或 `Poll` 再次写回 |
+| 触发按钮命令、快捷键命令或指针命令 | 执行命令前先提交当前窗口及模态范围内可见单元格的待写回值，包括 `Explicit` 草稿。直接触发按钮也能读取最新值，无需先手动移焦或调用 `Poll` |
+| 按 Esc 或显式取消单元格 | 丢弃待提交的草稿，从模型重新读取当前值，清除该次输入的转换错误。取消不会撤销已经成功写入模型的值 |
+
+例如，整数源值为 `11` 时输入 `12x` 并触发保存，命令不会执行，模型仍为 `11`，编辑器保留 `12x` 供修正。再次提交仍会失败。改成 `12` 再保存，命令读到 `12`，属性只写入一次。C# 可用 `input.GetValidation(PropertyTarget.Text)` 查看状态、错误代码 `invalid_source_value` 和消息。提交多个单元格时，某项失败会阻止命令执行，先前已经写回的其他单元格仍保留已提交的值。
+
+对已生成的行可调用 C 的 `ui_data_grid_begin_edit`、C++ 的 `beginCellEdit` 或 C# 的 `BeginCellEdit` 进入模板编辑，传入从零开始的绝对列索引。对返回的编辑器调用 `ui_data_grid_finish_edit(input, 1)`、`input.finishCellEdit(true)` 或 `input.FinishCellEdit(true)` 提交，传入 `0` 或 `false` 取消。转换失败时 C 返回 `UI_ERROR_INVALID_ARGUMENT`，编辑器仍可用。成功提交或取消后，下一次 `Poll` 恢复显示模板，旧编辑器句柄随之失效。
+
+`DataGrid` 通过 `DataGrid.Columns` 中的 `DataGridTextColumn` 配置 `Binding`、`Header` 和 `Width`。省略列定义时从对象模型的标量属性生成列。可写字符串、整数、浮点数、十进制数和布尔值支持单元格提交或取消。十进制列按数值排序，升序将空值排在最前，`2` 排在 `10` 前，相等的 `1.00` 与 `1` 保留源顺序。排序键通知会在 `Poll` 时更新行序。
+
+### 定位尚未生成的单元格
+
+`ListView` 和 `DataGrid` 绑定 `ItemsSource` 后，可以先保存目标的集合身份，再请求滚动。下例的 `rows` 是表格使用的 `PropertyModel`，第 21 列允许编辑。
+
+```csharp
+var identity = rows.GetItem(900).Identity;
+grid.RevealItem(identity, 20, RevealMode.Edit);
+```
+
+列号是从零开始的绝对序号。只需滚动时用 `RevealMode.Only`，给可交互的行或单元格设置焦点用 `RevealMode.Focus`。定位整行时省略列号或传 `uint.MaxValue`。同一个宿主只保留最后一次请求。
+
+请求发出后，`RevealStatus` 为 `Pending`。下一次可见布局按最新排序查找身份，生成目标后再聚焦。移除或筛掉目标时返回 `Unavailable`。成功后用 `GetRealizedItem(identity, 20)` 读取当前单元格，布局和集合变化后请重新查找。C 和 C++ 的请求入口分别为 `ui_node_reveal_item` 和 `revealItem`。
+
+`OnScrollChanged` 可监听偏移、视口和内容范围的变化。回调中直接读取 `change.Metrics` 快照。判断是否到达底部时，比较逻辑像素值 `Top` 和 `MaxTop`。若只关心用户滚动，可检测 `change.Changes.HasFlag(ScrollChange.User)`，避免把程序定位或内容缩短后的偏移修正当作用户操作。
 
 ## 格式、范围与验证
 
-页面资源保留组件、模板、多文件位置、布局和显式默认值；版本迁移见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/docs/sdk-migration.md)。TextBinding、独立 BindingMode/TextFormat 和裸命令名不再解析。旧文本源 API 仍可用于纯代码控件或作为新属性模型的数据源适配。
+页面资源保留组件、模板、多文件位置、布局和显式默认值；版本迁移见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/sdk-migration.md)。TextBinding、独立 BindingMode/TextFormat 和裸命令名不再解析。旧文本源 API 仍可用于纯代码控件或作为新属性模型的数据源适配。
 
 普通子节点继承有效 DataContext。子树可绑定父模型的模型引用作为新上下文，再用子模型的属性名绑定叶子节点。显式设置空上下文会截断继承，清除局部值后恢复继承。组件还支持 Self 和 TemplatedParent。内建属性可绑定到点分模型路径，例如 `Selected.Caption`。`Selected` 为空时保留订阅，收到赋值通知后再解析 `Caption`。C# 可用下面的模型注册代码声明多输入转换，页面通过 `{Binding Display}` 读取结果。转换结果只读。任一输入路径中断时暂停调用转换器，路径恢复后重新计算。见 [DataContext 与属性继承](property-system.md)。
 
@@ -1258,7 +1361,7 @@ C 使用 `ui_model_add_converter` 和 `ui_model_add_multi_binding` 注册相同�
 
 使用 `{Binding Text, ElementName=input}` 可读取同一名称作用域内的内建属性，使用 `{Binding FontSize, RelativeSource=FindAncestor, AncestorType=StackPanel}` 可读取最近匹配祖先的属性。C++ 生成页面可在业务模型的 `configureConverters(PropertyModel&)` 中注册转换器。
 
-[属性专项测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.3/tests/property_bindings.cpp) 对照 XML、生成 C/C++、二进制页面的模型结果与 Headless 像素，覆盖多属性、格式、TwoWay、失焦提交、通知合并、不可复制模型的异步执行、跨线程投递、解绑及错误输入。[托管属性测试](https://github.com/wvfeng/sunfleck-devtools/blob/v1.3.2/tests/csharp/PropertyBindingTests.cs) 验证标准通知接口、后台事件、委托保活、异常与退订；[异步命令测试](https://github.com/wvfeng/sunfleck-devtools/blob/v1.3.2/tests/csharp/AsyncCommandTests.cs) 覆盖原资源、独立命令、异常重试、取消与关闭。
+[属性专项测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/tests/property_bindings.cpp) 对照 XML、生成 C/C++、二进制页面的模型结果与 Headless 像素，覆盖多属性、格式、TwoWay、失焦提交、通知合并、不可复制模型的异步执行、跨线程投递、解绑及错误输入。[托管属性测试](https://github.com/wvfeng/sunfleck-devtools/blob/v1.3.4/tests/csharp/PropertyBindingTests.cs) 验证标准通知接口、后台事件、委托保活、异常与退订；[异步命令测试](https://github.com/wvfeng/sunfleck-devtools/blob/v1.3.4/tests/csharp/AsyncCommandTests.cs) 覆盖原资源、独立命令、异常重试、取消与关闭。
 
 
 ### 组件绑定

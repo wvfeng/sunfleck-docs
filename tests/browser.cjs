@@ -118,6 +118,15 @@ async function checkControlExamples(page, output, renderer) {
   await click(page, '恢复默认');
   await checkRange('progressbar', 0, 200, 62);
   await visit('Slider');
+  await configure('最小值', '-10');
+  await configure('步长', '0.125');
+  await configure('预设值', '-1.25');
+  await waitForText(page, '当前值 -1.25');
+  await checkRange('slider', -10, 200, -1.25);
+  await checkCode('SmallChange="0.125" Value="-1.25"');
+  await click(page, '收起代码');
+  await click(page, '恢复默认');
+  await checkRange('slider', 10, 200, 45);
   await configure('步长', '1');
   await configure('最大值', '400');
   await checkRange('slider', 10, 400, 45);
@@ -217,6 +226,95 @@ async function checkControlExamples(page, output, renderer) {
   await click(page, 'API');
   await waitForText(page, 'Data');
   assert.ok(!(await nodes(page)).some(node => node.name === 'Text'));
+}
+
+async function checkInputExamples(page, output, renderer) {
+  async function open(id, title, member) {
+    await page.keyboard.press('Control+k');
+    await page.keyboard.insertText(id);
+    await click(page, id + ' ' + title);
+    await route(page, id);
+    await click(page, 'API');
+    await waitForText(page, member);
+    await click(page, '指南');
+    await waitForText(page, '使用指南');
+    await click(page, '示例');
+    await click(page, '查看代码');
+    await waitForText(page, '收起代码');
+    const snippet = (await nodes(page)).find(node => node.role === 'status' &&
+      node.name.includes(id === 'NumericBox' ? '<NumericBox ' : 'sunfleck::' + id));
+    assert.ok(snippet, id + ' example code');
+    await click(page, '收起代码');
+    await waitForText(page, '查看代码');
+  }
+  async function focus() {
+    const preview = (await nodes(page)).find(node => node.name === '实时预览');
+    const editor = (await nodes(page)).find(node => node.role === 'textbox' && node.y > preview.y);
+    assert.ok(editor, 'input preview editor');
+    await page.mouse.click(editor.x + 28, editor.y + editor.height / 2);
+    await page.waitForFunction(() => document.activeElement?.matches('input[data-sunfleck-editor]'));
+  }
+  async function replace(value) {
+    await page.keyboard.press('Control+a');
+    await page.keyboard.insertText(value);
+  }
+  async function checkWeekdays(day, column) {
+    const snapshot = await nodes(page);
+    const headers = snapshot.filter(n => n.role === 'status' && /^[一二三四五六日]$/.test(n.name))
+      .sort((a, b) => a.x - b.x);
+    assert.equal(headers.map(n => n.name).join(''), '一二三四五六日');
+    const cell = snapshot.find(n => n.role === 'checkbox' && n.name === day);
+    assert.ok(cell && Math.abs(cell.x - headers[column].x) < 2, 'date aligned with weekday');
+  }
+  const confirmed = value => waitForText(page, '已确认  ' + value);
+  await open('NumericBox', '数值输入', 'DisplayDigits');
+  await focus();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await confirmed('1.36');
+  await replace('11');
+  await page.keyboard.press('Enter');
+  await confirmed('1.36  ·  请输入 −10 到 10 之间的数值');
+  await page.keyboard.press('Escape');
+  await confirmed('1.36');
+
+  await open('EditableChoice', '可编辑选择', 'mode');
+  await focus();
+  await replace('京');
+  await waitForText(page, '南京');
+  assert.deepEqual((await nodes(page)).filter(n => n.role === 'option').map(n => n.name), ['北京', '南京']);
+  await click(page, '南京');
+  await confirmed('南京');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await confirmed('北京');
+
+  await open('DatePicker', '日期选择', 'nullable');
+  await focus();
+  await replace('2023-02-29');
+  await page.keyboard.press('Enter');
+  await confirmed('2024-02-29  ·  日期无效，请检查年月日');
+  await page.keyboard.press('Escape');
+  await confirmed('2024-02-29');
+  await click(page, '▼');
+  await waitForText(page, '2024-02');
+  await checkWeekdays('29', 3);
+  await page.screenshot({ path: path.join(output, renderer + '-date-picker.png') });
+  await click(page, '16');
+  await confirmed('2024-02-16');
+  await waitForText(page, '2024-02', false);
+
+  await open('Calendar', '日历', 'firstDayOfWeek');
+  await click(page, '›');
+  await waitForText(page, '2024-03');
+  await checkWeekdays('1', 4);
+  await confirmed('2024-02-29');
+  await click(page, '15');
+  await confirmed('2024-03-15');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await confirmed('2024-03-16');
+  await page.screenshot({ path: path.join(output, renderer + '-calendar.png') });
 }
 
 async function checkOverviewCombo(page) {
@@ -439,6 +537,8 @@ async function run() {
         await waitForText(page, `${language} · Fleck 页面`);
       }
       await page.screenshot({ path: path.join(output, renderer + '-quick.png') });
+      await page.setViewportSize({ width: 1280, height: 980 });
+      await checkInputExamples(page, output, renderer);
       await page.keyboard.press('Control+k');
       await page.keyboard.insertText('Slider');
       await click(page, 'Slider 滑块');

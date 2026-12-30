@@ -1,0 +1,26 @@
+<Window xmlns="urn:sunfleck:v1" Title="可编辑选择">
+  <StackPanel>
+    <TextBlock Id="summary" Text="选中“上海”并输入“京”筛选北京和南京。点击候选，或用 ↓ 高亮后按 Enter 确认。按 Esc 恢复上次选择。"/>
+    <StackPanel Id="demo">
+      <StackPanel Id="input-host" MaxWidth="360"/>
+    </StackPanel>
+    <StackPanel Id="guide" Spacing="10">
+      <TextBlock Text="通过代码创建 EditableChoice。先在 Fleck 中放置名为 input-host 的 StackPanel，再调用示例中的 mountChoice。数据源和控件必须属于同一个 App。" TextWrapping="Wrap"/>
+      <TextBlock Text="清空输入可查看全部城市。筛选按区分大小写的子串匹配，输入时不会改写已确认的选择。若不想使用中文输入法，可直接按 ↓ 展开列表。" TextWrapping="Wrap"/>
+      <TextBlock Text="默认限定选择模式下，按 Enter 优先采用高亮行。没有高亮行时，需要完整且唯一的标签。遇到同名项，用方向键或鼠标明确选择。" TextWrapping="Wrap"/>
+      <TextBlock Text="需要接受自定义文本时，创建控件时传入 UI_CHOICE_FREE_TEXT。自由文本可能不对应任何行，保存时检查 selectedIdentity()。" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Id="api">
+      <TextBlock Id="source" Type="PropertyModel" Text="来自同一 App 的文本集合，使用期间保持模型存活。"/>
+      <TextBlock Id="mode" Type="ui_choice_mode" Default="限定选择" Text="默认限定为候选项。传入 UI_CHOICE_FREE_TEXT 可确认自定义文本。"/>
+      <TextBlock Id="query()" Type="方法" Text="更新筛选草稿，空字符串显示全部候选。"/>
+      <TextBlock Id="select()" Type="方法" Text="按源集合的行标识选择，传入 0 清空选择。"/>
+      <TextBlock Id="text()" Type="字符串" Text="读取已确认文本。当前输入草稿可从 editor() 读取。"/>
+      <TextBlock Id="selectedIdentity()" Type="整数" Default="0" Text="所选源行的标识。没有选中行时返回 0。"/>
+      <TextBlock Id="tryCommit()" Type="布尔值" Text="尝试确认。失败时保留草稿和上次选择。"/>
+      <TextBlock Id="cancel()" Type="方法" Text="放弃修改，恢复已确认文本并收起列表。"/>
+      <TextBlock Id="state()" Type="状态" Text="读取候选数、当前高亮、展开状态和校验结果。"/>
+      <TextBlock Id="root()" Type="Node" Text="将返回的根节点添加到容器，通用属性作用于这个节点。"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

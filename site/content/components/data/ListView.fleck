@@ -24,6 +24,7 @@
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
       <TextBlock Text="固定选项用 ListItem，SelectedIndex 从 0 开始。绑定对象集合时可使用 SelectedItem 读取当前任务。绑定 Tasks 后，每行的 ItemTemplate 从当前任务读取 Name 和 Status。ItemContainerStyle 作用于整行，示例用 DataTrigger 将 Kind 为 Pending 的行调为 65% 不透明度。" TextWrapping="Wrap"/>
+      <TextBlock Text="单选时开启 IsSynchronizedWithCurrentItem 可跟随集合当前项。定位屏幕外的项目时先保存行身份，调用 RevealItem，并在布局后检查 RevealStatus。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">
       <TextBlock Id="SelectedIndex" Text="选中项的零基索引。与 Value 共用状态，同一元素只设置其一。"/>

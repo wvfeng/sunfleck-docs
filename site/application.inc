@@ -23,6 +23,12 @@ std::unique_ptr<ExampleModel> make_example(sunfleck::App& app)
 }
 
 #include "example-models.inc"
+#ifdef DOCS_INPUT_CONTROLS
+#include <sunfleck/numeric_box.hpp>
+#include "content/components/input/EditableChoice.cpp"
+#include "content/components/input/DatePicker.cpp"
+#include "content/components/input/Calendar.cpp"
+#endif
 
 namespace docs {
 struct ApiProperty { std::array<const char*, 5> fields; };
@@ -52,6 +58,64 @@ struct PageModel {
     ui_text_source* image = nullptr;
 };
 
+#ifdef DOCS_INPUT_CONTROLS
+struct InputPreview {
+    std::optional<sunfleck::PropertyModel> source;
+    std::optional<sunfleck::EditableChoice> choice;
+    std::optional<sunfleck::DatePicker> date;
+    std::optional<sunfleck::NumericBox> number;
+    ui_node* result = nullptr;
+    std::string previous;
+    std::optional<std::string> rejected;
+
+    void mount(sunfleck::App& host, std::string_view route, ui_node* readout)
+    {
+        if (route == "EditableChoice") {
+            choice = mountChoice(host, source.emplace(host));
+        } else if (route == "DatePicker") {
+            date = mountDatePicker(host);
+        } else if (route == "Calendar") {
+            date = mountCalendar(host);
+        } else if (route == "NumericBox") {
+            number.emplace(host.findFleckNode("amount"));
+        }
+        result = readout;
+        sync();
+    }
+
+    void sync()
+    {
+        if (!result) { return; }
+        std::string text = "已确认  ";
+        if (choice) {
+            auto state = choice->state();
+            text += state.text;
+            if (state.invalid) { text += "  ·  请从候选列表中选择一项"; }
+        } else if (date) {
+            auto state = date->state();
+            auto value = state.value;
+            if (value.year) {
+                char buffer[32];
+                std::snprintf(buffer, sizeof(buffer), "%04u-%02u-%02u", value.year, value.month, value.day);
+                text += buffer;
+            } else {
+                text += "空";
+            }
+            if (state.invalid) { text += "  ·  日期无效，请检查年月日"; }
+        } else if (number) {
+            const auto value = number->value();
+            text += value ? value->toString() : "空";
+            if (rejected && number->editor().text() != *rejected) { rejected.reset(); }
+            if (rejected) { text += "  ·  请输入 −10 到 10 之间的数值"; }
+        }
+        if (text != previous) {
+            ui_node_set_text(result, text.c_str());
+            previous = std::move(text);
+        }
+    }
+};
+#endif
+
 struct ApiModels {
     struct CachedPage {
         PageModel model;
@@ -60,6 +124,9 @@ struct ApiModels {
 
     sunfleck::App application{UI_SOFTWARE, true};
     ui_app* owner = application.nativeHandle();
+#ifdef DOCS_INPUT_CONTROLS
+    InputPreview input;
+#endif
     // Page bindings retain the addresses of their models and text sources.
     using Model = sunfleck::PropertyModel;
     std::deque<sunfleck::TextSource> texts;
@@ -425,20 +492,23 @@ void update_snippet(const Setting& item, std::string_view literal)
 struct PreviewState {
     const Setting* item = nullptr;
     ui_node* target = nullptr;
-    std::optional<uint32_t> previous;
+    std::optional<double> previous;
 
     void sync()
     {
         if (!target) { return; }
         ui_binding_value value{};
         if (ui_node_get_property(target, *item->property, &value) != UI_OK) { return; }
-        const auto state = static_cast<uint32_t>(value.integer);
+        const double state = value.kind == UI_VALUE_DOUBLE ? value.number : static_cast<double>(value.integer);
         if (previous == state) { return; }
         previous = state;
-        const auto literal = std::to_string(state);
+        char buffer[48];
+        std::snprintf(buffer, sizeof(buffer), "%.15g", state);
+        const std::string literal(buffer);
         if (item->kind == UI_VALUE_BOOL) {
-            if (state >= item->values.size() || !item->values[state]) { return; }
-            update_snippet(*item, item->values[state]);
+            const auto index = static_cast<uint32_t>(state);
+            if (index >= item->values.size() || !item->values[index]) { return; }
+            update_snippet(*item, item->values[index]);
         } else {
             update_snippet(*item, literal);
         }
@@ -595,6 +665,11 @@ void bind(const std::string& id, const std::string& action)
 void initialize_demo()
 {
     preview_state = {};
+#ifdef DOCS_INPUT_CONTROLS
+    if (auto* readout = find("input-result")) {
+        api_models->input.mount(api_models->application, current->id, readout);
+    }
+#endif
     for (const auto& item : settings) {
         if (item.route == current->id && (item.property == UI_PROPERTY_IS_EXPANDED ||
             (item.property == UI_PROPERTY_VALUE && item.kind != UI_VALUE_ENUM))) {
@@ -624,7 +699,9 @@ int open(std::string_view route) try
     PageModel model;
     // Each Dock example owns its workspace. A new app gives it a fresh host and
     // retires any floating views from the previous example.
-    if (!current || current->group == "停靠工作区" || selected->group == "停靠工作区") {
+    // Retire the programmatically appended nodes together with their source model.
+    if (!current || current->group == "停靠工作区" || selected->group == "停靠工作区" ||
+        find("input-result")) {
         auto next_models = std::make_unique<ApiModels>();
         auto* next = next_models->owner;
         result = UI_OK;
@@ -756,6 +833,9 @@ EMSCRIPTEN_KEEPALIVE int sf_tick()
     }
     docs::filter_navigation();
     docs::preview_state.sync();
+#ifdef DOCS_INPUT_CONTROLS
+    docs::api_models->input.sync();
+#endif
     return ui_app_poll(app, 0);
 }
 EMSCRIPTEN_KEEPALIVE void sf_search_focus() { ui_node_focus(docs::find("site-search")); }

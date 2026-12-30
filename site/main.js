@@ -293,11 +293,21 @@ try {
       check(module._sf_pointer(1, -1, -1), 'clear hover');
     }
   });
+  const previewKeys = { Escape: 4, ArrowLeft: 5, ArrowRight: 6, ArrowUp: 7, ArrowDown: 8, Home: 9, End: 10 };
   window.addEventListener('keydown', event => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       canvas.focus({ preventScroll: true });
       module._sf_search_focus();
+      host.paint();
+      return;
+    }
+    if (event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey ||
+        event.shiftKey || !event.target.matches?.('input[data-sunfleck-editor]')) return;
+    const key = previewKeys[event.key];
+    if (key !== undefined && module._sf_input_key?.(key)) {
+      event.preventDefault();
+      check(module._sf_key(key, 0), 'preview key');
       host.paint();
     }
   }, true);

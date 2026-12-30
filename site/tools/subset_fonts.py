@@ -19,8 +19,8 @@ except ImportError as error:
 
 SITE = Path(__file__).resolve().parents[1]
 ASCII = set(range(0x20, 0x7F))
-# The renderer inserts a password mask, an ellipsis and a missing-character box.
-UI = "•…□"
+# Include symbols emitted by the renderer and the native calendar header.
+UI = "•…□«‹›»"
 INPUT = ("\u00a0\u3000０１２３４５６７８９"
          "，。！？：；、（）【】《》「」『』“”‘’—–·×±−→←↑↓￥¥€℃‰")
 

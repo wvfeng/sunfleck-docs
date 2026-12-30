@@ -1,0 +1,24 @@
+<Window xmlns="urn:sunfleck:v1" Title="数值输入">
+  <StackPanel>
+    <TextBlock Id="summary" Text="输入 1.235 后按 Enter，点击框外查看两位小数的显示效果。再次聚焦可查看完整精度，按 ↑ 或 ↓ 每次增减 0.125。"/>
+    <StackPanel Id="demo">
+      <NumericBox Id="amount" Width="210" Height="36" Minimum="-10" Maximum="10" Step="0.125" DisplayDigits="2" Value="1.235"/>
+    </StackPanel>
+    <StackPanel Id="guide" Spacing="10">
+      <TextBlock Text="NumericBox 是 Fleck 的单行十进制输入控件。Value 对应底层的 Text，绑定到可写的十进制属性时，按 Text 查询验证结果。" TextWrapping="Wrap"/>
+      <TextBlock Text="此例允许输入 −10 到 10。输入 11 再确认，观察已提交值是否改变。按 Esc 放弃未提交的草稿。" TextWrapping="Wrap"/>
+      <TextBlock Text="DisplayDigits 只控制失焦显示，中点取偶。若业务限制小数位数，需要在保存前单独校验。" TextWrapping="Wrap"/>
+      <TextBlock Text="绑定使用 UpdateSourceTrigger=Explicit 时，失焦仍保留草稿。按 Enter 提交，或在代码中显式更新数据源。" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Id="api">
+      <TextBlock Id="Value" Type="十进制" Text="十进制初值或绑定，与 Text 使用相同的编辑内容。"/>
+      <TextBlock Id="Minimum" Type="十进制" Text="允许提交的最小值，包含端点。"/>
+      <TextBlock Id="Maximum" Type="十进制" Text="允许提交的最大值，包含端点。"/>
+      <TextBlock Id="Step" Type="十进制" Default="1" Text="方向键增减的正数步长。空值从零起算。"/>
+      <TextBlock Id="DisplayDigits" Type="整数" Default="-1" Text="−1 保留有效数字，0 到 34 指定失焦时的小数位数。"/>
+      <TextBlock Id="Nullable" Type="布尔值" Default="假（false）" Text="允许清空并提交空值，绑定源也需支持空值。"/>
+      <TextBlock Id="DecimalSeparator" Type="字符串" Default="." Text="输入和显示可用点号或逗号。Fleck 中的数值常量始终使用点号。"/>
+      <TextBlock Id="Text" Type="十进制" Text="底层文本属性，绑定十进制值时与 Value 二选一。"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

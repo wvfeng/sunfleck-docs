@@ -1,0 +1,29 @@
+<Window xmlns="urn:sunfleck:v1" Title="日历">
+  <StackPanel>
+    <TextBlock Id="summary" Text="点击日期直接确认。点击单箭头切换月份，双箭头切换年份。比较输入框里的日期与下方已确认的日期。"/>
+    <StackPanel Id="demo">
+      <StackPanel Id="input-host" MaxWidth="360"/>
+    </StackPanel>
+    <StackPanel Id="guide" Spacing="10">
+      <TextBlock Text="本例将日期网格首行改为中文星期。firstDayOfWeek 只控制列顺序，默认从周一开始。日期输入仍使用 yyyy-MM-dd。" TextWrapping="Wrap"/>
+      <TextBlock Text="通过代码创建 Calendar。加载 Fleck 容器后调用 mountCalendar。它和 DatePicker 共用 DatePickerOptions，日期网格始终可见。" TextWrapping="Wrap"/>
+      <TextBlock Text="聚焦输入框后，按 ← 或 → 移动一天，按 ↑ 或 ↓ 移动一周。按 Enter 确认，按 Esc 回到上次选择。也可输入 yyyy-MM-dd。" TextWrapping="Wrap"/>
+      <TextBlock Text="从 2024 年 2 月 29 日切到下一年，光标会停在 2 月 28 日。切换月份时若目标月没有对应日期，则停在月末。" TextWrapping="Wrap"/>
+      <TextBlock Text="设置 minimum 和 maximum 可限制范围，两个端点均可选。firstDayOfWeek 控制每周的起始日。" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Id="api">
+      <TextBlock Id="value" Type="日期" Default="空" Text="初始日期。创建后用 value() 读取已确认的日期。"/>
+      <TextBlock Id="nullable" Type="布尔值" Default="真（true）" Text="允许清空后提交。必填且未指定初值时，使用范围内最接近今天的日期。"/>
+      <TextBlock Id="minimum" Type="日期" Default="无下限约束" Text="可选日期下限，包含当天。"/>
+      <TextBlock Id="maximum" Type="日期" Default="无上限约束" Text="可选日期上限，包含当天。"/>
+      <TextBlock Id="firstDayOfWeek" Type="整数" Default="1" Text="每周第一天。0 表示周日，1 表示周一，6 表示周六。"/>
+      <TextBlock Id="cursor()" Type="日期" Text="读取当前高亮日期。移动光标不会直接提交选择。"/>
+      <TextBlock Id="navigate()" Type="方法" Text="先移动指定的月数，再移动指定的天数。"/>
+      <TextBlock Id="select()" Type="方法" Text="直接设置已确认日期。允许空值时可传入 std::nullopt。"/>
+      <TextBlock Id="tryCommit()" Type="布尔值" Text="校验草稿，成功时更新已确认日期。"/>
+      <TextBlock Id="hasError()" Type="布尔值" Default="假（false）" Text="最近一次确认是否因格式、范围或空值限制而失败。"/>
+      <TextBlock Id="cancel()" Type="方法" Text="放弃草稿并恢复已确认日期。"/>
+      <TextBlock Id="root()" Type="Node" Text="将返回的根节点添加到容器，通用属性作用于这个节点。"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

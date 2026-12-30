@@ -1,0 +1,30 @@
+<Window xmlns="urn:sunfleck:v1" Title="日期选择">
+  <StackPanel>
+    <TextBlock Id="summary" Text="点击右侧箭头打开日历并选择日期，或输入 yyyy-MM-dd 后按 Enter。试试输入 2023-02-29，查看校验结果。"/>
+    <StackPanel Id="demo">
+      <StackPanel Id="input-host" MaxWidth="360"/>
+    </StackPanel>
+    <StackPanel Id="guide" Spacing="10">
+      <TextBlock Text="本例将日期网格首行改为中文星期。firstDayOfWeek 只控制列顺序，默认从周一开始。日期输入仍使用 yyyy-MM-dd。" TextWrapping="Wrap"/>
+      <TextBlock Text="通过代码创建 DatePicker。在 Fleck 容器加载后调用 mountDatePicker。示例使用公历日期，范围为 0001-01-01 到 9999-12-31，不包含时刻和时区。" TextWrapping="Wrap"/>
+      <TextBlock Text="输入时使用半角数字和短横线。2024 年有 2 月 29 日，2023 年没有。无效日期不能提交，按 Esc 或移出焦点可恢复上次确认的日期。" TextWrapping="Wrap"/>
+      <TextBlock Text="聚焦输入框后按 ↓ 可展开日历。方向键移动高亮，Enter 确认。点击日期会立即确认并收起弹层。需要始终显示日期网格时使用 Calendar。" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Id="api">
+      <TextBlock Id="value" Type="日期" Default="空" Text="初始日期。创建后用 value() 读取已确认的日期。"/>
+      <TextBlock Id="nullable" Type="布尔值" Default="真（true）" Text="允许清空后提交。必填且未指定初值时，使用范围内最接近今天的日期。"/>
+      <TextBlock Id="minimum" Type="日期" Default="无下限约束" Text="可选日期下限，包含当天。"/>
+      <TextBlock Id="maximum" Type="日期" Default="无上限约束" Text="可选日期上限，包含当天。"/>
+      <TextBlock Id="firstDayOfWeek" Type="整数" Default="1" Text="每周第一天。0 表示周日，1 表示周一，6 表示周六。"/>
+      <TextBlock Id="cursor()" Type="日期" Text="读取当前高亮日期。移动光标不会直接提交选择。"/>
+      <TextBlock Id="navigate()" Type="方法" Text="先移动指定的月数，再移动指定的天数。"/>
+      <TextBlock Id="select()" Type="方法" Text="直接设置已确认日期。允许空值时可传入 std::nullopt。"/>
+      <TextBlock Id="tryCommit()" Type="布尔值" Text="校验草稿，成功时更新已确认日期。"/>
+      <TextBlock Id="hasError()" Type="布尔值" Default="假（false）" Text="最近一次确认是否因格式、范围或空值限制而失败。"/>
+      <TextBlock Id="cancel()" Type="方法" Text="放弃草稿并恢复已确认日期。"/>
+      <TextBlock Id="root()" Type="Node" Text="将返回的根节点添加到容器，通用属性作用于这个节点。"/>
+      <TextBlock Id="open()" Type="方法" Text="展开输入框下的日历弹层。"/>
+      <TextBlock Id="isOpen()" Type="布尔值" Default="假（false）" Text="读取弹层是否展开。"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

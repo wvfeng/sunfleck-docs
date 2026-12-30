@@ -56,7 +56,35 @@ EMSCRIPTEN_KEEPALIVE int sf_resize(unsigned w, unsigned h, unsigned dpi)
     return result;
 }
 EMSCRIPTEN_KEEPALIVE int sf_pointer(int action, int x, int y) { return ui_host_pointer(app, ui_pointer_action(action), x, y); }
-EMSCRIPTEN_KEEPALIVE int sf_key(int key, int shift) { return ui_host_key_event(app, ui_host_key(key), shift); }
+#ifdef DOCS_INPUT_CONTROLS
+// Keep ordinary caret movement in the browser unless a calendar is visible.
+EMSCRIPTEN_KEEPALIVE int sf_input_key(int key)
+{
+    const auto& input = docs::api_models->input;
+    if (!input.result) { return 0; }
+    if (key == UI_HOST_LEFT || key == UI_HOST_RIGHT || key == UI_HOST_HOME || key == UI_HOST_END) {
+        if (!input.date || !input.date->isOpen()) { return 0; }
+    }
+    return (input.number && input.number->editor().hasFocus()) ||
+           (input.choice && input.choice->editor().hasFocus()) ||
+           (input.date && input.date->editor().hasFocus());
+}
+#endif
+EMSCRIPTEN_KEEPALIVE int sf_key(int key, int shift)
+{
+    const auto result = ui_host_key_event(app, ui_host_key(key), shift);
+#ifdef DOCS_INPUT_CONTROLS
+    auto& input = docs::api_models->input;
+    if (key == UI_HOST_ACTIVATE && input.number && input.number->editor().hasFocus()) {
+        input.rejected.reset();
+        if (result == UI_ERROR_INVALID_ARGUMENT) {
+            input.rejected = input.number->editor().text();
+            return UI_OK;
+        }
+    }
+#endif
+    return result;
+}
 EMSCRIPTEN_KEEPALIVE int sf_focus(int value) { return ui_host_focus(app, value); }
 EMSCRIPTEN_KEEPALIVE int sf_scroll(int x, int y, int dy) { return ui_host_scroll(app, x, y, dy); }
 EMSCRIPTEN_KEEPALIVE int sf_context_menu(int x, int y) { return ui_host_context_menu(app, x, y); }

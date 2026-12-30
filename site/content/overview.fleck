@@ -1,7 +1,7 @@
 <Window xmlns="urn:sunfleck:v1" Title="组件总览">
   <StackPanel Spacing="12">
     <TextBlock Text="组件总览" FontSize="36" FontWeight="Bold" Foreground="#112F45"/>
-    <TextBlock Text="直接试用控件。点击组件名称，调整属性、查看示例或复制 Fleck。" FontSize="16" Foreground="#536D80" Height="Auto" TextWrapping="Wrap"/>
+    <TextBlock Text="直接试用控件。点击组件名称，调整属性、查看示例或复制代码。" FontSize="16" Foreground="#536D80" Height="Auto" TextWrapping="Wrap"/>
     <TextBlock Text="操作与输入" Height="34" FontSize="21" FontWeight="SemiBold" Foreground="#112F45" Margin="0,8,0,0"/>
     <Slot>
       <Tile Name="Button"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
