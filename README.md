@@ -1,11 +1,13 @@
 # Sunfleck Docs
 
-## 1.3.4 导览
+## 1.3.5 导览
 
-下列示例使用 [Core SDK 1.3.4](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.3.4)。[从 1.3.3 升级](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/sdk-migration.md#从-133-升级到-134) 时，请成套更新运行库、头文件、托管程序集和 `fleckc`。
+下列示例使用 [Core SDK 1.3.5](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.3.5)。[从 1.3.4 升级](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/docs/sdk-migration.md#从-134-升级到-135) 时，请成套更新运行库、头文件、托管程序集和 `fleckc`。
 
 | 使用场景 | 阅读入口 |
 |---|---|
+| 控件扩展与绑定 | [自定义属性、路由事件与动态子节点](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/docs/dynamic-controls.md)、[反向绑定](guides/bindings.md#反向绑定与多字段编辑) |
+| 项容器与模板 | [ComboBoxItem](site/content/components/input/ComboBoxItem.fleck)、[ListViewItem](site/content/components/data/ListViewItem.fleck)、[TreeViewItem](site/content/components/data/TreeViewItem.fleck) |
 | 表单优先级、分组校验和保存 | [PriorityBinding](guides/bindings.md#prioritybinding)、[BindingGroup](guides/bindings.md#bindinggroup)、[检查器](guides/devtools.md#检查优先级绑定与待提交值) |
 | 金额、日期和可编辑选择 | [NumericBox](guides/bindings.md#numericbox-十进制编辑)、[日期输入](guides/bindings.md#日期输入与确认)、[示例操作](guides/development-samples.md) |
 | 列表与数据表格 | [当前项](guides/bindings.md#集合的当前项)、[单元格提交](guides/bindings.md#单元格提交与取消)、[虚拟定位](guides/bindings.md#定位尚未生成的单元格) |
@@ -13,19 +15,19 @@
 
 ## 已发布版本
 
-**发布顺序**　推送 Docs 或 DevTools 的源码和标签前，先确认所依赖的 Core 已完成 `Publish SDK` 构建，且所需发布包可以下载。各仓库可独立升版，详见[跨仓库发布顺序](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/distribution.md#跨仓库发布顺序)。
+**发布顺序**　推送 Docs 或 DevTools 的源码和标签前，先确认所依赖的 Core 已完成 `Publish SDK` 构建，且所需发布包可以下载。各仓库可独立升版，详见[跨仓库发布顺序](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/docs/distribution.md#跨仓库发布顺序)。
 
 [Core 1.3.3](https://github.com/wvfeng/sunfleck-core/releases/tag/v1.3.3) 在 Windows 11 上使用系统原生外框，保留 [Dock 主窗和浮窗](guides/docking.md#窗口与交互) 的自绘标题栏。需要指定边框颜色时，可在[主题](guides/themes.md)中设置 `dock.window_title.border`。
 
-[从 1.3.2 升级](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/sdk-migration.md#从-132-升级到-133) 时，可继续使用已有的 Fleck v16 资源。本文档站使用 Core 1.3.4 的桌面 SDK、Wasm SDK 和 `fleckc`。
+[从 1.3.2 升级](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/docs/sdk-migration.md#从-132-升级到-133) 时，可继续使用已有的 Fleck v16 资源。本文档站使用 Core 1.3.5 的桌面 SDK、Wasm SDK 和 `fleckc`。
 
 1.3.2 修正了 [Expander 折叠面板](site/content/components/layout/Expander.fleck) 的箭头方向。收起时箭头指向标题，展开时指向正文。文档站可切换四种展开方向。
 
-从 1.3.0 升级时，请检查 C++ 与 C# 的控件基类调整和 C# 的 `CommandParameter` 返回类型变化。详见[升级说明](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/sdk-migration.md#从-130-升级到-131)。
+从 1.3.0 升级时，请检查 C++ 与 C# 的控件基类调整和 C# 的 `CommandParameter` 返回类型变化。详见[升级说明](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/docs/sdk-migration.md#从-130-升级到-131)。
 
 文档站新增 [NumericBox](site/content/components/input/NumericBox.fleck)、[EditableChoice](site/content/components/input/EditableChoice.fleck)、[DatePicker](site/content/components/input/DatePicker.fleck) 和 [Calendar](site/content/components/input/Calendar.fleck) 独立交互页。还可预览[复选框三态和尺寸](site/content/components/input/CheckBox.fleck)，调整[滑块范围与步长](site/content/components/input/Slider.fleck)，并在 API 面板查看属性所属的基类。更多示例见[控件参考](guides/fleck-components.md)和[主题与尺寸](guides/themes.md)。
 
-从 1.2.x 升级时，另请留意 1.3.0 对按钮默认对齐和自然宽度的调整。Flex 仍按权重分配剩余空间。参见[命令与布局迁移说明](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/sdk-migration.md#从-12x-升级到-130)和 [CommandBar 示例](site/content/components/navigation/CommandBar.fleck)。
+从 1.2.x 升级时，另请留意 1.3.0 对按钮默认对齐和自然宽度的调整。Flex 仍按权重分配剩余空间。参见[命令与布局迁移说明](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/docs/sdk-migration.md#从-12x-升级到-130)和 [CommandBar 示例](site/content/components/navigation/CommandBar.fleck)。
 
 [C++ MVVM 使用指南](guides/cpp-mvvm.md)从可编译的计数器开始，介绍计算属性、强类型命令、异步状态、增量视图、自动验证和编译诊断。
 

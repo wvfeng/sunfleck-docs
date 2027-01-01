@@ -1,0 +1,24 @@
+<Window xmlns="urn:sunfleck:v1" Title="树形选项">
+  <StackPanel>
+    <TextBlock Id="summary" Text="用嵌套的 TreeViewItem 表示目录层级。展开或折叠项目，可以控制子节点的显示。"/>
+    <StackPanel Id="demo">
+      <TreeView Height="158">
+        <TreeViewItem Content="项目" IsExpanded="true">
+          <TreeViewItem Content="视图" IsExpanded="true">
+            <TreeViewItem Content="首页.fleck"/>
+          </TreeViewItem>
+          <TreeViewItem Content="说明.md"/>
+        </TreeViewItem>
+      </TreeView>
+    </StackPanel>
+    <StackPanel Id="guide" Spacing="10">
+      <TextBlock Text="将子节点直接放在父节点内。IsExpanded 控制是否显示下一层，绑定到模型时可以用 TwoWay 保存展开状态。" TextWrapping="Wrap"/>
+      <TextBlock Text="动态树通过 HierarchicalDataTemplate 读取子集合。TreeViewItem 的控件模板只改变节点标题的外观，子节点仍留在原有层级中。" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Id="api">
+      <TextBlock Id="Content" Text="节点标题，也可以用 Text 设置。"/>
+      <TextBlock Id="IsExpanded" Text="展开时显示子节点，折叠时隐藏子节点。"/>
+      <TextBlock Id="Value" Text="与 IsExpanded 共用状态，1 表示展开，0 表示折叠。"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

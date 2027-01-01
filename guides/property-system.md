@@ -1,5 +1,7 @@
 # 属性值、优先级与统一访问
 
+从 Core 1.3.5 起，应用可以注册自定义属性和附加属性。迁移 WPF 控件时，先在所属 App 中注册并保存标识，再配置继承、默认值和通知。参见[自定义属性、路由事件与动态子节点](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/docs/dynamic-controls.md)。
+
 内建统一访问覆盖当前 `ui_property` 的属性标识（包含 Text/Content 别名），包括 Spacing、Padding、Weight 和 DataContext；自定义组件使用同一拥有型值存储和优先级容器，并提供按名称查询的描述、有效值、基础值、来源和清除接口。
 
 已经实现类型化值、属性覆盖层、统一节点/组件 DataContext、声明 Inherits 的自定义属性传播，以及浮点测量/排列和按依赖失效的布局缓存。Fleck 文档根和元素的 Resources 支持内建类型的静态样式。无 Key 的 Style 按 TargetType 匹配，带 Key 的样式通过 `Style="{StaticResource key}"` 选择。BasedOn 引用声明作用域内同一目标类型的样式。Resources 可以直接列出条目或包一层 ResourceDictionary。属性和 Setter 可以通过 StaticResource 引用先前声明的 Resource 字面值。内联合并字典写在 ResourceDictionary.MergedDictionaries 中，后列出的字典覆盖先前字典的同名键，当前字典的直接条目优先。局部资源对元素自身及后代生效，兄弟分支使用各自的作用域。Setter 写入 Style 层，清除局部值后即可读回。动画用法见[动画](animation.md)。
@@ -94,7 +96,7 @@ Spacing/Padding 模型路径导出 double 或整数，Weight 导出整数，MinW
 
 现有属性的可绑定性与双向标志由原生描述生成到 Fleck schema。字体属性见 [字体与文本](fonts.md)；关键帧与播放控制见 [属性动画](animation.md)。
 
-完整树资源保留 `Width="Auto"`、`IsEnabled="true"` 或空 Text 等显式默认值声明。XML 与新编译资源的来源信息一致。不兼容版本及无握手 Builder 被明确拒绝，重建方式见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/sdk-migration.md)。
+完整树资源保留 `Width="Auto"`、`IsEnabled="true"` 或空 Text 等显式默认值声明。XML 与新编译资源的来源信息一致。不兼容版本及无握手 Builder 被明确拒绝，重建方式见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/docs/sdk-migration.md)。
 
 调试快照的内建属性新增 `valueSource`，IsEnabled 新增 `effectiveValue`；VS Code 属性提示展示这些信息。真实 IDE 宿主验收与源码/自动化测试分别记录。
 

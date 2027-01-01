@@ -1,0 +1,19 @@
+<Window xmlns="urn:sunfleck:v1" Title="下拉选项">
+  <StackPanel>
+    <TextBlock Id="summary" Text="在 ComboBox 中声明固定选项。试着打开下拉列表，切换提醒时间。"/>
+    <StackPanel Id="demo">
+      <ComboBox Width="220" Height="36" SelectedIndex="1">
+        <ComboBoxItem Content="开始时"/>
+        <ComboBoxItem Content="提前 10 分钟"/>
+        <ComboBoxItem Content="提前 30 分钟"/>
+      </ComboBox>
+    </StackPanel>
+    <StackPanel Id="guide" Spacing="10">
+      <TextBlock Text="SelectedIndex 在 ComboBox 上设置，从 0 开始。示例默认选中第二项。Content 与 Text 指向同一段文字，只需设置其中一个。" TextWrapping="Wrap"/>
+      <TextBlock Text="绑定 ItemsSource 时，ComboBox 自动创建 ComboBoxItem。要单独设置下拉项的样式或模板，请将 TargetType 设为 ComboBoxItem。收起后的选中内容由 SelectionBoxItemTemplate 控制。" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Id="api">
+      <TextBlock Id="Content" Text="选项的显示文字，也可以用 Text 设置。"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

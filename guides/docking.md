@@ -44,7 +44,7 @@ Dock、DockItem、Node 借用 App 的生命周期，所有操作在 App 的 UI �
 | 保存、恢复 | `ui_dock_save/restore` | `save/restore` | `Save/Restore` |
 | 默认布局、重置 | `ui_dock_capture_default/reset` | `captureDefault/reset` | `CaptureDefault/Reset` |
 
-表中同前缀函数采用缩写，完整声明见 [C API](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/include/sunfleck/ui.h)。注册时初始化 `ui_dock_item_options.struct_size`、`version=1`，并指定类型、能力及逻辑最小尺寸。CanClose、CanFloat、CanAutoHide 对应 `UI_DOCK_CAN_CLOSE`、`UI_DOCK_CAN_FLOAT`、`UI_DOCK_CAN_AUTO_HIDE`；自动隐藏仅适用于工具。窗口小于布局最小尺寸之和时，按比例压缩区域。
+表中同前缀函数采用缩写，完整声明见 [C API](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/include/sunfleck/ui.h)。注册时初始化 `ui_dock_item_options.struct_size`、`version=1`，并指定类型、能力及逻辑最小尺寸。CanClose、CanFloat、CanAutoHide 对应 `UI_DOCK_CAN_CLOSE`、`UI_DOCK_CAN_FLOAT`、`UI_DOCK_CAN_AUTO_HIDE`；自动隐藏仅适用于工具。窗口小于布局最小尺寸之和时，按比例压缩区域。
 
 工具关闭后隐藏，Show 或固定时恢复原分组/拆分位置；原组或浮窗已清理时按返回信息重建。文档关闭后移出布局，仍可显式 Show。移动仅限同一工作区，不支持跨 App 拖拽。
 
@@ -120,4 +120,4 @@ DockHost 包含一个 DockSplit 或 DockGroup；DockSplit 恰有两个子区域�
 
 Dock 默认继承全局主题。分组统一裁剪标题、标签与内容的圆角外框，Dock 根多行 TextBox 不叠加输入框边框；内容内部的编辑器保留普通控件样式。[主题与 Dock 皮肤](themes.md) 集中维护资源表、模板契约和绘制回调；[三个主题示例](https://github.com/wvfeng/sunfleck-themes/blob/v1.3.4/examples/README.md) 展示递进接入。
 
-`dock` 覆盖模型、持久化、交互、主题、自动隐藏文字与像素；`dock_theme` 比较 XML、C、C++、二进制主题结果；`win32_dock*`、`x11_dock*` 验证多窗口交互。C# API 与展厅测试覆盖托管回调及跨入口一致性。运行方式见 [构建与测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/building.md)，平台覆盖和人工验收见 [验证与复现](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/validation.md)。
+`dock` 覆盖模型、持久化、交互、主题、自动隐藏文字与像素；`dock_theme` 比较 XML、C、C++、二进制主题结果；`win32_dock*`、`x11_dock*` 验证多窗口交互。C# API 与展厅测试覆盖托管回调及跨入口一致性。运行方式见 [构建与测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/docs/building.md)，平台覆盖和人工验收见 [验证与复现](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/docs/validation.md)。

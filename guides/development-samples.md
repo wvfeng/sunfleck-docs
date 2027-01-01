@@ -1,6 +1,6 @@
-# 1.3.4 示例操作指南
+# 1.3.5 示例操作指南
 
-以下路径相对于 Samples 仓库。请先安装 Core SDK 1.3.4，设置 `SunfleckSdkRoot`。使用 CMake 构建根工程后，从构建目录启动 C++ 程序。C# 用 `dotnet run --project 项目目录`。所有程序均支持 `--test` 无窗口检查。
+以下路径相对于 Samples 仓库。请先安装 Core SDK 1.3.5，设置 `SunfleckSdkRoot`。使用 CMake 构建根工程后，从构建目录启动 C++ 程序。C# 用 `dotnet run --project 项目目录`。所有程序均支持 `--test` 无窗口检查。
 
 ## 报价单
 

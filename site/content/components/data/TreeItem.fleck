@@ -1,6 +1,6 @@
 <Window xmlns="urn:sunfleck:v1" Title="树节点">
   <StackPanel>
-    <TextBlock Id="summary" Text="承载一个层级节点和可展开的后代。"/>
+    <TextBlock Id="summary" Text="已有树形页面可以继续嵌套 TreeItem。需要独立的类型样式或模板时可使用 TreeViewItem。"/>
     <StackPanel Id="demo">
       <TreeView Height="118"><TreeItem Text="项目" IsExpanded="true"><TreeItem Text="main.fleck"/><TreeItem Text="CMakeLists.txt"/></TreeItem></TreeView>
     </StackPanel>

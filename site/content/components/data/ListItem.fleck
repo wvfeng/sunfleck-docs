@@ -1,6 +1,6 @@
 <Window xmlns="urn:sunfleck:v1" Title="列表项">
   <StackPanel>
-    <TextBlock Id="summary" Text="承载 ListView 或 ComboBox 中的一个选项。"/>
+    <TextBlock Id="summary" Text="已有页面可以继续在 ListView 或 ComboBox 中使用 ListItem。新页面可分别使用 ListViewItem 和 ComboBoxItem。"/>
     <StackPanel Id="demo">
       <ListView Height="98"><ListItem Text="概览"/><ListItem Text="属性"/></ListView>
     </StackPanel>

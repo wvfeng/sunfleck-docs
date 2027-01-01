@@ -34,4 +34,4 @@ Watch 使用嵌入式调试符号。兼容的 C# 方法体更新可在原进程�
 
 ## 独立 Demos
 
-部分回归脚本使用外部 Demos 目录下的 `c`、`cpp` 和 `csharp` 项目。只有运行这些专项测试时才需要准备它们。将脚本的 `-DemoRoot` 指向实际目录，具体步骤见 [三语言项目 F12](https://github.com/wvfeng/sunfleck-devtools/blob/v1.3.4/tests/development/README.md#三语言项目-f12)。
+部分回归脚本使用外部 Demos 目录下的 `c`、`cpp` 和 `csharp` 项目。只有运行这些专项测试时才需要准备它们。将脚本的 `-DemoRoot` 指向实际目录，具体步骤见 [三语言项目 F12](https://github.com/wvfeng/sunfleck-devtools/blob/v1.3.5/tests/development/README.md#三语言项目-f12)。

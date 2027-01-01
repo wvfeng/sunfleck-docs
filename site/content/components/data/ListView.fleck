@@ -1,10 +1,10 @@
 <Window xmlns="urn:sunfleck:v1" Title="列表">
   <StackPanel>
-    <TextBlock Id="summary" Text="选择任务查看高亮效果。动态列表使用 ItemTemplate，固定选项直接写 ListItem。"/>
+    <TextBlock Id="summary" Text="选择任务查看高亮效果。动态列表使用 ItemTemplate，固定选项直接写 ListViewItem。"/>
     <StackPanel Id="demo" Spacing="10">
       <ListView Height="188" ItemsSource="{Binding Tasks}" ItemContainerStyle="{StaticResource TaskRow}">
         <ListView.Resources>
-          <Style Key="TaskRow" TargetType="ListItem">
+          <Style Key="TaskRow" TargetType="ListViewItem">
             <Style.Triggers>
               <DataTrigger Binding="{Binding Kind}" Value="Pending">
                 <Setter Property="Opacity" Value="0.65"/>
@@ -23,7 +23,7 @@
       </ListView>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="固定选项用 ListItem，SelectedIndex 从 0 开始。绑定对象集合时可使用 SelectedItem 读取当前任务。绑定 Tasks 后，每行的 ItemTemplate 从当前任务读取 Name 和 Status。ItemContainerStyle 作用于整行，示例用 DataTrigger 将 Kind 为 Pending 的行调为 65% 不透明度。" TextWrapping="Wrap"/>
+      <TextBlock Text="固定选项用 ListViewItem，SelectedIndex 从 0 开始。绑定对象集合时可使用 SelectedItem 读取当前任务。绑定 Tasks 后，每行的 ItemTemplate 从当前任务读取 Name 和 Status。ItemContainerStyle 作用于整行，示例用 DataTrigger 将 Kind 为 Pending 的行调为 65% 不透明度。" TextWrapping="Wrap"/>
       <TextBlock Text="单选时开启 IsSynchronizedWithCurrentItem 可跟随集合当前项。定位屏幕外的项目时先保存行身份，调用 RevealItem，并在布局后检查 RevealStatus。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">

@@ -1,6 +1,6 @@
 # 属性绑定与变更通知
 
-本文适用于 Core 1.3.4。第一次使用请先看[强类型绑定入门](mvvm.md)，其中的 C++ 和 C# 工程可以直接构建。
+本文适用于 Core 1.3.5。第一次使用请先看[强类型绑定入门](mvvm.md)，其中的 C++ 和 C# 工程可以直接构建。
 
 Width、Height、MinWidth/MaxWidth、MinHeight/MaxHeight、Margin、HorizontalAlignment、VerticalAlignment 支持 OneWay/OneTime，默认 OneWay。尺寸使用整数，外边距和对齐使用字符串；具体范围、Auto 和模板绑定见 [通用布局属性](layout-properties.md)。
 
@@ -20,7 +20,7 @@ Fleck 在目标属性上声明 `{Binding ...}`，C、C++、C# 共用原生属性
 | 配置 | 规则 |
 |---|---|
 | Path | 区分大小写，支持中文属性名和点分路径。C# 支持用 `.` 读取当前对象，反射模式还支持 `Rows[0].Name` 和 `Lookup[city]` |
-| Mode | Default、OneWay、OneTime、TwoWay；默认 Default，由目标属性决定 |
+| Mode | Default、OneWay、OneTime、TwoWay、OneWayToSource。默认值由目标属性决定 |
 | UpdateSourceTrigger | 默认 PropertyChanged。LostFocus 在失焦时提交，Explicit 等待调用 `UpdateSource()` |
 | StringFormat | 单向文本显示支持一个 `{0}`，C# 属性还可使用 `{0:N2}` 等复合格式 |
 | FallbackValue | 中间对象为 null 或索引暂不可用时显示的目标值 |
@@ -536,7 +536,7 @@ app.RegisterAsyncCommandAdapter<IAsyncRelayCommand>(
 
 C++ 1.3.4 使用 `sunfleck::mvvm::RelayCommand<T>` 接收标量或绑定行。可直接绑定异步命令的 `IsRunning`、`Error` 和 `CancelCommand`。见 [C++ MVVM 使用指南](cpp-mvvm.md)。
 
-C++ 的 `RelayCommand` 接收执行函数和可选条件。可通过 `dependsOn(property)` 或 `dependsOn(model, "name")` 建立通知依赖，其他条件变化时调用 `notifyCanExecuteChanged()`。给 `AsyncRelayCommand` 按钮声明 `CommandMode="Async"`，引擎每次只运行一个任务。工作函数接收 `const CommandParameter&` 和 `CancellationToken`，可以调用 `token.throwIfCancelled()` 响应 `cancel()`。模型指针只在 UI 线程借用，异步参数请传字符串或数值等独立值。见 [C++ 命令与选择测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/tests/observable_collection.cpp)。
+C++ 的 `RelayCommand` 接收执行函数和可选条件。可通过 `dependsOn(property)` 或 `dependsOn(model, "name")` 建立通知依赖，其他条件变化时调用 `notifyCanExecuteChanged()`。给 `AsyncRelayCommand` 按钮声明 `CommandMode="Async"`，引擎每次只运行一个任务。工作函数接收 `const CommandParameter&` 和 `CancellationToken`，可以调用 `token.throwIfCancelled()` 响应 `cancel()`。模型指针只在 UI 线程借用，异步参数请传字符串或数值等独立值。见 [C++ 命令与选择测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/tests/observable_collection.cpp)。
 
 ### 视图与验证
 
@@ -885,7 +885,7 @@ using (var command = app.CreateAsyncCommand(async cancellationToken =>
 
 委托从后台开始，框架不安装 UI SynchronizationContext，`await` 后不会自动回到 UI 线程。`InvokeAsync(Action, CancellationToken)` 在 UI 线程调用时立即执行，否则排队；返回的 Task 表示 UI 回调完成，回调异常通过该 Task 传播。命令内的 `InvokeAsync`／`Post` 自动继承当前命令的取消信号（跨 await 有效），也可以显式传入额外令牌。取消尚未开始的回调会跳过它；已开始执行的回调不会被强行中断。不要在 UI 线程同步等待后台命令。
 
-`Command.Cancel()` 在 UI 线程请求取消，`Command.IsRunning` 查询状态。未处理的业务异常在 Poll 的 UI 线程传播；被命令捕获处理的异常不会再次上报。完整最小案例见 [tests/development/fixtures/legacy-demos/counter](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/tests/development/fixtures/legacy-demos/counter/README.md)。
+`Command.Cancel()` 在 UI 线程请求取消，`Command.IsRunning` 查询状态。未处理的业务异常在 Poll 的 UI 线程传播；被命令捕获处理的异常不会再次上报。完整最小案例见 [tests/development/fixtures/legacy-demos/counter](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/tests/development/fixtures/legacy-demos/counter/README.md)。
 
 **C++** 生成绑定调用原模型的方法，支持无参数或接受 `sunfleck::CancellationToken`；模型可以不可复制并持有系统资源。例如模型保存 `App& app_`：
 
@@ -1337,11 +1337,21 @@ grid.RevealItem(identity, 20, RevealMode.Edit);
 
 `OnScrollChanged` 可监听偏移、视口和内容范围的变化。回调中直接读取 `change.Metrics` 快照。判断是否到达底部时，比较逻辑像素值 `Top` 和 `MaxTop`。若只关心用户滚动，可检测 `change.Changes.HasFlag(ScrollChange.User)`，避免把程序定位或内容缩短后的偏移修正当作用户操作。
 
+## 反向绑定与多字段编辑
+
+需要让输入框保留自己的初始值、只在提交时更新模型时，可以用 `OneWayToSource`。
+
+```xml
+<TextBox Id="quantity" Text="{Binding Quantity, Mode=OneWayToSource, UpdateSourceTrigger=Explicit}"/>
+```
+
+页面初始化或切换 DataContext 时不会把默认值写进模型。提交时调用 `UpdateSource`。要将一段输入拆回多个字段，可使用双向 `MultiBinding`，由反向转换器给出每个字段的值。测试时应覆盖其中一个字段校验失败时的整体回滚。详见[写回规则与示例](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/docs/reverse-binding.md)。
+
 ## 格式、范围与验证
 
-页面资源保留组件、模板、多文件位置、布局和显式默认值；版本迁移见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/docs/sdk-migration.md)。TextBinding、独立 BindingMode/TextFormat 和裸命令名不再解析。旧文本源 API 仍可用于纯代码控件或作为新属性模型的数据源适配。
+页面资源保留组件、模板、多文件位置、布局和显式默认值；版本迁移见 [SDK 迁移](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/docs/sdk-migration.md)。TextBinding、独立 BindingMode/TextFormat 和裸命令名不再解析。旧文本源 API 仍可用于纯代码控件或作为新属性模型的数据源适配。
 
-普通子节点继承有效 DataContext。子树可绑定父模型的模型引用作为新上下文，再用子模型的属性名绑定叶子节点。显式设置空上下文会截断继承，清除局部值后恢复继承。组件还支持 Self 和 TemplatedParent。内建属性可绑定到点分模型路径，例如 `Selected.Caption`。`Selected` 为空时保留订阅，收到赋值通知后再解析 `Caption`。C# 可用下面的模型注册代码声明多输入转换，页面通过 `{Binding Display}` 读取结果。转换结果只读。任一输入路径中断时暂停调用转换器，路径恢复后重新计算。见 [DataContext 与属性继承](property-system.md)。
+普通子节点继承有效 DataContext。子树可绑定父模型的模型引用作为新上下文，再用子模型的属性名绑定叶子节点。显式设置空上下文会截断继承，清除局部值后恢复继承。组件还支持 Self 和 TemplatedParent。内建属性可绑定到点分模型路径，例如 `Selected.Caption`。`Selected` 为空时保留订阅，收到赋值通知后再解析 `Caption`。C# 可用下面的模型注册代码声明多输入转换，页面通过 `{Binding Display}` 读取结果。这里使用的单向转换结果只读。任一输入路径中断时暂停调用转换器，路径恢复后重新计算。见 [DataContext 与属性继承](property-system.md)。
 
 ```csharp
 model.AddConverter("Label", values => $"{values[0]}: {values[1]}")
@@ -1361,7 +1371,7 @@ C 使用 `ui_model_add_converter` 和 `ui_model_add_multi_binding` 注册相同�
 
 使用 `{Binding Text, ElementName=input}` 可读取同一名称作用域内的内建属性，使用 `{Binding FontSize, RelativeSource=FindAncestor, AncestorType=StackPanel}` 可读取最近匹配祖先的属性。C++ 生成页面可在业务模型的 `configureConverters(PropertyModel&)` 中注册转换器。
 
-[属性专项测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.4/tests/property_bindings.cpp) 对照 XML、生成 C/C++、二进制页面的模型结果与 Headless 像素，覆盖多属性、格式、TwoWay、失焦提交、通知合并、不可复制模型的异步执行、跨线程投递、解绑及错误输入。[托管属性测试](https://github.com/wvfeng/sunfleck-devtools/blob/v1.3.4/tests/csharp/PropertyBindingTests.cs) 验证标准通知接口、后台事件、委托保活、异常与退订；[异步命令测试](https://github.com/wvfeng/sunfleck-devtools/blob/v1.3.4/tests/csharp/AsyncCommandTests.cs) 覆盖原资源、独立命令、异常重试、取消与关闭。
+[属性专项测试](https://github.com/wvfeng/sunfleck-core/blob/v1.3.5/tests/property_bindings.cpp) 对照 XML、生成 C/C++、二进制页面的模型结果与 Headless 像素，覆盖多属性、格式、TwoWay、失焦提交、通知合并、不可复制模型的异步执行、跨线程投递、解绑及错误输入。[托管属性测试](https://github.com/wvfeng/sunfleck-devtools/blob/v1.3.4/tests/csharp/PropertyBindingTests.cs) 验证标准通知接口、后台事件、委托保活、异常与退订；[异步命令测试](https://github.com/wvfeng/sunfleck-devtools/blob/v1.3.4/tests/csharp/AsyncCommandTests.cs) 覆盖原资源、独立命令、异常重试、取消与关闭。
 
 
 ### 组件绑定

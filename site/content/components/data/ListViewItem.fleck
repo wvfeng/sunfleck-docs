@@ -1,0 +1,19 @@
+<Window xmlns="urn:sunfleck:v1" Title="列表选项">
+  <StackPanel>
+    <TextBlock Id="summary" Text="用 ListViewItem 声明列表中的一行。选择不同的文件夹，观察选中行的变化。"/>
+    <StackPanel Id="demo">
+      <ListView Height="120" SelectedIndex="0">
+        <ListViewItem Text="收件箱"/>
+        <ListViewItem Text="已发送"/>
+        <ListViewItem Text="草稿"/>
+      </ListView>
+    </StackPanel>
+    <StackPanel Id="guide" Spacing="10">
+      <TextBlock Text="固定列表可以像示例一样直接写入各行。选中状态由 ListView 管理，SelectedIndex 为 0 时选中第一行。" TextWrapping="Wrap"/>
+      <TextBlock Text="绑定 ItemsSource 后，ListView 为每行生成 ListViewItem。用 ItemTemplate 定义行内容，用 ItemContainerStyle 设置整行外观。替换容器模板时，TargetType 应为 ListViewItem，模板中可用 ContentPresenter 显示行内容。" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Id="api">
+      <TextBlock Id="Text" Text="行的显示文字。Content 是同一属性的别名。"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

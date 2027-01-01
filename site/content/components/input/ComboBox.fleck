@@ -2,10 +2,10 @@
   <StackPanel>
     <TextBlock Id="summary" Text="在有限的选项列表中选择一项。"/>
     <StackPanel Id="demo">
-      <ComboBox Width="210" Height="36" VerticalAlignment="Center" SelectedIndex="1"><ListItem Text="标准"/><ListItem Text="紧凑"/><ListItem Text="宽松"/></ComboBox>
+      <ComboBox Width="210" Height="36" VerticalAlignment="Center" SelectedIndex="1"><ComboBoxItem Text="标准"/><ComboBoxItem Text="紧凑"/><ComboBoxItem Text="宽松"/></ComboBox>
     </StackPanel>
     <StackPanel Id="guide" Spacing="10">
-      <TextBlock Text="静态选项用 ListItem。绑定 ItemsSource 后，用 ItemTemplate 定义下拉项，用 SelectionBoxItemTemplate 定义收起时的选中项。两者可以分别设置选择器。静态选项用 SelectedIndex，动态项可通过 SelectedItem 绑定到模型对象。" TextWrapping="Wrap"/>
+      <TextBlock Text="静态选项用 ComboBoxItem。已有 ListItem 声明仍可使用。绑定 ItemsSource 后，用 ItemTemplate 定义下拉项，用 SelectionBoxItemTemplate 定义收起时的选中项。两者可以分别设置选择器。静态选项用 SelectedIndex，动态项可通过 SelectedItem 绑定到模型对象。" TextWrapping="Wrap"/>
       <TextBlock Text="单选时可用 SelectedValuePath 指定行键，再将 SelectedValue 绑定到对应字段。需要输入筛选时，用代码创建 EditableChoice，将 Root 加入页面容器。按 Enter 确认，Esc 取消。" TextWrapping="Wrap"/>
     </StackPanel>
     <StackPanel Id="api">

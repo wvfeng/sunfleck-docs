@@ -3,8 +3,9 @@ import xml.etree.ElementTree as xml
 from pathlib import Path
 
 FAMILIES = {
-    "ListView": ["ListItem"],
-    "TreeView": ["TreeItem"],
+    "ComboBox": ["ComboBoxItem"],
+    "ListView": ["ListViewItem", "ListItem"],
+    "TreeView": ["TreeViewItem", "TreeItem"],
     "TabView": ["TabItem"],
     "TextBlock": ["Run", "Span"],
     "ContentControl": ["ContentPresenter"],
@@ -75,6 +76,7 @@ SETTINGS = {
     "ItemsControl": "Spacing:4,10,18",
     "TreeView": "IsEnabled Height:130,178,224",
     "TreeItem": "IsExpanded",
+    "TreeViewItem": "IsExpanded",
     "TabView": "IsEnabled SelectedIndex:0,1 Height:132,176,210",
     "NavigationView": "IsEnabled SelectedIndex:0,1",
     "DataGrid": "IsEnabled Height:156,220,280",
