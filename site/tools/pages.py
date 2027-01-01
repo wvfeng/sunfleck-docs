@@ -136,7 +136,8 @@ def example_card(key, title, demo, panel=None, model=False, code=None, readout=F
 
 def family_tabs(name):
     owner = OWNERS.get(name, name)
-    strip = element("WrapPanel", Spacing=6, Height="Auto" if owner in ("DockHost", "ContentControl") else 36)
+    # A family can span several rows on a narrow screen. Keep every tab reachable.
+    strip = element("WrapPanel", Spacing=6, Height="Auto")
     for member in [owner, *FAMILIES[owner]]:
         item = component("Tab", {"KEY": member, "LABEL": member})
         item.set("Width", str(max(60, 20 + len(member) * 9)))

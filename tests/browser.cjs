@@ -587,7 +587,10 @@ async function run() {
       await waitForText(page, '默认值', false);
       await page.setViewportSize({ width: 1280, height: 820 });
       await waitForText(page, '默认值');
-      for (const [parent, child] of [['ListView', 'ListItem'], ['TreeView', 'TreeItem'], ['TextBlock', 'Span'], ['TabView', 'TabItem']]) {
+      for (const [parent, child] of [
+        ['ComboBox', 'ComboBoxItem'], ['ListView', 'ListViewItem'], ['TreeView', 'TreeViewItem'],
+        ['ListView', 'ListItem'], ['TreeView', 'TreeItem'], ['TextBlock', 'Span'], ['TabView', 'TabItem']
+      ]) {
         await page.evaluate(id => { location.hash = '#/' + id; }, parent);
         await route(page, parent);
         await click(page, child);
@@ -597,6 +600,25 @@ async function run() {
         await click(page, parent);
         await route(page, parent);
       }
+      await page.setViewportSize({ width: 320, height: 740 });
+      for (const [parent, current, legacy] of [
+        ['ListView', 'ListViewItem', 'ListItem'], ['TreeView', 'TreeViewItem', 'TreeItem']
+      ]) {
+        await page.evaluate(id => { location.hash = '#/' + id; }, parent);
+        await route(page, parent);
+        for (const child of [current, legacy]) {
+          const snapshot = await nodes(page);
+          const tab = snapshot.find(n => n.role === 'button' && n.name === child);
+          const preview = snapshot.find(n => n.name === '实时预览');
+          assert.ok(tab && tab.x >= 0 && tab.x + tab.width <= 320 && preview && tab.y + tab.height <= preview.y,
+            child + ' must fit above the live preview at 320px');
+          await click(page, child);
+          await route(page, child);
+          await click(page, parent);
+          await route(page, parent);
+        }
+      }
+      await page.setViewportSize({ width: 1280, height: 820 });
       await page.evaluate(() => { location.hash = '#/Ellipse'; });
       await route(page, 'Ellipse');
       const dockTitle = 'DockHost 停靠工作区';
